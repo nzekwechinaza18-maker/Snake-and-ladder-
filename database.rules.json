@@ -79,7 +79,7 @@
           }
         },
         "gameState": {
-          ".write": "auth != null && (root.child('matches').child($matchId).child('host').val() === auth.uid || data.child('players').child(data.child('current').val()).child('uid').val() === auth.uid)",
+          ".write": "auth != null && (root.child('matches').child($matchId).child('host').val() === auth.uid || data.child('players').child(data.child('current').val().toString()).child('uid').val() === auth.uid)",
           ".validate": "!newData.exists() || newData.hasChildren(['players','current','revision','startedAt'])"
         },
         "status": {
