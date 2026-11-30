@@ -46,6 +46,15 @@ body{padding:10px 9px max(12px,env(safe-area-inset-bottom))}
 .modal p,.modal label{color:#e1f5ce}.modal select{background:#173e2b;border-color:#8fc65b}
 .modal .primary{background:linear-gradient(135deg,#fff18b,#ff9b3e);color:#673515}
 @media(max-height:740px){.board-shell{width:min(100%,calc(100dvh - 265px),500px)}}
+
+/* 3D chess-piece edition */
+.board-shell{background:linear-gradient(145deg,#fff0ad 0%,#a96d35 35%,#633b27 100%);border:4px solid #ffe7a0;box-shadow:0 10px 0 #482d1c,0 18px 34px #061b12aa,inset 0 2px 4px #fff8d8}
+#board{filter:drop-shadow(0 5px 4px #102b1c88)}
+.player-card .avatar{font-family:Georgia,serif;font-size:26px;text-shadow:1px 2px 2px #1118;filter:drop-shadow(0 2px 2px #0008)}
+.player-card{background:linear-gradient(145deg,#347b49,#153e2a);box-shadow:0 5px 0 #123722,0 8px 12px #061d13aa}
+.player-card.active{transform:translateY(-2px);box-shadow:0 7px 0 #123722,0 0 18px #ffe46c77}
+.top{box-shadow:0 7px 0 #174329,0 12px 22px #08281788}
+.turnbar{box-shadow:0 6px 0 #123b27,0 10px 18px #061d1377}
 </style></head>
 <body>
 <main class="app">
@@ -60,7 +69,7 @@ body{padding:10px 9px max(12px,env(safe-area-inset-bottom))}
 <script>
 (()=> {
 const $=id=>document.getElementById(id),canvas=$('board'),ctx=canvas.getContext('2d'),overlay=$('overlay');
-const colors=['#ff6685','#54aaff','#ffc94f','#75d99b'],emojis=['🦊','🐼','🐸','🐯'];
+const colors=['#ff6685','#54aaff','#ffc94f','#75d99b'],emojis=['♗','♗','♗','♗'];
 const ladders=[[3,22],[8,30],[20,41],[28,55],[36,57],[51,72],[71,92],[80,99]];
 const snakes=[[17,7],[32,11],[48,26],[63,43],[67,50],[87,24],[91,73],[98,79]];
 const diceFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
@@ -73,9 +82,18 @@ window.addEventListener('resize',resize);
 function tone(freq=440,dur=.09,type='sine'){if(muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}}
 function drawLadder(a,b){const A=center(a),B=center(b),dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy),px=-dy/len*boardSize*.022,py=dx/len*boardSize*.022;ctx.lineCap='round';ctx.strokeStyle='#8b5b2e';ctx.lineWidth=boardSize*.014;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(A.x+px*s,A.y+py*s);ctx.lineTo(B.x+px*s,B.y+py*s);ctx.stroke()}ctx.strokeStyle='#f8c36b';ctx.lineWidth=boardSize*.009;const rungs=Math.max(3,Math.floor(len/(boardSize*.09)));for(let i=1;i<rungs;i++){const t=i/rungs,x=A.x+dx*t,y=A.y+dy*t;ctx.beginPath();ctx.moveTo(x+px,y+py);ctx.lineTo(x-px,y-py);ctx.stroke()}}
 function drawSnake(a,b,index){const A=center(a),B=center(b),dx=B.x-A.x,dy=B.y-A.y;const bend=(index%2?1:-1)*boardSize*.085;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.bezierCurveTo(A.x+dx*.35+bend,A.y+dy*.25,A.x+dx*.65-bend,A.y+dy*.75,B.x,B.y);ctx.strokeStyle='#3a293c';ctx.lineWidth=boardSize*.065;ctx.stroke();ctx.strokeStyle=['#f06c83','#8b79d9','#e99b4b','#57b9a0'][index%4];ctx.lineWidth=boardSize*.045;ctx.stroke();ctx.beginPath();ctx.arc(A.x,A.y,boardSize*.036,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(A.x-boardSize*.012,A.y-boardSize*.008,boardSize*.008,0,7);ctx.arc(A.x+boardSize*.012,A.y-boardSize*.008,boardSize*.008,0,7);ctx.fill();ctx.fillStyle='#25223a';ctx.beginPath();ctx.arc(A.x-boardSize*.012,A.y-boardSize*.008,boardSize*.0038,0,7);ctx.arc(A.x+boardSize*.012,A.y-boardSize*.008,boardSize*.0038,0,7);ctx.fill()}
-function draw(){if(!ctx||!boardSize)return;const s=boardSize,unit=s/10;ctx.clearRect(0,0,s,s);const grass=ctx.createLinearGradient(0,0,s,s);grass.addColorStop(0,'#9bd85a');grass.addColorStop(.5,'#65b84c');grass.addColorStop(1,'#328347');ctx.fillStyle=grass;ctx.fillRect(0,0,s,s);for(let n=1;n<=100;n++){const p=pos(n),x=p.x*unit,y=p.y*unit;ctx.fillStyle=((p.x+p.y)%2===0)?'#fff0bd':'#f4d78b';ctx.shadowColor='#214b2866';ctx.shadowBlur=unit*.10;ctx.shadowOffsetY=unit*.045;ctx.beginPath();ctx.roundRect(x+unit*.035,y+unit*.035,unit*.93,unit*.93,unit*.12);ctx.fill();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.strokeStyle='#bd914d';ctx.lineWidth=Math.max(1,s*.0025);ctx.stroke();ctx.fillStyle='#68543d';ctx.font='700 '+Math.max(8,unit*.19)+'px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(String(n),x+unit*.07,y+unit*.045)}
+function drawBishop(x,y,r,color){
+ctx.save();ctx.translate(x,y);
+ctx.fillStyle='#17251d66';ctx.beginPath();ctx.ellipse(0,r*.86,r*.68,r*.22,0,0,Math.PI*2);ctx.fill();
+const metal=ctx.createLinearGradient(-r*.6,-r*.5,r*.65,r*.8);metal.addColorStop(0,'#ffffff');metal.addColorStop(.22,color);metal.addColorStop(.58,color);metal.addColorStop(1,'#27344b');
+ctx.fillStyle=metal;ctx.strokeStyle='#fff9df';ctx.lineWidth=r*.075;
+ctx.beginPath();ctx.moveTo(-r*.62,r*.73);ctx.quadraticCurveTo(-r*.65,r*.48,-r*.38,r*.42);ctx.lineTo(-r*.24,r*.23);ctx.quadraticCurveTo(-r*.08,-r*.02,-r*.18,-r*.28);ctx.quadraticCurveTo(-r*.38,-r*.53,-r*.08,-r*.76);ctx.quadraticCurveTo(0,-r*1.02,r*.08,-r*.76);ctx.quadraticCurveTo(r*.38,-r*.53,r*.18,-r*.28);ctx.quadraticCurveTo(r*.08,-r*.02,r*.24,r*.23);ctx.lineTo(r*.38,r*.42);ctx.quadraticCurveTo(r*.65,r*.48,r*.62,r*.73);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle='#fff4c8';ctx.beginPath();ctx.ellipse(0,r*.66,r*.66,r*.19,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=metal;ctx.fillRect(-r*.58,r*.56,r*1.16,r*.17);ctx.strokeRect(-r*.58,r*.56,r*1.16,r*.17);
+ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-r*.08,-r*.64,r*.07,r*.11,-.3,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function draw(){if(!ctx||!boardSize)return;const s=boardSize,unit=s/10;ctx.clearRect(0,0,s,s);const grass=ctx.createLinearGradient(0,0,s,s);grass.addColorStop(0,'#9bd85a');grass.addColorStop(.5,'#65b84c');grass.addColorStop(1,'#328347');ctx.fillStyle=grass;ctx.fillRect(0,0,s,s);for(let n=1;n<=100;n++){const p=pos(n),x=p.x*unit,y=p.y*unit;const tile=ctx.createLinearGradient(x,y,x+unit,y+unit),light=((p.x+p.y)%2===0);tile.addColorStop(0,light?'#fff9dc':'#f8e2a4');tile.addColorStop(.55,light?'#f6dfaa':'#e9c477');tile.addColorStop(1,light?'#dfbd7e':'#c99d57');ctx.fillStyle=tile;ctx.shadowColor='#183d246e';ctx.shadowBlur=unit*.13;ctx.shadowOffsetY=unit*.085;ctx.beginPath();ctx.roundRect(x+unit*.035,y+unit*.025,unit*.93,unit*.91,unit*.12);ctx.fill();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.strokeStyle='#9d713d';ctx.lineWidth=Math.max(1,s*.003);ctx.stroke();ctx.strokeStyle='#fff5d4';ctx.lineWidth=Math.max(1,s*.002);ctx.beginPath();ctx.moveTo(x+unit*.12,y+unit*.08);ctx.lineTo(x+unit*.83,y+unit*.08);ctx.stroke();ctx.fillStyle='#68543d';ctx.font='700 '+Math.max(8,unit*.19)+'px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(String(n),x+unit*.07,y+unit*.045)}
 ladders.forEach(([a,b])=>drawLadder(a,b));snakes.forEach(([a,b],i)=>drawSnake(a,b,i));
-players.forEach((pl,i)=>{if(!pl.position)return;const c=center(pl.position),same=players.slice(0,i).filter(q=>q.position===pl.position).length,angle=same*Math.PI/2,off=unit*.16;const x=c.x+Math.cos(angle)*off,y=c.y+Math.sin(angle)*off,r=unit*.22;ctx.beginPath();ctx.arc(x,y,r+unit*.035,0,7);ctx.fillStyle='#fff8e8';ctx.fill();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=colors[i];ctx.fill();ctx.lineWidth=unit*.025;ctx.strokeStyle='#493e4a';ctx.stroke();ctx.fillStyle='#1e2940';ctx.font='900 '+(r*1.05)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(emojis[i],x,y+.5)});
+players.forEach((pl,i)=>{if(!pl.position)return;const c=center(pl.position),same=players.slice(0,i).filter(q=>q.position===pl.position).length,angle=same*Math.PI/2,off=unit*.17;const x=c.x+Math.cos(angle)*off,y=c.y+Math.sin(angle)*off,r=unit*.245;drawBishop(x,y,r,colors[i]);});
 }
 function renderPlayers(){const wrap=$('players');wrap.innerHTML=players.map((p,i)=>'<div class="player-card '+(i===current&&!finished?'active':'')+'"><div class="avatar" style="background:'+colors[i]+'22;border:1px solid '+colors[i]+'">'+emojis[i]+'</div><div class="pinfo"><div class="pname">'+escapeHtml(p.name)+'</div><div class="pplace">'+(p.position===0?'Not on board':'Square '+p.position)+'</div></div></div>').join('')}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
