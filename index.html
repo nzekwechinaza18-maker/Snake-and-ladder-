@@ -116,7 +116,7 @@ let me=null,profile=null,activeRoom=null,stopChat=null,queueTimeout=null;
 const say=t=>$("shStatus").textContent=t,msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
 function authFields(){return{email:$("shEmail").value.trim().toLowerCase(),password:$("shPassword").value}}
-function validateAuth(){const{email,password}=authFields();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error("Enter a valid email address.");if(password.length<6)throw new Error("Password must contain at least 6 characters.");return{email,password}}
+function validateAuth(){const{email,password}=authFields();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid email address.");if(password.length<6)throw new Error("Password must contain at least 6 characters.");return{email,password}}
 function setAuthStatus(message){$("shAuthStatus").textContent=message}
 async function ensurePlayerProfile(user){me=user;const playerRef=ref(db,"players/"+user.uid),snap=await get(playerRef);if(snap.exists())profile=snap.val();else{profile={name:"Player_"+user.uid.slice(0,5),nameKey:"player_"+user.uid.slice(0,5).toLowerCase(),elo:1000,starRating:"5.0",wins:0,losses:0,createdAt:Date.now()};await set(playerRef,profile)}}
 function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account.");}
