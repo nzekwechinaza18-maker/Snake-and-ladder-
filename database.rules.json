@@ -78,8 +78,8 @@
       "$format": {
         "$uid": {
           ".read": "auth != null",
-          ".write": "auth != null && auth.uid === $uid",
-          ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('at').isNumber())"
+          ".write": "auth != null && (auth.uid === $uid || (!data.child('claimed').exists() && newData.child('claimed').val() === auth.uid && data.child('uid').val() === $uid) || (data.child('claimed').val() === auth.uid && newData.child('matchedRoomId').isString() && newData.child('matchedBy').val() === auth.uid))",
+          ".validate": "!newData.exists() || (newData.child('uid').val() === $uid && newData.child('name').isString() && newData.child('at').isNumber() && (!newData.child('claimed').exists() || newData.child('claimed').val() === auth.uid) && (!newData.child('matchedBy').exists() || newData.child('matchedBy').val() === auth.uid))"
         },
         ".read": "auth != null"
       }
