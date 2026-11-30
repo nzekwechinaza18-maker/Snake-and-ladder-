@@ -42,16 +42,16 @@ jobs:
             assert.match(html.slice(match.index, match.index + 900), /startedAt:old\.startedAt\|\|Date\.now\(\)/,
               'Every publisher must preserve the required startedAt field');
           }
-          const claims = [...html.matchAll(/window\\.__royalOnlineClaimTurn=async/g)];
+          const claims = [...html.matchAll(/window\.__royalOnlineClaimTurn=async/g)];
           assert.equal(claims.length, 4, 'Every online entry path must install turn-claim logic');
           for (const match of claims) {
             assert.match(html.slice(match.index, match.index + 1100), /runTransaction/,
               'Every online entry path must use transactional turn claiming');
           }
-          assert.match(html, /function makeRoomCode\\(\\)/, 'Six-character room code generator is missing');
-          assert.match(html, /for\\(let i=0;i<3;i\\+\\+\\)code\\+=letters/, 'Room codes must start with three letters');
-          assert.match(html, /for\\(let i=0;i<3;i\\+\\+\\)code\\+=digits/, 'Room codes must end with three digits');
-          assert.match(html, /A-Z.*0-9|A-Z\\]\\{3\\}\\[0-9\\]\\{3\\}/, 'Room code validation must enforce LLLDDD format');
+          assert.match(html, /function makeRoomCode\(\)/, 'Six-character room code generator is missing');
+          assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=letters/, 'Room codes must start with three letters');
+          assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=digits/, 'Room codes must end with three digits');
+          assert.match(html, /A-Z.*0-9|A-Z\]\{3\}\[0-9\]\{3\}/, 'Room code validation must enforce LLLDDD format');
           assert.ok(html.includes('e.target.value=v'), 'Room-code input must normalize lowercase typing to uppercase');
           const matchRules = rules.rules.matches['$matchId'];
           assert.ok(matchRules.typing?.['$uid']?.['.write'], 'Typing presence write rule is missing');
