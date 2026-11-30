@@ -61,7 +61,7 @@
         ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || (data.exists() && data.child('host').val() === auth.uid))",
         "players": {
           "$playerUid": {
-            ".write": "auth != null && auth.uid === $playerUid && root.child('matches').child($matchId).exists() && (!data.exists() || data.child('uid').val() === auth.uid || data.child('name').val() === newData.child('name').val())",
+            ".write": "auth != null && auth.uid === $playerUid && root.child('matches').child($matchId).exists() && (!newData.exists() || !data.exists() || data.child('uid').val() === auth.uid || data.child('name').val() === newData.child('name').val())",
             ".validate": "!newData.exists() || newData.hasChildren(['name','team','joinedAt'])"
           }
         },
