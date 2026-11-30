@@ -27,7 +27,7 @@ jobs:
           for (const [, attrs, body] of scripts) {
             if (/\bsrc\s*=/.test(attrs) || /type=["']importmap["']/.test(attrs) || !body.trim()) continue;
             const isModule = /type=["']module["']/.test(attrs);
-            const file = path.join(os.tmpdir(), \`royal-arena-\${checked++}.\${isModule ? 'mjs' : 'js'}\`);
+            const file = path.join(os.tmpdir(), 'royal-arena-' + checked++ + '.' + (isModule ? 'mjs' : 'js'));
             fs.writeFileSync(file, body);
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
             if (result.status !== 0) {
@@ -46,7 +46,7 @@ jobs:
           assert.ok(matchRules.typing?.['$uid']?.['.write'], 'Typing presence write rule is missing');
           assert.match(matchRules['gameState']['.validate'], /startedAt/, 'Game state validation must require startedAt');
           for (const id of ['gameChatBadge', 'gameChatTyping', 'shTyping']) {
-            assert.ok(html.includes(\`id="\${id}"\`), \`Missing chat UI element: \${id}\`);
+            assert.ok(html.includes('id="' + id + '"'), 'Missing chat UI element: ' + id);
           }
-          console.log(\`Checked \${checked} embedded scripts, four online publishers, chat UI, and Firebase rules.\`);
+          console.log('Checked ' + checked + ' embedded scripts, four online publishers, chat UI, and Firebase rules.');
           NODE
