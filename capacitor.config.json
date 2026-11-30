@@ -1,0 +1,18 @@
+{
+  "appId": "com.royalarena.game",
+  "appName": "Royal Arena",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "appId": "com.royalarena.game",
+      "autoUpdate": "atBackground",
+      "defaultChannel": "production",
+      "appReadyTimeout": 20000,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true
+    }
+  }
+}

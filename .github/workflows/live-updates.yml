@@ -1,0 +1,49 @@
+name: Publish Royal Arena live updates
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-live-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether live-update publishing is configured
+        id: capgo
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        run: |
+          if [ -z "$CAPGO_TOKEN" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CAPGO_TOKEN is not configured. Live-update publishing is waiting for the Capgo setup."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out Royal Arena
+        if: steps.capgo.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.capgo.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        if: steps.capgo.outputs.enabled == 'true'
+        run: npm install
+
+      - name: Build the latest website bundle
+        if: steps.capgo.outputs.enabled == 'true'
+        run: npm run build
+
+      - name: Publish update to the production channel
+        if: steps.capgo.outputs.enabled == 'true'
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        run: npx @capgo/cli@latest bundle upload -a "$CAPGO_TOKEN" --channel production

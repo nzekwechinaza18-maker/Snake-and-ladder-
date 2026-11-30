@@ -1,0 +1,20 @@
+{
+  "name": "royal-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Royal Arena 3D Snake and Ladder",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/core": "^6.2.1",
+    "@capgo/capacitor-updater": "6.53.0",
+    "firebase": "10.12.2",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1",
+    "vite": "^5.4.14"
+  }
+}

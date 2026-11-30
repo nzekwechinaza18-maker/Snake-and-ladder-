@@ -1,0 +1,57 @@
+name: Build Royal Arena Android APK
+
+on:
+  push:
+    branches: [main, feature/royal-arena-android-apk]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out game
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install web dependencies
+        run: npm install
+
+      - name: Bundle game for local/offline play
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Copy bundled game into Android app
+        run: npx cap sync android
+
+      - name: Build installable debug APK
+        run: |
+          chmod +x android/gradlew
+          android/gradlew -p android assembleDebug
+
+      - name: Upload Royal Arena APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: royal-arena-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
