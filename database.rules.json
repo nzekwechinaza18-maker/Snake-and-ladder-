@@ -87,6 +87,15 @@
         },
         "closedAt": {
           ".write": "auth != null && root.child('matches').child($matchId).child('host').val() === auth.uid"
+        },
+        "rematchVotes": {
+          ".read": "auth != null && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+          "$round": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+              ".validate": "newData.hasChildren(['accepted','at']) && newData.child('accepted').isBoolean() && newData.child('at').isNumber()"
+            }
+          }
         }
       }
     },
