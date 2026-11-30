@@ -1,0 +1,82 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "players": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('elo').val() === 1000) || (data.exists() && newData.child('elo').val() === data.child('elo').val() && newData.child('wins').val() === data.child('wins').val() && newData.child('losses').val() === data.child('losses').val()))",
+        ".validate": "newData.hasChildren(['name','nameKey','elo','starRating'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 18" },
+        "nameKey": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 18" },
+        "elo": { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 5000" },
+        "starRating": { ".validate": "newData.val() === '5.0'" },
+        "$other": { ".validate": true }
+      }
+    },
+    "friendRequests": {
+      "$toUid": {
+        ".read": "auth != null && (auth.uid === $toUid)",
+        "$requestId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || (data.exists() && (auth.uid === $toUid || data.child('from').val() === auth.uid)))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','at']) && newData.child('from').isString() && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "outgoingRequests": {
+      "$fromUid": {
+        ".read": "auth != null && auth.uid === $fromUid",
+        "$toUid": {
+          ".write": "auth != null && auth.uid === $fromUid",
+          ".validate": "!newData.exists() || newData.hasChildren(['requestId','toName','at'])"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$friendUid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || newData.hasChildren(['name','at'])"
+        }
+      }
+    },
+    "matches": {
+      "$matchId": {
+        ".read": "auth != null && (data.child('visibility').val() === 'public' || data.child('host').val() === auth.uid || data.child('players').child(auth.uid).exists())",
+        ".write": "auth != null && ((!data.exists() && newData.child('host').val() === auth.uid) || (data.exists() && data.child('host').val() === auth.uid))",
+        "players": {
+          "$playerUid": {
+            ".write": "auth != null && auth.uid === $playerUid && root.child('matches').child($matchId).exists() && (!data.exists() || data.child('uid').val() === auth.uid || data.child('name').val() === newData.child('name').val())",
+            ".validate": "!newData.exists() || newData.hasChildren(['name','team','joinedAt'])"
+          }
+        },
+        "chat": {
+          ".read": "auth != null && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+          "$messageId": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['uid','name','text','audience','at']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 240 && newData.child('audience').val().matches(/^(all|team|opponents)$/)"
+          }
+        }
+      }
+    },
+    "matchQueue": {
+      "$format": {
+        "$uid": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "challenges": {
+      "$toUid": {
+        ".read": "auth != null && auth.uid === $toUid",
+        "$roomId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || (data.exists() && auth.uid === $toUid))",
+          ".validate": "!newData.exists() || newData.hasChildren(['from','fromName','roomId','at'])"
+        }
+      }
+    }
+  }
+}
