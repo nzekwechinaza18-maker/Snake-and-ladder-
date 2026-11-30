@@ -148,7 +148,7 @@ function updateTurn(){renderPlayers();if(finished)return;const canRoll=!rolling&
 function say(s){$('message').textContent=s}
 async function animateDiceRoll(result){diceMeshes.forEach((d,i)=>{d.visible=true;d.rotation.set(.3+i*.2,.4+i*.3,.2)});diceGroup.userData.spinning=true;for(let i=0;i<14;i++){const face=1+Math.floor(Math.random()*6);$('dieValue').textContent=faces[face-1];await new Promise(r=>setTimeout(r,85))}diceGroup.userData.spinning=false;const x=Math.PI/2*(result%2),y=Math.PI/2*((result+1)%4);diceMeshes.forEach((d,i)=>{d.rotation.set(x+(i?0:.08),y+(i?.08:0),0)});$('dieValue').textContent=faces[result-1]+' = '+result;}
 function tone(freq=440){if(muted)return;try{const ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.04,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}catch{}}
-function playResultSound(won){if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC(),o=ac.createOscillator(),g=ac.createGain(),now=ac.currentTime;o.type=won?"triangle":"sine";o.frequency.setValueAtTime(won?520:190,now);o.frequency.exponentialRampToValueAtTime(won?980:92,now+5.4);g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(won ? 0.075 : 0.055,now+.18);g.gain.setValueAtTime(won ? 0.055 : 0.035,now+4.7);g.gain.exponentialRampToValueAtTime(.0001,now+5.6);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+5.65);o.onended=()=>ac.close().catch(()=>{})}catch(e){console.warn("Result sound unavailable:",e)}}
+function playResultSound(won){if(muted)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=new AC();const play=()=>{const now=ac.currentTime;const master=ac.createGain();master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(won?.075:.06,now+.2);master.gain.setValueAtTime(won?.055:.04,now+4.8);master.gain.exponentialRampToValueAtTime(.0001,now+5.65);master.connect(ac.destination);if(won){const o=ac.createOscillator();o.type="triangle";o.frequency.setValueAtTime(520,now);o.frequency.exponentialRampToValueAtTime(980,now+2.8);o.frequency.setValueAtTime(740,now+3.2);o.connect(master);o.start(now);o.stop(now+5.65);o.onended=()=>ac.close().catch(()=>{});}else{const low=ac.createOscillator(),high=ac.createOscillator();low.type="sine";high.type="triangle";low.frequency.setValueAtTime(196,now);low.frequency.exponentialRampToValueAtTime(82,now+5.5);high.frequency.setValueAtTime(294,now);high.frequency.exponentialRampToValueAtTime(110,now+2.8);high.frequency.setValueAtTime(146,now+3.1);low.connect(master);high.connect(master);low.start(now);high.start(now);low.stop(now+5.65);high.stop(now+5.65);low.onended=()=>ac.close().catch(()=>{});}};if(ac.state==="suspended")ac.resume().then(play).catch(()=>ac.close().catch(()=>{}));else play();}catch(e){console.warn("Result sound unavailable:",e)}}
 function nextTurn(extra=false){if(finished)return;if(!extra)current=(current+1)%players.length;updateTurn();say(extra?players[current].name+' rolled a 6 — roll again!':'Pass the device to '+players[current].name+'.');scheduleBot()}
 function scheduleBot(){if(finished||!players.length||!players[current].bot)return;$('turnHint').textContent='Smart bot is thinking…';setTimeout(()=>{if(!finished&&players[current]?.bot)roll()},900)}
 function chooseBotMove(){let best=1,scoreBest=-1e9,p=players[current];for(let d=1;d<=6;d++){if(!p.position&&d!==6)continue;let t=p.position+d;if(t>100)continue;let score=d*.1;if(ladders.some(([a])=>a===t))score+=20;if(snakes.some(([a])=>a===t))score-=25;if(t===100)score+=1000;if(botLevel==='expert'){for(let f=1;f<=6;f++){if(ladders.some(([a])=>a===t+f))score+=.7;if(snakes.some(([a])=>a===t+f))score-=.8}}if(score>scoreBest){scoreBest=score;best=d}}return best}
@@ -161,7 +161,7 @@ async function roll(){if(rolling||finished||!players.length)return;let onlineRol
 async function animateJump(p,destination){const mesh=playerMeshes[current],from=mesh.position.clone(),to=square(destination);for(let i=1;i<=14;i++){let t=i/14;mesh.position.set(THREE.MathUtils.lerp(from.x,to.x,t),.5+Math.sin(t*Math.PI)*.65,THREE.MathUtils.lerp(from.z,to.z,t));await new Promise(r=>setTimeout(r,25))}p.position=destination;syncPieces()}
 $('soundBtn').textContent=muted?'🔇':'🔊';$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';say(muted?'Sound effects are off on this device.':'Sound effects are on for this device.')};$('rollBtn').onclick=()=>roll().catch(e=>{console.error('Dice turn failed:',e);rolling=false;updateTurn();say('Move could not be completed: '+(e?.message||'connection error'));});$('newBtn').onclick=showSetup;$('settingsBtn').onclick=()=>showModal('3D camera controls','<p>Drag the board to rotate the camera. Pinch or scroll to zoom. The view is clamped so the board stays visible.</p>','<button class="primary" id="done">GOT IT</button><button id="resetCamera">RESET CAMERA</button>');$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';if(!muted)tone(600)};$('rulesBtn').onclick=()=>showModal('How to play','<p>• Roll a 6 to enter the board. A six gives you another turn.</p><p>• Land at the bottom of a ladder to climb up.</p><p>• Land on a snake head and slide down.</p><p>• Roll the exact number to reach square 100. First there wins!</p>','<button class="primary" id="done">GOT IT</button>');
 overlay.addEventListener('click',e=>{if(e.target.id==='done')overlay.hidden=true;if(e.target.id==='resetCamera'){camera.position.set(11,15,17);controls.target.set(0,0,0);overlay.hidden=true}});
-let lastOnlineRevision=-1,lastOnlineEndRevision=-1,lastSeenRollId=null;
+let lastOnlineRevision=-1,lastOnlineEndRevision=-1,lastSeenRollId=null,lastOnlineRoundKey=null,lastOnlineEndKey=null;
 function showOnlineResult(state){
  const winner=state.players.find(p=>Number(p.position)===100)||state.players[0],won=winner?.uid===window.__royalOnlineUid;
  const emojis=won?["🎉","🏆","🎊","✨","🥳","🎈","⭐","💛"]:["💔","🥀","😢","💧","🖤"];
@@ -173,21 +173,27 @@ function showOnlineResult(state){
 }
 window.__royalLoadOnlineGame=state=>{
  if(!state||!Array.isArray(state.players))return;
+ const roundKey=String(state.startedAt||"0"),revision=Number(state.revision??0);
+ if(roundKey!==lastOnlineRoundKey){lastOnlineRoundKey=roundKey;lastOnlineRevision=-1;lastOnlineEndRevision=-1;lastOnlineEndKey=null;}
  if(state.rollEvent?.id&&state.rollEvent.id!==lastSeenRollId){lastSeenRollId=state.rollEvent.id;if(state.rolling&&state.rollEvent.uid!==window.__royalOnlineUid){rolling=true;updateTurn();animateDiceRoll(Number(state.rollEvent.value)||1).then(()=>{rolling=false;updateTurn()}).catch(e=>console.warn("Remote dice animation failed:",e));}}
- if(Number(state.revision??0)<=lastOnlineRevision)return;
- lastOnlineRevision=Number(state.revision??0);
+ // Never let a delayed non-terminal snapshot undo a completed round. A terminal
+ // snapshot is processed even if its revision matches the last locally seen revision.
+ if(revision<lastOnlineRevision||(revision===lastOnlineRevision&&!state.finished))return;
+ if(lastOnlineEndKey===roundKey&&!state.finished)return;
+ lastOnlineRevision=Math.max(lastOnlineRevision,revision);
  window.__royalOnlineGameActive=true;
  document.getElementById("socialHub")?.classList.remove("open");
  players=state.players.map(p=>({...p,position:Number(p.position)||0,bot:false}));
  current=Math.max(0,Math.min(Number(state.current)||0,players.length-1));
- finished=!!state.finished;rolling=false;overlay.hidden=true;
+ finished=!!state.finished;rolling=false;
  $("dieValue").textContent=state.lastRoll?faces[Number(state.lastRoll)-1]+" = "+state.lastRoll:"⚀";
  syncPieces();updateTurn();
  if(finished){
   $("turnHint").textContent="Match complete";$("rollBtn").disabled=true;
   say((players.find(p=>p.position===100)?.name||"A player")+" wins!");
-  if(Number(state.revision)!==lastOnlineEndRevision){lastOnlineEndRevision=Number(state.revision);showOnlineResult(state)}
+  if(lastOnlineEndKey!==roundKey){lastOnlineEndKey=roundKey;lastOnlineEndRevision=revision;showOnlineResult(state);}
  }else{
+  overlay.hidden=true;
   $("rollBtn").disabled=players[current]?.uid!==window.__royalOnlineUid;
   say("Online match connected. "+players[current].name+"'s turn.");
  }
@@ -201,7 +207,7 @@ import{getDatabase,ref,set,get,update,push,remove,onValue,query,orderByChild,equ
 import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
-let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;
+let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;
 const say=t=>$("shStatus").textContent=t,msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
 function authFields(){return{email:$("shEmail").value.trim().toLowerCase(),password:$("shPassword").value}}
@@ -232,7 +238,7 @@ window.__royalOnlineClaimTurn=async()=>{if(!activeRoom||!me)throw new Error("You
 window.__royalOnlineClaimTurn=async()=>{if(!activeRoom||!me)throw new Error("Your room connection is not ready.");const roomId=activeRoom,uid=me.uid,gameRef=ref(db,"matches/"+roomId+"/gameState"),rollValue=1+Math.floor(Math.random()*6),rollId=uid+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);const result=await runTransaction(gameRef,state=>{if(!state||!Array.isArray(state.players))return;const index=Number(state.current),active=state.players[index];if(!Number.isInteger(index)||index<0||index>=state.players.length||!active||active.uid!==uid)return;const now=Date.now();if(state.lockUid&&state.lockUid!==uid&&Number(state.lockUntil)>now)return;return {...state,lockUid:uid,lockUntil:now+30000,rolling:true,rollEvent:{id:rollId,uid,value:rollValue,startedAt:now}};},undefined,false);if(!result.committed){const snap=await get(gameRef),state=snap.val();if(!state)throw new Error("The match state is missing. Ask the host to restart the match.");if(state.players?.[Number(state.current)]?.uid!==uid)throw new Error("It is not your turn yet. Please wait for the other player.");if(state.lockUid&&state.lockUid!==uid&&Number(state.lockUntil)>Date.now())throw new Error("This turn is already being played. Please wait.");throw new Error("Firebase denied the opponent's roll claim. Publish the latest database.rules.json in Firebase Realtime Database Rules, then leave and rejoin the room.");}return {value:rollValue,id:rollId};};window.__royalPublishOnlineGame=async(players,current,lastRoll,finished)=>{if(!activeRoom||!me)throw new Error("Room connection lost before the move could be saved.");const gameRef=ref(db,"matches/"+activeRoom+"/gameState");const result=await runTransaction(gameRef,old=>{if(!old||!Array.isArray(old.players))return;if(old.lockUid!==me.uid||Number(old.lockUntil)<Date.now())return;const mover=old.players[Number(old.current)];if(!mover||mover.uid!==me.uid)return;return {...old,players:players.map(p=>({uid:p.uid,name:p.name,team:p.team,position:Number(p.position)||0})),current:Number(current),lastRoll:Number(lastRoll)||0,finished:!!finished,rolling:false,revision:(Number(old.revision)||0)+1,startedAt:old.startedAt||Date.now(),updatedAt:Date.now(),lockUid:null,lockUntil:null};},undefined,false);if(!result.committed)throw new Error("Your move could not be saved. The turn lock expired or the room changed. Please reconnect before rolling again.");};;msay("Joined "+r.format+" room. Room chat is ready.");listenChat(id);listenRoom(id)}
 function roomCapacity(format){return ({"1v1":2,"2v1":3,"2v2":4,"3p":3,"4p":4})[format]||4}
 function renderRoster(room){const box=$("shRoomRoster");box.replaceChildren();const roster=room.players||{};const ids=Object.keys(roster);ids.sort((a,b)=>(roster[a].joinedAt||0)-(roster[b].joinedAt||0));ids.forEach((uid,i)=>item("shRoomRoster",(roster[uid].name||"Player")+(uid===room.host?" • HOST":""),"Team "+(Number(roster[uid].team)+1)+(uid===me.uid?" • You":""),null,null));if(!ids.length)box.textContent="Waiting for players…";$("shStartMatch").disabled=room.host!==me.uid||room.status!=="waiting"||ids.length<roomCapacity(room.format);$("shStartMatch").textContent=room.host===me.uid?"▶ Start match ("+ids.length+"/"+roomCapacity(room.format)+")":"Waiting for host to start";$("shLeaveRoom").disabled=false}
-function clearLocalRoom(){clearTyping();if(stopChat){stopChat();stopChat=null}if(stopTyping){stopTyping();stopTyping=null}if(stopRoom){stopRoom();stopRoom=null}activeRoom=null;window.__royalOnlineGameActive=false;window.__arenaRoomPlayers={};$("gameChatPanel").hidden=true;markChatRead();$("shRoomRoster").textContent="No room joined yet.";$("shStartMatch").disabled=true;$("shLeaveRoom").disabled=true;$("shMatchStatus").textContent="You are not in a room.";$("socialHub").classList.remove("open")}async function resetRoomForRematch(id,room){
+function clearLocalRoom(){clearTyping();if(stopChat){stopChat();stopChat=null}if(stopGameState){stopGameState();stopGameState=null}if(stopTyping){stopTyping();stopTyping=null}if(stopRoom){stopRoom();stopRoom=null}activeRoom=null;window.__royalOnlineGameActive=false;window.__arenaRoomPlayers={};$("gameChatPanel").hidden=true;markChatRead();$("shRoomRoster").textContent="No room joined yet.";$("shStartMatch").disabled=true;$("shLeaveRoom").disabled=true;$("shMatchStatus").textContent="You are not in a room.";$("socialHub").classList.remove("open")}async function resetRoomForRematch(id,room){
  const state=room.gameState;if(!state||!Array.isArray(state.players)||room.host!==me.uid)return;
  const fresh={players:state.players.map(p=>({...p,position:0})),current:0,lastRoll:0,finished:false,rolling:false,revision:(Number(state.revision)||0)+1,startedAt:Date.now(),updatedAt:Date.now()};
  await set(ref(db,"matches/"+id+"/gameState"),fresh);
@@ -249,6 +255,11 @@ window.__royalRequestRematch=async()=>{
 };
 function listenRoom(id){
  if(stopRoom)stopRoom();
+ if(stopGameState){stopGameState();stopGameState=null;}
+ // Subscribe directly to gameState so both clients receive the terminal state and rematch reset.
+ stopGameState=onValue(ref(db,"matches/"+id+"/gameState"),snap=>{
+  if(activeRoom===id&&snap.exists())window.__royalLoadOnlineGame?.(snap.val());
+ },e=>msay("Game state update failed: "+e.message));
  stopRoom=onValue(ref(db,"matches/"+id),snap=>{
   if(!snap.exists()){if(activeRoom===id){msay("This room has closed.");clearLocalRoom()}return}
   const room=snap.val();
