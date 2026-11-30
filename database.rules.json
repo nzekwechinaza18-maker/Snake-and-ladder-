@@ -72,6 +72,12 @@
             ".validate": "newData.hasChildren(['uid','name','text','audience','at']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 240 && newData.child('audience').val().matches(/^(all|team|opponents)$/)"
           }
         },
+        "typing": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+            ".validate": "!newData.exists() || (newData.hasChildren(['name','at']) && newData.child('name').isString() && newData.child('name').val().length <= 18 && newData.child('at').isNumber())"
+          }
+        },
         "gameState": {
           ".write": "auth != null && (root.child('matches').child($matchId).child('host').val() === auth.uid || data.child('players').child(data.child('current').val()).child('uid').val() === auth.uid)",
           ".validate": "!newData.exists() || newData.hasChildren(['players','current','revision','startedAt'])"
