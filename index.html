@@ -161,7 +161,7 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;init3D();wir
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getDatabase,ref,set,get,update,push,remove,onValue,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0;
@@ -208,8 +208,61 @@ async function challenge(uid){const id=await createRoom(true);await set(ref(db,"
 function markChatRead(){unreadChatCount=0;const badge=$("gameChatBadge");badge.hidden=true;badge.textContent="0"}
 function clearTyping(){if(typingTimer)clearTimeout(typingTimer);typingTimer=null;if(activeRoom&&me)remove(ref(db,"matches/"+activeRoom+"/typing/"+me.uid)).catch(()=>{})}
 function updateTyping(){if(!activeRoom||!me)return;const typingRef=ref(db,"matches/"+activeRoom+"/typing/"+me.uid);set(typingRef,{name:profile?.name||"Player",at:Date.now()}).then(()=>onDisconnect(typingRef).remove()).catch(e=>console.warn("Typing presence unavailable:",e.message));if(typingTimer)clearTimeout(typingTimer);typingTimer=setTimeout(()=>remove(typingRef).catch(()=>{}),1800)}
-function listenChat(id){if(stopChat)stopChat();if(stopTyping)stopTyping();chatPrimed=false;chatSeenKeys=new Set();markChatRead();stopChat=onValue(ref(db,"matches/"+id+"/chat"),s=>{$("shChat").replaceChildren();$("gameChatFeed").replaceChildren();let incoming=0;s.forEach(c=>{const m=c.val(),myTeam=Number((window.__arenaRoomPlayers||{})[me.uid]?.team||0);if(m.audience==="team"&&m.team!==myTeam)return;if(m.audience==="opponents"&&m.team===myTeam)return;if(!chatSeenKeys.has(c.key)){if(chatPrimed&&m.uid!==me.uid)incoming++;chatSeenKeys.add(c.key)}const el=document.createElement("div");el.className="sh-msg"+(m.uid===me.uid?" mine":"");const meta=document.createElement("small");meta.textContent=(m.name||"Player")+(m.uid===me.uid?" • You":"");const body=document.createElement("div");body.textContent=m.text||"";el.append(meta,body);$("shChat").append(el);const line=document.createElement("p");line.className=m.uid===me.uid?"mine":"";const who=document.createElement("strong");who.textContent=(m.name||"Player")+": ";line.append(who,document.createTextNode(m.text||""));$("gameChatFeed").append(line)});if(chatPrimed&&incoming&&!(!$("gameChatPanel").hidden)){unreadChatCount+=incoming;const badge=$("gameChatBadge");badge.textContent=unreadChatCount>99?"99+":String(unreadChatCount);badge.hidden=false}chatPrimed=true;$("shChat").scrollTop=$("shChat").scrollHeight;$("gameChatFeed").scrollTop=$("gameChatFeed").scrollHeight)},e=>msay("Chat connection failed: "+e.message));stopTyping=onValue(ref(db,"matches/"+id+"/typing"),snap=>{const names=[];snap.forEach(c=>{const v=c.val();if(c.key!==me.uid&&v?.name)names.push(v.name)});const message=names.length?names.slice(0,2).join(" and ")+(names.length>2?" and others":"")+" typing…":"";$("shTyping").textContent=message;$("gameChatTyping").textContent=message},e=>console.warn("Typing listener:",e.message))}
-
+function listenChat(id){
+ if(stopChat)stopChat();
+ if(stopTyping)stopTyping();
+ chatPrimed=false;
+ chatSeenKeys=new Set();
+ markChatRead();
+ stopChat=onValue(ref(db,"matches/"+id+"/chat"),snapshot=>{
+  $("shChat").replaceChildren();
+  $("gameChatFeed").replaceChildren();
+  let incoming=0;
+  snapshot.forEach(child=>{
+   const message=child.val()||{};
+   const myTeam=Number((window.__arenaRoomPlayers||{})[me.uid]?.team||0);
+   if(message.audience==="team"&&message.team!==myTeam)return;
+   if(message.audience==="opponents"&&message.team===myTeam)return;
+   if(!chatSeenKeys.has(child.key)){
+    if(chatPrimed&&message.uid!==me.uid)incoming++;
+    chatSeenKeys.add(child.key);
+   }
+   const bubble=document.createElement("div");
+   bubble.className="sh-msg"+(message.uid===me.uid?" mine":"");
+   const meta=document.createElement("small");
+   meta.textContent=(message.name||"Player")+(message.uid===me.uid?" • You":"");
+   const body=document.createElement("div");
+   body.textContent=message.text||"";
+   bubble.append(meta,body);
+   $("shChat").append(bubble);
+   const line=document.createElement("p");
+   line.className=message.uid===me.uid?"mine":"";
+   const who=document.createElement("strong");
+   who.textContent=(message.name||"Player")+": ";
+   line.append(who,document.createTextNode(message.text||""));
+   $("gameChatFeed").append(line);
+  });
+  if(chatPrimed&&incoming>0&&$("gameChatPanel").hidden){
+   unreadChatCount+=incoming;
+   const badge=$("gameChatBadge");
+   badge.textContent=unreadChatCount>99?"99+":String(unreadChatCount);
+   badge.hidden=false;
+  }
+  chatPrimed=true;
+  $("shChat").scrollTop=$("shChat").scrollHeight;
+  $("gameChatFeed").scrollTop=$("gameChatFeed").scrollHeight;
+ },error=>msay("Chat connection failed: "+error.message));
+ stopTyping=onValue(ref(db,"matches/"+id+"/typing"),snapshot=>{
+  const names=[];
+  snapshot.forEach(child=>{
+   const value=child.val();
+   if(child.key!==me.uid&&value?.name)names.push(value.name);
+  });
+  const message=names.length?names.slice(0,2).join(" and ")+(names.length>2?" and others":"")+" typing…":"";
+  $("shTyping").textContent=message;
+  $("gameChatTyping").textContent=message;
+ },error=>console.warn("Typing listener:",error.message));
+}
 async function sendChat(){if(!activeRoom)return msay("Create or join a room first.");const text=$("shMessage").value.trim();if(!text)return;const room=(await get(ref(db,"matches/"+activeRoom))).val(),audience=$("shAudience").value;await set(push(ref(db,"matches/"+activeRoom+"/chat")),{uid:me.uid,name:profile.name,text,audience,team:room.players?.[me.uid]?.team??0,at:Date.now()});$("shMessage").value="";$("gameChatMessage").value="";clearTyping()}
 async function quickMatch(){if(queueTimeout)clearTimeout(queueTimeout);const format=$("shFormat").value;if(format!=="1v1")return msay("Quick Match currently pairs 1v1 players. For 2v1, 2v2 or 3–4 players, create a public lobby so the host can fill the room.");const diceCount=Number($("shDice").value),qref=ref(db,"matchQueue/"+format+"/"+me.uid),now=Date.now();await set(qref,{uid:me.uid,name:profile.name,diceCount,at:now});msay("Searching for an opponent… 15 seconds.");let finished=false,stopQueue=null;const finish=()=>{if(stopQueue)stopQueue();if(queueTimeout)clearTimeout(queueTimeout)};stopQueue=onValue(qref,s=>{const v=s.val();if(!v||!v.matchedRoomId||finished)return;if(v.matchedBy!==me.uid){finished=true;finish();joinRoom(v.matchedRoomId).then(()=>remove(qref)).catch(e=>msay(e.message));}});const snap=await get(ref(db,"matchQueue/"+format));let rival=null;snap.forEach(c=>{const v=c.val();if(c.key!==me.uid&&!rival&&v&&v.diceCount===diceCount&&!v.matchedRoomId&&!v.claimed&&now-(v.at||now)<30000)rival={uid:c.key,...v}});if(rival){const claim=await runTransaction(ref(db,"matchQueue/"+format+"/"+rival.uid),v=>v&&!v.claimed&&!v.matchedRoomId?{...v,claimed:me.uid}:undefined);if(claim.committed){const id=push(ref(db,"matches")).key,created=Date.now(),room={host:me.uid,hostName:profile.name,format,diceCount,visibility:"public",status:"waiting",createdAt:created,players:{[me.uid]:{name:profile.name,team:0,joinedAt:created},[rival.uid]:{name:rival.name,team:1,joinedAt:created}}};await set(ref(db,"matches/"+id),room);await set(ref(db,"publicRooms/"+id),{roomId:id,host:me.uid,hostName:profile.name,format,diceCount,status:"waiting",createdAt:created});await update(ref(db,"matchQueue/"+format+"/"+rival.uid),{matchedRoomId:id,matchedBy:me.uid});await remove(qref);finished=true;finish();activeRoom=id;window.__arenaRoomPlayers=room.players;window.__royalOnlineUid=me.uid;window.__royalOnlineClaimTurn=async()=>{if(!activeRoom||!me)return false;const gameRef=ref(db,"matches/"+activeRoom+"/gameState");const result=await runTransaction(gameRef,state=>{if(!state||!Array.isArray(state.players))return;const current=state.players[Number(state.current)||0];if(!current||current.uid!==me.uid)return;const now=Date.now();if(state.lockUid&&state.lockUid!==me.uid&&Number(state.lockUntil)>now)return;return {...state,lockUid:me.uid,lockUntil:now+25000};});return result.committed};window.__royalPublishOnlineGame=async(players,current,lastRoll,finished)=>{if(!activeRoom||!me)return;const stateSnap=await get(ref(db,"matches/"+activeRoom+"/gameState"));const old=stateSnap.val()||{};const state={players:players.map(p=>({uid:p.uid,name:p.name,team:p.team,position:Number(p.position)||0})),current,lastRoll,finished:!!finished,revision:(Number(old.revision)||0)+1,startedAt:old.startedAt||Date.now(),updatedAt:Date.now(),lockUid:null,lockUntil:null};await set(ref(db,"matches/"+activeRoom+"/gameState"),state)};listenChat(id);listenRoom(id);await startRoomMatch();msay("Opponent found: "+rival.name+". The online match is starting.");return}}queueTimeout=setTimeout(async()=>{if(finished)return;finished=true;finish();await remove(qref);const id=await createRoom(false);msay("No opponent found yet. Your public lobby is open; another player can still join from the lobby list.");},15000)}
 function loadPublicRooms(){onValue(query(ref(db,"publicRooms"),orderByChild("createdAt"),limitToLast(30)),s=>{$("shPublicRooms").replaceChildren();const rooms=[];s.forEach(c=>{const v=c.val();if(v&&v.status==="waiting")rooms.push(v)});rooms.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));rooms.forEach(r=>item("shPublicRooms",r.hostName+" • "+r.format,r.diceCount+" dice • "+new Date(r.createdAt).toLocaleTimeString(),"Join",()=>joinRoom(r.roomId).catch(e=>msay("Join failed: "+e.message))));if(!rooms.length)$("shPublicRooms").textContent="No open public rooms. Create one or use Quick match.";},e=>{$("shPublicRooms").textContent="Lobby unavailable: "+e.message;});}
