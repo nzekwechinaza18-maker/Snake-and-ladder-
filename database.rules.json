@@ -59,7 +59,7 @@
     "matches": {
       "$matchId": {
         ".read": "auth != null && (data.child('visibility').val() === 'public' || data.child('host').val() === auth.uid || data.child('players').child(auth.uid).exists() || (data.child('joinCode').exists() && root.child('roomCodes').child(data.child('joinCode').val()).child('roomId').val() === $matchId))",
-        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid && newData.child('status').val() === 'waiting' && !newData.child('gameState').exists() && newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() <= 2",
         "players": {
           "$playerUid": {
             ".write": "auth != null && auth.uid === $playerUid && root.child('matches').child($matchId).exists() && (!newData.exists() || !data.exists() || data.child('uid').val() === auth.uid || data.child('name').val() === newData.child('name').val())",
@@ -99,7 +99,7 @@
           ".read": "auth != null && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
           "$round": {
             "$uid": {
-              ".write": "auth != null && auth.uid === $uid && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
+              ".write": "false",
               ".validate": "newData.hasChildren(['accepted','at']) && newData.child('accepted').isBoolean() && newData.child('at').isNumber()"
             }
           }
