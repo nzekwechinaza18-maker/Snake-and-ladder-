@@ -389,6 +389,7 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
   try {
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "This is a board-game room. Use its dedicated Chess or UNO multiplayer service." });
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
     if (room.status === "playing" && room.gameState?.authorityVersion === 1) {
       return res.json({ state: room.gameState, alreadyStarted: true });
@@ -465,7 +466,8 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
 app.post("/api/matches/:matchId/roll", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const { matchId } = req.params;
-    await loadRoom(matchId, req.user.uid);
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "Dice actions are disabled for Chess and UNO rooms." });
     const id = actionId(req.body);
     const diceValue = randomInt(1, 7);
     const state = await transactGame(matchId, (current) => rollTurn(current, req.user.uid, diceValue, Date.now(), id), id);
@@ -476,7 +478,8 @@ app.post("/api/matches/:matchId/roll", requireFirebase, authenticate, rateLimit,
 app.post("/api/matches/:matchId/power", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const { matchId } = req.params;
-    await loadRoom(matchId, req.user.uid);
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "Power-up actions are disabled for Chess and UNO rooms." });
     const id = actionId(req.body);
     const index = Number(req.body.powerIndex);
     if (!Number.isInteger(index) || index < 0 || index > 1) return res.status(400).json({ error: "Invalid power-up selection." });
