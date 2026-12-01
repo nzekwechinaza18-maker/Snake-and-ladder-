@@ -95,6 +95,18 @@ async function authenticate(req, res, next) {
   }
 }
 
+const SUPER_ADMIN_EMAIL = "nzekwechinaza18@gmail.com";
+function requireVerifiedAdmin(req, res, next) {
+  const verified = req.user?.email_verified === true;
+  const superAdmin = String(req.user?.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
+  if (!verified || (!superAdmin && req.user?.admin !== true)) return res.status(403).json({ error: "Verified Royal Arena administrator access is required." });
+  next();
+}
+function requireSuperAdmin(req, res, next) {
+  if (req.user?.email_verified !== true || String(req.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL) return res.status(403).json({ error: "Only the verified Super Admin can appoint or remove administrators." });
+  next();
+}
+
 function validateMatchId(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{10,80}$/.test(value);
 }
@@ -378,6 +390,47 @@ app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rate
   const index=session.players.findIndex(p=>p.uid===req.user.uid);
   res.json({state,hand:session.hands?.[index]||[]});
  }catch(error){next(error)}
+});
+
+app.get("/api/admin/overview", requireFirebase, authenticate, requireVerifiedAdmin, async (_req, res, next) => {
+  try {
+    const database = admin.database();
+    const [playersSnap, presenceSnap, matchesSnap, rolesSnap] = await Promise.all([
+      database.ref("players").once("value"), database.ref("presence").once("value"),
+      database.ref("matches").once("value"), database.ref("adminRoles").once("value")
+    ]);
+    const players = [];
+    playersSnap.forEach(child => players.push({ uid: child.key, ...(child.val() || {}) }));
+    const presence = presenceSnap.val() || {}, now = Date.now();
+    const online = players.filter(p => presence[p.uid]?.online === true && now - Number(presence[p.uid]?.lastSeen || 0) <= 120000)
+      .map(p => ({ uid: p.uid, name: p.name || "Player", lastSeen: Number(presence[p.uid]?.lastSeen || 0) }))
+      .sort((a,b) => b.lastSeen-a.lastSeen);
+    const leaderboard = players.slice().sort((a,b) => (Number(b.elo)||1000)-(Number(a.elo)||1000) || (Number(b.wins)||0)-(Number(a.wins)||0))
+      .map((p,i) => ({ rank:i+1, uid:p.uid, name:p.name||"Player", elo:Number(p.elo)||1000, wins:Number(p.wins)||0, losses:Number(p.losses)||0, gamesPlayed:Number(p.gamesPlayed)||0 }));
+    const matches = [];
+    matchesSnap.forEach(child => matches.push({ id:child.key, ...(child.val()||{}) }));
+    const admins = Object.entries(rolesSnap.val()||{}).map(([uid,role])=>({uid,role:role.role||"admin",email:role.email||""}));
+    res.json({ online, onlineCount:online.length, leaderboard, matchCount:matches.length, liveMatchCount:matches.filter(m=>m.status==="playing").length, admins });
+  } catch(error) { next(error); }
+});
+
+app.post("/api/admin/roles", requireFirebase, authenticate, requireSuperAdmin, async (req,res,next) => {
+  try {
+    const email=String(req.body?.email||"").trim().toLowerCase(), action=String(req.body?.action||"");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!["grant","revoke"].includes(action)) return res.status(400).json({error:"Enter a valid account email and choose grant or revoke."});
+    if(email===SUPER_ADMIN_EMAIL) return res.status(400).json({error:"The Super Admin role cannot be changed."});
+    const target=await admin.auth().getUserByEmail(email);
+    if(!target.emailVerified) return res.status(400).json({error:"The account must verify its email before becoming an administrator."});
+    const claims={...(target.customClaims||{})};
+    if(action==="grant") claims.admin=true; else delete claims.admin;
+    await admin.auth().setCustomUserClaims(target.uid,claims);
+    const roleRef=admin.database().ref("adminRoles/"+target.uid);
+    if(action==="grant") await roleRef.set({role:"admin",email,grantedAt:Date.now(),grantedBy:req.user.uid}); else await roleRef.remove();
+    res.json({success:true,action,uid:target.uid,email,message:action==="grant"?"Administrator appointed. They must sign in again to refresh their access token.":"Administrator access revoked."});
+  } catch(error) {
+    if(error.code==="auth/user-not-found") return res.status(404).json({error:"No Royal Arena account exists for that email."});
+    next(error);
+  }
 });
 
 app.get("/healthz", (_req, res) => {
