@@ -1595,8 +1595,8 @@ function renderIncoming(callId,v){
  const box=$("voiceIncoming");if(!box)return;
  const row=document.createElement("article");row.className="voice-call-incoming";row.setAttribute("role","alert");
  const label=document.createElement("div");label.className="voice-call-label";
- const title=document.createElement("strong");title.textContent="Incoming voice call";
- const from=document.createElement("span");from.textContent=(v.fromName||"Friend")+" is calling you";
+ const title=document.createElement("strong");title.textContent=v.adminInitiated===true?"Incoming administrator voice call":"Incoming voice call";
+ const from=document.createElement("span");from.textContent=v.adminInitiated===true?(v.fromName||"A Royal Arena administrator")+" is contacting you":" "+(v.fromName||"Friend")+" is calling you";
  label.append(title,from);
  const actions=document.createElement("div");actions.className="voice-call-actions";
  const accept=document.createElement("button");accept.type="button";accept.className="sh-btn sh-primary";accept.textContent="Accept call";accept.setAttribute("aria-label","Accept voice call from "+(v.fromName||"Friend"));
