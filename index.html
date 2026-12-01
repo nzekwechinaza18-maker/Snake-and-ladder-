@@ -1185,7 +1185,7 @@ function listenRoom(id){
   window.__arenaRoomPlayers=roomPlayers;
   if(roomPlayers[me.uid])window.__royalOnlineUid=me.uid;
   renderRoster(room);
-  if(roomStatus==="playing"&&roomGameState?.finished){
+  if(roomStatus==="playing"&&roomGameState?.finished&&!roomMeta.gameType){
    const round=String(roomGameState.startedAt||"0"),votes=roomVotes[round]||{},uids=Object.keys(roomPlayers);
    const accepted=uids.filter(peer=>votes[peer]?.accepted===true);
    if(uids.length&&accepted.length===uids.length&&roomMeta.host===me.uid&&rematchResettingRoom!==id){
