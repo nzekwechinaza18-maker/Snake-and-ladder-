@@ -40,13 +40,24 @@ jobs:
           // transactional turn-claim function, not four duplicated entry paths.
           const publishers = [...html.matchAll(/window\.__royalPublishOnlineGame=async/g)];
           assert.equal(publishers.length, 1, 'Expected one shared online publishing function');
-          assert.match(html.slice(publishers[0].index, publishers[0].index + 1800),
-            /startedAt:old\.startedAt\|\|Date\.now\(\)/,
-            'The shared publisher must preserve the required startedAt field');
+          const publisherEnd = html.indexOf('window.__royalUseOnlinePower=', publishers[0].index + publishers[0][0].length);
+          assert.ok(publisherEnd > publishers[0].index, 'The shared publisher must have a clear function boundary');
+          const publisherBody = html.slice(publishers[0].index, publisherEnd);
+          assert.match(publisherBody, /activeRoom!==roomId/,
+            'The shared publisher must reject stale or switched room IDs');
+          assert.match(publisherBody, /window\.__royalPendingServerGameState/,
+            'The shared publisher must consume the authoritative server state');
+          assert.match(publisherBody, /window\.__royalLoadOnlineGame\?\.\(state\)/,
+            'The shared publisher must apply the server-confirmed state');
+          assert.doesNotMatch(publisherBody, /\b(?:set|update|runTransaction)\s*\(/,
+            'The browser publisher must not write game state directly to Firebase');
           const claims = [...html.matchAll(/window\.__royalOnlineClaimTurn=async/g)];
           assert.equal(claims.length, 1, 'Expected one shared online turn-claim function');
-          assert.match(html.slice(claims[0].index, claims[0].index + 2200), /runTransaction/,
-            'The shared turn-claim function must use transactional turn claiming');
+          const claimBody = html.slice(claims[0].index, claims[0].index + 2200);
+          assert.match(claimBody, /\/api\/matches\/.*\/roll/,
+            'Online turn claims must use the authoritative match-roll API');
+          assert.match(claimBody, /result\.state.*Number\.isInteger\(Number\(result\.roll\)\)/,
+            'Turn claims must validate the server state and dice result');
           assert.match(html, /function makeRoomCode\(\)/, 'Six-character room code generator is missing');
           assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=letters/, 'Room codes must start with three letters');
           assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=digits/, 'Room codes must end with three digits');
@@ -56,12 +67,12 @@ jobs:
           assert.ok(matchRules.typing?.['$uid']?.['.write'], 'Typing presence write rule is missing');
           assert.match(matchRules['gameState']['.validate'], /startedAt/, 'Game state validation must require startedAt');
           assert.match(matchRules['.write'], /!data\.exists\(\)/, 'Existing matches must not be locked to host-only parent writes');
-          assert.match(matchRules['gameState']['.write'], /data\.child\('players'\).*data\.child\('current'\)/, 'The active player must be allowed to claim their turn');
-          assert.match(html, /rollEvent:\{id:rollId,uid,value:rollValue/, 'Turn claim must publish a shared dice-roll event');
+          assert.equal(matchRules['gameState']['.write'], 'false', 'Clients must not write authoritative game state directly; use the server API');
+          assert.match(html, /state\.rollEvent\?\.id/, 'Clients must process the server-published dice-roll event');
           assert.ok(html.includes('state.rollEvent.uid!==window.__royalOnlineUid'), 'Remote clients must animate an opponent roll');
           assert.ok(html.includes('diceRaycaster.intersectObjects(diceGroup.children,true)'), 'Tapping the 3D dice must trigger a roll');
           for (const id of ['gameChatBadge', 'gameChatTyping', 'shTyping']) {
             assert.ok(html.includes('id="' + id + '"'), 'Missing chat UI element: ' + id);
           }
-          console.log('Checked ' + checked + ' embedded scripts, four online publishers, chat UI, and Firebase rules.');
+          console.log('Checked ' + checked + ' embedded scripts, server-authoritative online turn flow, chat UI, and Firebase rules.');
           NODE
