@@ -70,7 +70,9 @@ jobs:
           assert.match(matchRules['.write'], /newData\.child\('host'\)\.val\(\) === auth\.uid/, 'Only the authenticated host may create a match');
           assert.match(matchRules['.write'], /newData\.child\('status'\)\.val\(\) === 'waiting'/, 'Client-created matches must start in waiting status');
           assert.match(matchRules['.write'], /!newData\.child\('gameState'\)\.exists\(\)/, 'Clients must not seed authoritative game state');
-          assert.match(matchRules['.write'], /numChildren\(\) <= 4/, 'Client-created match rosters must be limited to four players');
+          assert.match(matchRules['.write'], /newData\.child\('players'\)\.child\(auth\.uid\)\.exists\(\)/, 'The authenticated host must be present in the initial match roster');
+          assert.doesNotMatch(matchRules['.write'], /numChildren\(\)/, 'Realtime Database rules must not use the unsupported numChildren() method');
+          assert.doesNotMatch(matchRules['.validate'], /numChildren\(\)/, 'Realtime Database validation must not use the unsupported numChildren() method');
           assert.equal(matchRules.players['.write'], 'false', 'Clients must not write the player roster after match creation; joins and departures use the server API');
           assert.equal(matchRules.players['$playerUid']['.write'], 'false', 'Individual roster entries must be server-managed');
           assert.equal(matchRules.status['.write'], 'false', 'Clients must not change authoritative match status');
