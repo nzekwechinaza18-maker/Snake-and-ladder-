@@ -587,9 +587,12 @@ async function createRoyalAccount(name,email,password){
  await settleInitialAuth();
  const currentUser=auth.currentUser;
  const usernameKey=key(name);
- const usernameMatches=await get(query(ref(db,"players"),orderByChild("nameKey"),equalTo(usernameKey),limitToLast(10)));
- let usernameTaken=false;usernameMatches.forEach(c=>{if(!currentUser?.isAnonymous||c.key!==currentUser.uid)usernameTaken=true;});
- if(usernameTaken)throw new Error("That username is already taken. Please choose another.");
+ if(currentUser){
+  const usernameMatches=await get(query(ref(db,"players"),orderByChild("nameKey"),equalTo(usernameKey),limitToLast(10)));
+  let usernameTaken=false;
+  usernameMatches.forEach(c=>{if(!currentUser.isAnonymous||c.key!==currentUser.uid)usernameTaken=true;});
+  if(usernameTaken)throw new Error("That username is already taken. Please choose another.");
+ }
  let user;
  if(currentUser?.isAnonymous){
   try{const credential=EmailAuthProvider.credential(email,password);const result=await linkWithCredential(currentUser,credential);user=result.user;}
