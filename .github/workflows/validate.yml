@@ -68,7 +68,7 @@ jobs:
           assert.match(matchRules['gameState']['.validate'], /startedAt/, 'Game state validation must require startedAt');
           assert.match(matchRules['.write'], /!data\.exists\(\)/, 'Existing matches must not be locked to host-only parent writes');
           assert.equal(matchRules['gameState']['.write'], 'false', 'Clients must not write authoritative game state directly; use the server API');
-          assert.match(html, /state\\.rollEvent\\?\\.id/, 'Clients must process the server-published dice-roll event');
+          assert.match(html, /state\.rollEvent\?\.id/, 'Clients must process the server-published dice-roll event');
           assert.ok(html.includes('state.rollEvent.uid!==window.__royalOnlineUid'), 'Remote clients must animate an opponent roll');
           assert.ok(html.includes('diceRaycaster.intersectObjects(diceGroup.children,true)'), 'Tapping the 3D dice must trigger a roll');
           for (const id of ['gameChatBadge', 'gameChatTyping', 'shTyping']) {
