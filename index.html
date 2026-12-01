@@ -350,7 +350,7 @@ async function animateJump(p,destination){const mesh=playerMeshes[current],from=
 $('powerBtn').onclick=showPowerMenu;$('soundBtn').textContent=muted?'🔇':'🔊';$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';say(muted?'Sound effects are off on this device.':'Sound effects are on for this device.')};$('rollBtn').onclick=()=>roll().catch(e=>{console.error('Dice turn failed:',e);rolling=false;updateTurn();say('Move could not be completed: '+(e?.message||'connection error'));});$('newBtn').onclick=showSetup;$('settingsBtn').onclick=()=>showModal('3D camera controls','<p>Drag the board to rotate the camera. Pinch or scroll to zoom. The view is clamped so the board stays visible.</p>','<button class="primary" id="done">GOT IT</button><button id="resetCamera">RESET CAMERA</button>');$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';if(!muted)tone(600)};$('rulesBtn').onclick=()=>showModal('How to play','<p>• Roll a 6 to enter the board. A six gives you another turn.</p><p>• Land at the bottom of a ladder to climb up.</p><p>• Land on a snake head and slide down.</p><p>• Roll the exact number to reach square 100. First there wins!</p>','<button class="primary" id="done">GOT IT</button>');
 overlay.addEventListener('click',e=>{if(e.target.id==='done')overlay.hidden=true;if(e.target.id==='resetCamera'){camera.position.set(11,15,17);controls.target.set(0,0,0);overlay.hidden=true}});
 function showLocalResult(winner){
- if(winner&&players.some(p=>p.name===profile?.name))recordLeaderboardGame("local-"+String(Date.now()));
+ if(winner)window.__royalRecordLeaderboardGame?.("local-"+String(Date.now()));
  const losers=players.filter(p=>p!==winner),humanWon=!winner.bot,celebration=["🎉","🏆","🎊","✨","🥳","🎈","⭐","💛"],defeat=["💔","🥀","😢","💧","🖤"],emojis=humanWon?celebration:defeat;
  const rain='<div class="end-rain" aria-hidden="true">'+Array.from({length:34},(_,i)=>'<span style="--x:'+((i*37)%100)+'%;--d:'+(3.8+(i%5)*.34)+'s;--delay:'+((i%9)*.12)+'s;--drift:'+(((i%7)-3)*24)+'px">'+emojis[i%emojis.length]+'</span>').join("")+'</div>';
  playResultSound(humanWon);
@@ -362,7 +362,7 @@ function showLocalResult(winner){
 }
 let lastOnlineRevision=-1,lastOnlineEndRevision=-1,lastSeenRollId=null,lastOnlineRoundKey=null,lastOnlineEndKey=null;
 function showOnlineResult(state){
- if(state?.finished)recordLeaderboardGame("online-"+String(activeRoom||"room")+"-"+String(state.startedAt||"0"));
+ if(state?.finished)window.__royalRecordLeaderboardGame?.("online-"+String(state.startedAt||"0"));
  const winnerUid=state.winnerUid||state.players.find(p=>Number(p.position)===100)?.uid,winner=state.players.find(p=>p.uid===winnerUid),won=winner?.uid===window.__royalOnlineUid,left=state.finishReason==="opponent_left";
  if(!winner){console.error("Finished online match has no confirmed winner:",state);return}
  const emojis=won?["🎉","🏆","🎊","✨","🥳","🎈","⭐","💛"]:["💔","🥀","😢","💧","🖤"];
@@ -552,6 +552,7 @@ theme(localStorage.getItem("royalTheme")||"dark");
 function item(container,title,sub,button,fn){const el=document.createElement("div");el.className="sh-item";const left=document.createElement("div"),strong=document.createElement("b"),small=document.createElement("small");strong.textContent=title;small.textContent=sub||"";left.append(strong,document.createElement("br"),small);el.append(left);if(button){const b=document.createElement("button");b.className="sh-btn";b.textContent=button;b.onclick=fn;el.append(b)}$(container).append(el)}
 async function loadLeaderboard(){onValue(ref(db,"players"),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{};if(Number(p.gamesPlayed)>0)arr.push(p)});arr.sort((a,b)=>(Number(b.gamesPlayed)||0)-(Number(a.gamesPlayed)||0)||(Number(b.elo)||1000)-(Number(a.elo)||1000)||String(a.name||"").localeCompare(String(b.name||"")));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+(p.name||"Player"),"Games played "+(Number(p.gamesPlayed)||0)+" • ELO "+(p.elo||1000)));if(!arr.length)$("shLeaderboard").textContent="No players have completed a game yet. Rankings will appear automatically after the first completed match.";},e=>say("Leaderboard: "+e.message))}
 async function recordLeaderboardGame(gameId){if(!me?.uid||!gameId)return;try{const playerRef=ref(db,"players/"+me.uid);const result=await runTransaction(playerRef,current=>{if(!current||current.lastGameId===gameId)return;return {...current,gamesPlayed:(Number(current.gamesPlayed)||0)+1,lastGameId:gameId,lastGameAt:Date.now()};},undefined,false);if(result.committed)console.info("Leaderboard participation recorded.");}catch(e){console.warn("Leaderboard update unavailable:",e.message)}}
+window.__royalRecordLeaderboardGame=recordLeaderboardGame;
 async function findPlayerByName(n){
  const wanted=String(n||"").trim().toLowerCase();
  if(!wanted)return null;
