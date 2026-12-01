@@ -779,7 +779,7 @@ async function updateAdminVisibility(){
  adminAuthorized=await isVerifiedSuperAdmin();
  const homeButton=$("adminHomeOpen");if(homeButton)homeButton.hidden=!adminAuthorized;
  if(!adminAuthorized&&$("adminDashboard").classList.contains("open")){closeAdminDashboard();window.__royalReturnHome?.();}
- if(adminAuthorized)$("adminIdentity").textContent=ADMIN_EMAIL+" • verified Super Admin";
+ if(adminAuthorized)$("adminIdentity").textContent=(adminRole==="super"?"SUPER ADMIN • ":"ADMIN • ")+(auth.currentUser?.email||"verified account");
  return adminAuthorized;
 }
 function closeAdminDashboard(){$("adminDashboard").classList.remove("open");}
@@ -791,7 +791,7 @@ async function loadAdminDashboard(){
  $("adminStatus").textContent="Loading live player activity and leaderboard…";
  $("adminRefresh").disabled=true;
  try{
-  const data=await royalApi("/api/admin/overview");
+  const data=await royalApiGet("/api/admin/overview");
   if(!await isVerifiedSuperAdmin())throw new Error("Administrator verification expired. Sign in again.");
   $("adminOnlineCount").textContent=String(data.onlineCount||0);
   $("adminPlayerCount").textContent=String(data.leaderboard?.length||0);
