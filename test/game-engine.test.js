@@ -143,3 +143,12 @@ test("legacy client-authoritative states are rejected", () => {
     /not created by the secure multiplayer service/i
   );
 });
+
+
+test("boost power-ups stack using the existing three-step bonus rule", () => {
+  const input = stateAt([8, 0]);
+  input.players[0].powers = ["boost", "boost"];
+  const first = applyPower(input, "uid-0", 0, 2000, "power_boost_01");
+  const second = applyPower(first.state, "uid-0", 0, 3000, "power_boost_02");
+  assert.equal(second.state.players[0].nextRollBonus, 6);
+});
