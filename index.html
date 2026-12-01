@@ -338,10 +338,10 @@ function buildSnake(a,b,i){
  }
  const curve=new THREE.CatmullRomCurve3(points),segments=180,frames=curve.computeFrenetFrames(segments,false);
  const palettes=[
-  {base:0x8f202b,light:0xc34b4b,dark:0x3d101b,belly:0xd8c5a4},
-  {base:0x173f86,light:0x3976c4,dark:0x0b1b42,belly:0xc6c9c8},
-  {base:0x651b32,light:0xa63d50,dark:0x2b0c20,belly:0xd4bea0},
-  {base:0x102c60,light:0x315b9b,dark:0x09152f,belly:0xc4c7c8}
+  {base:0xb51232,light:0xf04b62,dark:0x350817,belly:0xb9c3c9},
+  {base:0x0649b4,light:0x438cff,dark:0x061735,belly:0xc4cbd2},
+  {base:0x8f1028,light:0xe43b55,dark:0x260711,belly:0xb7c0c7},
+  {base:0x103b91,light:0x3479df,dark:0x07132e,belly:0xc3cbd2}
  ],skin=palettes[i%palettes.length];
  const baseColor=new THREE.Color(skin.base),lightColor=new THREE.Color(skin.light),darkColor=new THREE.Color(skin.dark);
  // Procedural scale texture: irregular overlapping scales and a muted dorsal pattern.
@@ -360,12 +360,12 @@ function buildSnake(a,b,i){
  for(let k=0;k<12;k++){const x=12+k*44;ctx.beginPath();ctx.ellipse(x,128+(k%2?8:-7),12,74,((k%3)-1)*.08,0,Math.PI*2);ctx.fill()}
  ctx.globalAlpha=1;
  // Restrained antique-gold scale accents along the dorsal ridge.
- ctx.globalAlpha=.72;
- for(let k=0;k<16;k++){
-  const x=18+k*31,y=103+((k%3)-1)*8;
-  ctx.beginPath();ctx.ellipse(x,y,5.8,7.2,0,0,Math.PI*2);
-  ctx.fillStyle=k%2?'#d4ad62':'#b98a3d';ctx.fill();
-  ctx.strokeStyle='#f0d18b';ctx.lineWidth=.8;ctx.stroke();
+ ctx.globalAlpha=.9;
+ for(let k=0;k<24;k++){
+  const x=12+k*21,y=103+((k%3)-1)*8;
+  ctx.beginPath();ctx.ellipse(x,y,6.8,8.2,0,0,Math.PI*2);
+  ctx.fillStyle=k%2?'#f2d27d':'#b98732';ctx.fill();
+  ctx.strokeStyle='#fff0b0';ctx.lineWidth=1;ctx.stroke();
  }
  ctx.globalAlpha=1;
  const scaleTexture=new THREE.CanvasTexture(canvas);scaleTexture.colorSpace=THREE.SRGBColorSpace;scaleTexture.wrapS=THREE.RepeatWrapping;scaleTexture.wrapT=THREE.ClampToEdgeWrapping;scaleTexture.repeat.set(2,1);scaleTexture.anisotropy=4;
