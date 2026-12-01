@@ -153,6 +153,43 @@ app.get("/healthz", (_req, res) => {
   res.json({ status: "ok", authority: "firebase-admin", project: PROJECT_ID });
 });
 
+app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    if (!validateMatchId(matchId)) return res.status(400).json({ error: "Invalid match identifier." });
+    const roomRef = admin.database().ref("matches/" + matchId);
+    let outcome = null;
+    const result = await roomRef.transaction((room) => {
+      if (!room || room.status !== "waiting") return;
+      const players = room.players || {};
+      if (players[req.user.uid]) {
+        outcome = { joined: true, alreadyJoined: true, player: players[req.user.uid] };
+        return;
+      }
+      const capacity = ({ "1v1": 2, "2v1": 3, "2v2": 4, "3p": 3, "4p": 4 })[room.format];
+      const count = Object.keys(players).length;
+      if (!capacity || count >= capacity) return;
+      const team = room.format === "3p" || room.format === "4p"
+        ? count
+        : room.format === "2v1"
+          ? (count < 2 ? 0 : 1)
+          : count % 2;
+      const name = String(req.body.name || "Player").replace(/[.#$[\]\/]/g, "").slice(0, 18) || "Player";
+      const joinedAt = Date.now();
+      const player = { name, team, joinedAt };
+      outcome = { joined: true, alreadyJoined: false, player };
+      return { ...room, players: { ...players, [req.user.uid]: player } };
+    }, undefined, false);
+    if (!result.committed && !outcome) {
+      const current = result.snapshot.val();
+      if (!current) return res.status(404).json({ error: "Room not found." });
+      if (current.status !== "waiting") return res.status(409).json({ error: "This room is no longer accepting players." });
+      return res.status(409).json({ error: "This room is full." });
+    }
+    res.json({ joined: true, player: outcome?.player || result.snapshot.val()?.players?.[req.user.uid] });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const { matchId } = req.params;
@@ -208,7 +245,19 @@ app.post("/api/matches/:matchId/leave", requireFirebase, authenticate, rateLimit
     if (departedUid !== req.user.uid && room.presence?.[departedUid]?.online !== false) {
       return res.status(403).json({ error: "A player can only be declared disconnected after Firebase confirms they are offline." });
     }
-    const id = "leave_" + randomUUID().replace(/-/g, "");
+    if (room.status === "waiting") {
+      if (room.host === req.user.uid) {
+        const updates = {};
+        updates["matches/" + matchId + "/status"] = "closed";
+        updates["matches/" + matchId + "/closedAt"] = Date.now();
+        updates["publicRooms/" + matchId] = null;
+        if (room.joinCode) updates["roomCodes/" + room.joinCode] = null;
+        await admin.database().ref().update(updates);
+        return res.json({ left: true, closed: true });
+      }
+      await admin.database().ref("matches/" + matchId + "/players/" + req.user.uid).remove();
+      return res.json({ left: true, closed: false });
+    }
     const gameRef = admin.database().ref("matches/" + matchId + "/gameState");
     const result = await gameRef.transaction((current) => {
       if (!current || current.finished) return;
