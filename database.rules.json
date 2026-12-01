@@ -178,6 +178,37 @@
         ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
         ".validate": "newData.hasChildren(['uid','name','createdAt']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('createdAt').isNumber()"
       }
+    },
+    "voiceRooms": {
+      "$roomId": {
+        ".read": "auth != null && root.child('matches').child($roomId).child('players').child(auth.uid).exists()",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('matches').child($roomId).child('players').child(auth.uid).exists()",
+            ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('name').isString() && newData.child('joinedAt').isNumber() && newData.child('muted').isBoolean())"
+          }
+        }
+      }
+    },
+    "voiceSignals": {
+      "$sessionId": {
+        "$fromUid": {
+          "$toUid": {
+            ".read": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()))",
+            ".write": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()))"
+          }
+        }
+      }
+    },
+    "voiceCalls": {
+      "$toUid": {
+        ".read": "auth != null && (auth.uid === $toUid)",
+        "$callId": {
+          ".read": "auth != null && (auth.uid === $toUid || (data.child('from').val() === auth.uid && root.child('friends').child(data.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(data.child('from').val()).exists()))",
+          ".write": "auth != null && ((auth.uid === $toUid) || (!data.exists() && newData.child('from').val() === auth.uid && root.child('friends').child(newData.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(newData.child('from').val()).exists()))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').isString() && newData.child('to').val() === $toUid && newData.child('status').isString() && newData.child('createdAt').isNumber())"
+        }
+      }
     }
   }
 }
