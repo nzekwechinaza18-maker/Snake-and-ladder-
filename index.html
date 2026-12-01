@@ -557,81 +557,52 @@ async function findPlayerByName(n){
 }
 async function ensureFriendCode(){
  if(!me?.uid)throw new Error("Your player account is still connecting. Please retry in a moment.");
- const codeBox=$("shMyFriendCode"),playerRef=ref(db,"players/"+me.uid),codeRef=ref(db,"players/"+me.uid+"/friendCode");
- if(codeBox)codeBox.textContent="Creating your code…";
- const current=await get(playerRef);
- if(!current.exists())throw new Error("Your Firebase player profile is not ready yet. Please retry in a moment.");
- const saved=current.val()||{};
- if(typeof saved.friendCode==="string"&&/^[A-Z0-9]{8}$/.test(saved.friendCode)){
-  profile={...profile,...saved};if(codeBox)codeBox.textContent=saved.friendCode;return saved.friendCode;
- }
- const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
- for(let tries=0;tries<30;tries++){
-  let code="";for(let i=0;i<8;i++)code+=alphabet[Math.floor(Math.random()*alphabet.length)];
-  const found=await get(query(ref(db,"players"),orderByChild("friendCode"),equalTo(code),limitToLast(1)));
-  if(found.exists())continue;
-  const result=await runTransaction(codeRef,latest=>{
-   if(typeof latest==="string"&&/^[A-Z0-9]{8}$/.test(latest))return latest;
-   if(latest!==null)return;
-   return code;
-  },undefined,false);
-  const assigned=result.snapshot?.val?.();
-  if(typeof assigned==="string"&&/^[A-Z0-9]{8}$/.test(assigned)){
-   const verify=await get(codeRef),confirmed=verify.val();
-   if(verify.exists()&&confirmed===assigned){
-    const fresh=await get(playerRef),full=fresh.val()||{};
-    profile={...profile,...full};if(codeBox)codeBox.textContent=confirmed;return confirmed;
-   }
+ const box=$("shMyFriendCode"),ownerRef=ref(db,"friendCodeByUid/"+me.uid);
+ if(box)box.textContent="Creating your code…";
+ try{
+  const existing=await get(ownerRef);
+  if(existing.exists()&&/^[A-Z0-9]{8}$/.test(String(existing.val()))){
+   const code=String(existing.val()),reservation=await get(ref(db,"friendCodes/"+code));
+   if(reservation.exists()&&reservation.val()?.uid===me.uid){if(box)box.textContent=code;return code;}
   }
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  for(let attempt=0;attempt<40;attempt++){
+   const code=Array.from({length:8},()=>alphabet[Math.floor(Math.random()*alphabet.length)]).join("");
+   const codeRef=ref(db,"friendCodes/"+code);
+   const reservation=await runTransaction(codeRef,current=>{
+    if(current!==null)return;
+    return {uid:me.uid,name:profile?.name||"Player",createdAt:Date.now()};
+   },{applyLocally:false});
+   if(!reservation.committed)continue;
+   const ownerWrite=await runTransaction(ownerRef,current=>{
+    if(current===null||current===code)return code;
+    return;
+   },{applyLocally:false});
+   const saved=ownerWrite.snapshot.val();
+   if(saved===code){const check=await get(codeRef);if(check.exists()&&check.val()?.uid===me.uid){if(box)box.textContent=code;return code;}}
+   await remove(codeRef);
+   if(saved&&saved!==code)throw new Error("A different friend code is already assigned to this account. Please contact support.");
+  }
+  throw new Error("Could not reserve a unique friend code. Please check Firebase permissions for friendCodes and friendCodeByUid.");
+ }catch(error){
+  console.error("Friend code creation diagnostic:",{code:error?.code,message:error?.message,uid:me?.uid});
+  throw new Error((error?.code?error.code+": ":"")+(error?.message||"Unknown Firebase error"));
  }
- throw new Error("Firebase could not save a unique friend code. If the error is PERMISSION_DENIED, publish the updated database.rules.json in Firebase Realtime Database Rules, then tap Retry.");
-}
-function friendPairPath(uid){const pair=[me.uid,uid].sort();return "friendChats/"+pair[0]+"/"+pair[1]}
-function stopFriendPresenceListeners(){Object.values(friendPresenceStops).forEach(stop=>{try{stop()}catch{}});friendPresenceStops={}}
-function renderFriendCard(uid,friend){
- const row=document.createElement("div");row.className="sh-item";
- const left=document.createElement("div"),name=document.createElement("button"),status=document.createElement("small");
- name.className="sh-btn";name.textContent=friend.name||"Royal Arena player";name.onclick=()=>openFriendProfile(uid);
- status.className="sh-muted";status.innerHTML='<span class="sh-offline-dot"></span>Offline';left.append(name,document.createElement("br"),status);
- const actions=document.createElement("div"),chat=document.createElement("button"),challengeBtn=document.createElement("button");
- chat.className="sh-btn";chat.textContent="Chat";chat.onclick=()=>openFriendChat(uid,friend.name||"Friend");
- challengeBtn.className="sh-btn";challengeBtn.textContent="Challenge";challengeBtn.onclick=()=>challenge(uid).catch(e=>say(e.message));
- actions.append(chat,challengeBtn);row.append(left,actions);$("shFriends").append(row);
- friendPresenceStops[uid]=onValue(ref(db,"presence/"+uid),snap=>{const online=!!snap.val()?.online;status.className=online?"sh-online":"sh-offline";status.innerHTML=online?'<span class="sh-online-dot"></span>Online':'<span class="sh-offline-dot"></span>Offline'},e=>console.warn("Friend presence:",e.message));
-}
-async function openFriendProfile(uid){
- const snap=await get(ref(db,"players/"+uid));if(!snap.exists())return say("That player profile is unavailable.");
- const p=snap.val(),box=$("shFriendProfile");box.hidden=false;box.replaceChildren();
- const h=document.createElement("h3");h.textContent=p.name||"Royal Arena player";
- const meta=document.createElement("p");meta.className="sh-muted";meta.textContent="ELO "+(Number(p.elo)||1000)+" • Wins "+(Number(p.wins)||0)+" • Losses "+(Number(p.losses)||0);
- const chat=document.createElement("button");chat.className="sh-btn sh-primary";chat.textContent="Open private chat";chat.onclick=()=>openFriendChat(uid,p.name||"Friend");box.append(h,meta,chat);activeFriendUid=uid;
-}
-function openFriendChat(uid,name){
- activeFriendUid=uid;activeFriendChat=friendPairPath(uid);$("shFriendChatTitle").textContent="Chat with "+name;$("shFriendChatPanel").hidden=false;$("shFriendChatMessages").replaceChildren();
- if(stopFriendChat)stopFriendChat();
- stopFriendChat=onValue(ref(db,activeFriendChat+"/messages"),snap=>{
-  const box=$("shFriendChatMessages");box.replaceChildren();
-  snap.forEach(child=>{const m=child.val()||{},bubble=document.createElement("div");bubble.className="sh-msg"+(m.uid===me.uid?" mine":"");const who=document.createElement("small");who.textContent=(m.name||"Player")+(m.uid===me.uid?" • You":"");const body=document.createElement("div");body.textContent=m.text||"";bubble.append(who,body);box.append(bubble)});
-  if(!box.children.length)box.textContent="No messages yet. Say hello!";box.scrollTop=box.scrollHeight;
- },e=>say("Private chat unavailable: "+e.message));
-}
-async function sendFriendChat(){
- if(!activeFriendChat||!activeFriendUid)return say("Open a friend chat first.");
- const text=$("shFriendChatInput").value.trim();if(!text)return;
- await set(push(ref(db,activeFriendChat+"/messages")),{uid:me.uid,name:profile.name,text,at:Date.now()});$("shFriendChatInput").value="";
 }
 async function challengeByCode(){
  const code=$("shChallengeCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!==8)throw new Error("Enter the full 8-character friend code.");
- const snap=await get(query(ref(db,"players"),orderByChild("friendCode"),equalTo(code),limitToLast(2)));let found=null;snap.forEach(c=>{if(c.key!==me.uid)found={...c.val(),uid:c.key}});
+ const codeSnap=await get(ref(db,"friendCodes/"+code));const owner=codeSnap.val();if(!owner?.uid||owner.uid===me.uid)throw new Error("No player was found with that friend code.");const playerSnap=await get(ref(db,"players/"+owner.uid));const found=playerSnap.exists()?{...playerSnap.val(),uid:owner.uid}:null;
  if(!found)throw new Error("No player was found with that friend code.");const accepted=await get(ref(db,"friends/"+me.uid+"/"+found.uid));if(!accepted.exists())throw new Error("Add this player as a friend first. They must accept your friend request before you can challenge them.");
  await challenge(found.uid);$("shChallengeCodeInput").value="";
 }
 async function addFriendByCode(){
  const code=$("shFriendCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
  if(code.length!==8)return say("Enter the full 8-character friend code.");
- const snap=await get(query(ref(db,"players"),orderByChild("friendCode"),equalTo(code),limitToLast(2)));
- let found=null;snap.forEach(c=>{if(c.key!==me.uid)found={...c.val(),uid:c.key}});
- if(!found)return say("No player was found with that friend code.");
+ const codeSnap=await get(ref(db,"friendCodes/"+code)),owner=codeSnap.val();
+ if(!owner?.uid||owner.uid===me.uid)return say("No player was found with that friend code.");
+ const playerSnap=await get(ref(db,"players/"+owner.uid));
+ const found=playerSnap.exists()?{...playerSnap.val(),uid:owner.uid}:null;
+ if(!found)return say("The friend code exists but its player profile could not be loaded.");
  const existing=await get(ref(db,"friends/"+me.uid+"/"+found.uid));if(existing.exists())return say("You are already friends with "+found.name+".");
  const pending=await get(ref(db,"outgoingRequests/"+me.uid+"/"+found.uid));if(pending.exists())return say("A friend request is already pending.");
  await sendRequestTo(found.uid,found.name);
