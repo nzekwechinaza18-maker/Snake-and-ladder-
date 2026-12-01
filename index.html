@@ -350,8 +350,29 @@ async function animateJump(p,destination){const mesh=playerMeshes[current],from=
 $('powerBtn').onclick=showPowerMenu;$('soundBtn').textContent=muted?'🔇':'🔊';$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';say(muted?'Sound effects are off on this device.':'Sound effects are on for this device.')};$('rollBtn').onclick=()=>roll().catch(e=>{console.error('Dice turn failed:',e);rolling=false;updateTurn();say('Move could not be completed: '+(e?.message||'connection error'));});$('newBtn').onclick=showSetup;$('settingsBtn').onclick=()=>showModal('3D camera controls','<p>Drag the board to rotate the camera. Pinch or scroll to zoom. The view is clamped so the board stays visible.</p>','<button class="primary" id="done">GOT IT</button><button id="resetCamera">RESET CAMERA</button>');$('soundBtn').onclick=()=>{muted=!muted;localStorage.setItem('royalSound',muted?'off':'on');$('soundBtn').textContent=muted?'🔇':'🔊';if(!muted)tone(600)};$('rulesBtn').onclick=()=>showModal('How to play','<p>• Roll a 6 to enter the board. A six gives you another turn.</p><p>• Land at the bottom of a ladder to climb up.</p><p>• Land on a snake head and slide down.</p><p>• Roll the exact number to reach square 100. First there wins!</p>','<button class="primary" id="done">GOT IT</button>');
 overlay.addEventListener('click',e=>{if(e.target.id==='done')overlay.hidden=true;if(e.target.id==='resetCamera'){camera.position.set(11,15,17);controls.target.set(0,0,0);overlay.hidden=true}});
 function showLocalResult(winner){
+ if(winner&&players.some(p=>p.name===profile?.name))recordLeaderboardGame("local-"+String(Date.now()));
+ const losers=players.filter(p=>p!==winner),humanWon=!winner.bot,celebration=["🎉","🏆","🎊","✨","🥳","🎈","⭐","💛"],defeat=["💔","🥀","😢","💧","🖤"],emojis=humanWon?celebration:defeat;
+ const rain='<div class="end-rain" aria-hidden="true">'+Array.from({length:34},(_,i)=>'<span style="--x:'+((i*37)%100)+'%;--d:'+(3.8+(i%5)*.34)+'s;--delay:'+((i%9)*.12)+'s;--drift:'+(((i%7)-3)*24)+'px">'+emojis[i%emojis.length]+'</span>').join("")+'</div>';
+ playResultSound(humanWon);
+ const heading=humanWon?"🏆 YOU WIN!":"🤖 BOT VICTORY!",summary=humanWon?"Congratulations! You reached square 100 first. The bot has been defeated.":winner.name+" reached square 100 first. You were defeated this round.";
+ showModal(heading,'<div class="result-hero">'+(humanWon?"🏆🎉":"🤖🥀")+'</div>'+rain+'<div class="end-result-copy"><p>'+(humanWon?"🎉 "+esc(winner.name)+" is the champion!":"🤖 "+esc(winner.name)+" wins the match.")+'</p><p>'+summary+'</p><p>'+(losers.length?"Defeated: "+losers.map(p=>esc(p.name)).join(", "):"A brilliant solo victory!")+'</p></div>','<button class="primary" id="again">🔁 PLAY AGAIN</button><button id="localEndClose">BACK TO MENU</button>');
+ overlay.classList.add("result-overlay");$("modal").classList.add("result-modal");
+ $("again").onclick=()=>{players.forEach(x=>x.position=0);current=0;finished=false;rolling=false;overlay.classList.remove("result-overlay");$("modal").classList.remove("result-modal");overlay.hidden=true;controls.target.set(0,0,0);syncPieces();updateTurn();say("New round! Roll a total of 6 to begin.")};
+ $("localEndClose").onclick=()=>showSetup();
+}
 let lastOnlineRevision=-1,lastOnlineEndRevision=-1,lastSeenRollId=null,lastOnlineRoundKey=null,lastOnlineEndKey=null;
 function showOnlineResult(state){
+ if(state?.finished)recordLeaderboardGame("online-"+String(activeRoom||"room")+"-"+String(state.startedAt||"0"));
+ const winnerUid=state.winnerUid||state.players.find(p=>Number(p.position)===100)?.uid,winner=state.players.find(p=>p.uid===winnerUid),won=winner?.uid===window.__royalOnlineUid,left=state.finishReason==="opponent_left";
+ if(!winner){console.error("Finished online match has no confirmed winner:",state);return}
+ const emojis=won?["🎉","🏆","🎊","✨","🥳","🎈","⭐","💛"]:["💔","🥀","😢","💧","🖤"];
+ const rain='<div class="end-rain" aria-hidden="true">'+Array.from({length:32},(_,i)=>'<span style="--x:'+((i*37)%100)+'%;--d:'+(3.8+(i%5)*.34)+'s;--delay:'+((i%9)*.12)+'s;--drift:'+(((i%7)-3)*24)+'px">'+emojis[i%emojis.length]+'</span>').join("")+'</div>';
+ playResultSound(won);
+ showModal(won?"🏆 VICTORY!":"💔 MATCH DEFEAT",'<div class="result-hero">'+(won?"🏆🎉":"🥀💔")+'</div>'+rain+'<div class="end-result-copy"><p>'+(left?(won?"Your opponent left the match. You win!":"You left the match."):(won?"Congratulations! You won the online match!":esc(winner.name)+" won this match. You have been defeated."))+'</p><p>Winner: <b>'+esc(winner.name)+'</b></p><p id="rematchStatus">Both players can request a rematch.</p></div>','<button class="primary" id="onlineRematch">🔁 REQUEST REMATCH</button><button id="endClose">BACK TO MATCH LOBBY</button>');
+ overlay.classList.add("result-overlay");$("modal").classList.add("result-modal");
+ if(left){$("onlineRematch").textContent="↩ FIND ANOTHER OPPONENT";$("onlineRematch").onclick=()=>{overlay.hidden=true;document.getElementById("socialHub")?.classList.add("open")};}else{$("onlineRematch").onclick=()=>window.__royalRequestRematch?.().catch(e=>say("Rematch request failed: "+e.message));}
+ $("endClose").onclick=()=>{overlay.hidden=true;document.getElementById("socialHub")?.classList.add("open")};
+}
 window.__royalLoadOnlineGame=state=>{
  if(!state||!Array.isArray(state.players))return;
  const roundKey=String(state.startedAt||"0"),revision=Number(state.revision??0);
