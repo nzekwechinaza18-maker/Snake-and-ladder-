@@ -36,18 +36,17 @@ jobs:
             }
           }
           assert.ok(checked >= 3, 'Expected the game, Firebase, and intro scripts to be checked');
-          const publishers = [...html.matchAll(/window\.__royalPublishOnlineGame=async/g)];
-          assert.equal(publishers.length, 4, 'Expected all four online publishing paths to be present');
-          for (const match of publishers) {
-            assert.match(html.slice(match.index, match.index + 900), /startedAt:old\.startedAt\|\|Date\.now\(\)/,
-              'Every publisher must preserve the required startedAt field');
-          }
-          const claims = [...html.matchAll(/window\.__royalOnlineClaimTurn=async/g)];
-          assert.equal(claims.length, 4, 'Every online entry path must install turn-claim logic');
-          for (const match of claims) {
-            assert.match(html.slice(match.index, match.index + 1100), /runTransaction/,
-              'Every online entry path must use transactional turn claiming');
-          }
+          // The current architecture has one shared publisher and one shared
+          // transactional turn-claim function, not four duplicated entry paths.
+          const publishers = [...html.matchAll(/window\\.__royalPublishOnlineGame=async/g)];
+          assert.equal(publishers.length, 1, 'Expected one shared online publishing function');
+          assert.match(html.slice(publishers[0].index, publishers[0].index + 1800),
+            /startedAt:old\\.startedAt\\|\\|Date\\.now\\(\\)/,
+            'The shared publisher must preserve the required startedAt field');
+          const claims = [...html.matchAll(/window\\.__royalOnlineClaimTurn=async/g)];
+          assert.equal(claims.length, 1, 'Expected one shared online turn-claim function');
+          assert.match(html.slice(claims[0].index, claims[0].index + 2200), /runTransaction/,
+            'The shared turn-claim function must use transactional turn claiming');
           assert.match(html, /function makeRoomCode\(\)/, 'Six-character room code generator is missing');
           assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=letters/, 'Room codes must start with three letters');
           assert.match(html, /for\(let i=0;i<3;i\+\+\)code\+=digits/, 'Room codes must end with three digits');
