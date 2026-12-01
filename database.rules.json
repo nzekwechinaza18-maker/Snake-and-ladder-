@@ -5,7 +5,7 @@
     "players": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('elo').val() === 1000 && newData.child('wins').val() === 0 && newData.child('losses').val() === 0 && (!newData.child('gamesPlayed').exists() || newData.child('gamesPlayed').val() === 0)) || (data.exists() && newData.child('elo').val() === data.child('elo').val() && newData.child('wins').val() === data.child('wins').val() && newData.child('losses').val() === data.child('losses').val() && newData.child('gamesPlayed').val() === data.child('gamesPlayed').val() && newData.child('processedMatchIds').val() === data.child('processedMatchIds').val() && newData.child('lastGameId').val() === data.child('lastGameId').val() && newData.child('lastGameAt').val() === data.child('lastGameAt').val()))",
+        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('elo').val() === 1000 && newData.child('wins').val() === 0 && newData.child('losses').val() === 0 && (!newData.child('gamesPlayed').exists() || newData.child('gamesPlayed').val() === 0)) || (data.exists() && newData.child('name').val() === data.child('name').val() && newData.child('nameKey').val() === data.child('nameKey').val() && newData.child('elo').val() === data.child('elo').val() && newData.child('wins').val() === data.child('wins').val() && newData.child('losses').val() === data.child('losses').val() && newData.child('gamesPlayed').val() === data.child('gamesPlayed').val() && newData.child('processedMatchIds').val() === data.child('processedMatchIds').val() && newData.child('lastGameId').val() === data.child('lastGameId').val() && newData.child('lastGameAt').val() === data.child('lastGameAt').val()))",
         ".validate": "newData.hasChildren(['name','nameKey','elo','starRating'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 18"
@@ -231,6 +231,10 @@
           ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').val() === $callerUid && newData.child('to').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber())"
         }
       }
+    },
+    "usernameKeys": {
+      ".read": "false",
+      ".write": "false"
     }
   }
 }
