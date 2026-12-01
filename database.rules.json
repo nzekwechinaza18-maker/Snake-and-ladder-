@@ -5,7 +5,7 @@
     "players": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('elo').val() === 1000) || (data.exists() && newData.child('elo').val() === data.child('elo').val() && newData.child('wins').val() === data.child('wins').val() && newData.child('losses').val() === data.child('losses').val()))",
+        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('elo').val() === 1000) || (data.exists() && newData.child('elo').val() === data.child('elo').val() && newData.child('wins').val() === data.child('wins').val() && newData.child('losses').val() === data.child('losses').val() && newData.child('gamesPlayed').val() === data.child('gamesPlayed').val() && newData.child('processedMatchIds').val() === data.child('processedMatchIds').val() && newData.child('lastGameId').val() === data.child('lastGameId').val() && newData.child('lastGameAt').val() === data.child('lastGameAt').val()))",
         ".validate": "newData.hasChildren(['name','nameKey','elo','starRating'])",
         "name": {
           ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 18"
@@ -21,6 +21,15 @@
         },
         "$other": {
           ".validate": true
+        },
+        "gamesPlayed": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000)"
+        },
+        "wins": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000)"
+        },
+        "losses": {
+          ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000)"
         }
       },
       ".indexOn": [
@@ -51,7 +60,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$friendUid": {
-          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $friendUid && root.child('friendRequests').child(auth.uid).exists()))",
+          ".write": "false",
           ".validate": "!newData.exists() || newData.hasChildren(['name','at'])"
         }
       }
@@ -86,7 +95,7 @@
           }
         },
         "gameState": {
-          ".write": "auth != null && (root.child('matches').child($matchId).child('host').val() === auth.uid || ((data.child('current').val() === 0 && data.child('players').child('0').child('uid').val() === auth.uid) || (data.child('current').val() === 1 && data.child('players').child('1').child('uid').val() === auth.uid) || (data.child('current').val() === 2 && data.child('players').child('2').child('uid').val() === auth.uid) || (data.child('current').val() === 3 && data.child('players').child('3').child('uid').val() === auth.uid)) || (newData.child('finished').val() === true && newData.child('finishReason').val() === 'opponent_left' && (auth.uid === newData.child('leftUid').val() || root.child('matches').child($matchId).child('presence').child(newData.child('leftUid').val()).child('online').val() === false)))",
+          ".write": "false",
           ".validate": "!newData.exists() || newData.hasChildren(['players','current','revision','startedAt'])"
         },
         "status": {
@@ -166,17 +175,17 @@
       }
     },
     "friendCodeByUid": {
-      ".read": "auth != null",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/)"
+        ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/)",
+        ".read": "auth != null && auth.uid === $uid"
       }
     },
     "friendCodes": {
-      ".read": "auth != null",
       "$code": {
         ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
-        ".validate": "newData.hasChildren(['uid','name','createdAt']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('createdAt').isNumber()"
+        ".validate": "newData.hasChildren(['uid','name','createdAt']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('createdAt').isNumber()",
+        ".read": "auth != null"
       }
     },
     "voiceRooms": {
