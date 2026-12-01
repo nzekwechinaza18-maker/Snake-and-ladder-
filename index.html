@@ -493,9 +493,25 @@ async function createRoyalAccount(name,email,password){
  else {const result=await createUserWithEmailAndPassword(auth,email,password);user=result.user;}
  await saveAccountName(user,name);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}showAuthState(user);return {name,email:user.email,adminVerificationRequired:user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified};
 }
+function readableAuthError(error){
+ const messages={
+  "auth/unauthorized-domain":"This game website is not authorised in Firebase Authentication. In Firebase Console, open Authentication → Settings → Authorized domains and add snake-and-ladder-pshr.onrender.com.",
+  "auth/operation-not-allowed":"Email/password sign-in is disabled. In Firebase Console, open Authentication → Sign-in method and enable Email/Password.",
+  "auth/network-request-failed":"Firebase Authentication could not be reached. Check the connection or whether a network filter is blocking Firebase.",
+  "auth/invalid-api-key":"The Firebase web API key is invalid. Check the Firebase web app configuration.",
+  "auth/invalid-credential":"The email or password is incorrect, or no account exists for that email.",
+  "auth/too-many-requests":"Firebase temporarily blocked sign-in attempts. Wait a while before trying again.",
+  "auth/user-disabled":"This account has been disabled in Firebase Authentication."
+ };
+ return new Error(messages[error?.code]||error?.message||"Firebase sign-in failed. Please try again.");
+}
 async function loginRoyalAccount(email,password){
  email=String(email||"").trim().toLowerCase();if(!email||!password)throw new Error("Enter your email and password.");
- const result=await signInWithEmailAndPassword(auth,email,password);const user=result.user;await user.reload();await user.getIdToken(true);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}await ensurePlayerProfile(user);
+ let result;
+ try{result=await signInWithEmailAndPassword(auth,email,password);}catch(error){throw readableAuthError(error);}
+ const user=result.user;
+ try{await user.reload();await user.getIdToken(true);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}await ensurePlayerProfile(user);}
+ catch(error){if(error?.code==="PERMISSION_DENIED"||/permission_denied|permission denied/i.test(error?.message||""))throw new Error("Your password was accepted, but Firebase Database denied access to your player profile. Check that the published Realtime Database rules allow signed-in users to read their own player profile.");throw error;}
  $("shName").value=profile.name;$("shIdentity").textContent=profile.name+" • ELO "+profile.elo+" • ⭐ "+(profile.starRating||"5.0");showAuthState(user);await updateAdminVisibility();return {name:profile.name,email:user.email};
 }
 window.__royalAuthReady=Promise.resolve(false);
