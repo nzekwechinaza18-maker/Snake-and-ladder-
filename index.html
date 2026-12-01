@@ -483,6 +483,7 @@ async function createRoyalAccount(name,email,password){
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid email address.");
  if(String(password||"").length<6)throw new Error("Password must contain at least 6 characters.");
  const currentUser=auth.currentUser;
+ if(!currentUser)throw new Error("Guest sign-in is unavailable. Existing email accounts can still log in; enable Anonymous sign-in in Firebase Authentication to create a new account from the guest flow.");
  const usernameKey=key(name);
  const usernameMatches=await get(query(ref(db,"players"),orderByChild("nameKey"),equalTo(usernameKey),limitToLast(10)));
  let usernameTaken=false;usernameMatches.forEach(c=>{if(!currentUser.isAnonymous||c.key!==currentUser.uid)usernameTaken=true;});
