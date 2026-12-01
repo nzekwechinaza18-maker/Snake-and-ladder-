@@ -588,7 +588,7 @@ async function createRoyalAccount(name,email,password){
  const currentUser=auth.currentUser;
  const usernameKey=key(name);
  const usernameMatches=await get(query(ref(db,"players"),orderByChild("nameKey"),equalTo(usernameKey),limitToLast(10)));
- let usernameTaken=false;usernameMatches.forEach(c=>{if(!currentUser.isAnonymous||c.key!==currentUser.uid)usernameTaken=true;});
+ let usernameTaken=false;usernameMatches.forEach(c=>{if(!currentUser?.isAnonymous||c.key!==currentUser.uid)usernameTaken=true;});
  if(usernameTaken)throw new Error("That username is already taken. Please choose another.");
  let user;
  if(currentUser?.isAnonymous){
@@ -620,7 +620,14 @@ function readableAuthError(error){
   "auth/invalid-api-key":"The Firebase web API key is invalid. Check the Firebase web app configuration.",
   "auth/invalid-credential":"The email or password is incorrect, or no account exists for that email.",
   "auth/too-many-requests":"Firebase temporarily blocked sign-in attempts. Wait a while before trying again.",
-  "auth/user-disabled":"This account has been disabled in Firebase Authentication."
+  "auth/user-disabled":"This account has been disabled in Firebase Authentication.",
+  "auth/email-already-in-use":"This email already has an account. Use Log in instead.",
+  "auth/weak-password":"Choose a stronger password with at least 6 characters.",
+  "auth/invalid-email":"Enter a valid email address.",
+  "auth/user-not-found":"No account was found for that email address.",
+  "auth/wrong-password":"The password is incorrect. Check it and try again.",
+  "auth/credential-already-in-use":"This email already belongs to another account. Use Log in instead.",
+  "auth/requires-recent-login":"For security, sign in again before making this account change."
  };
  return new Error(messages[error?.code]||error?.message||"Firebase sign-in failed. Please try again.");
 }
