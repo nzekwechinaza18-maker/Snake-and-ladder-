@@ -805,9 +805,6 @@ function listenRoom(id){
   if(room.status==="playing"&&room.gameState?.finished){
    const round=String(room.gameState.startedAt||"0"),votes=room.rematchVotes?.[round]||{},uids=Object.keys(room.players||{});
    const accepted=uids.filter(uid=>votes[uid]?.accepted===true);
-   if(uids.length&&accepted.length===uids.length&&room.host===me.uid&&rematchResettingRoom!==id){
-    rematchResettingRoom=id;resetRoomForRematch(id,room).catch(e=>msay("Could not start rematch: "+e.message)).finally(()=>{rematchResettingRoom=null});return;
-   }
    const otherAccepted=accepted.some(uid=>uid!==me.uid),mine=!!votes[me.uid]?.accepted;
    const promptKey=id+":"+round+":"+accepted.join(",");
    if(otherAccepted&&!mine&&rematchPromptedFor!==promptKey){
@@ -815,7 +812,7 @@ function listenRoom(id){
     $("overlay").hidden=false;
     $("modal").innerHTML='<h2>🔁 Rematch invitation</h2><p>Your opponent wants another round. Do you accept?</p><button class="primary" id="acceptRematch">ACCEPT REMATCH</button><button id="declineRematch">NOT NOW</button>';
     $("acceptRematch").onclick=()=>window.__royalRequestRematch().catch(e=>msay(e.message));
-    $("declineRematch").onclick=()=>{$("overlay").hidden=true;set(ref(db,"matches/"+id+"/rematchVotes/"+round+"/"+me.uid),{accepted:false,at:Date.now()}).catch(e=>msay(e.message))};
+    $("declineRematch").onclick=()=>{$("overlay").hidden=true};
    }
    if(mine&&accepted.length<uids.length)msay("You accepted the rematch. Waiting for the other player…");
   }
@@ -824,6 +821,9 @@ function listenRoom(id){
 async function startRoomMatch(){
  if(!activeRoom||!me)throw new Error("Your room connection is not ready.");
  const id=activeRoom;
+ window.__royalOnlineUid=me.uid;
+ installOnlineGameHandlers();
+ await registerRoomPresence(id);
  const result=await window.__royalApiCall("/api/matches/"+encodeURIComponent(id)+"/start",{});
  if(activeRoom===id&&result?.state)window.__royalLoadOnlineGame?.(result.state);
  msay("Match started. All players are connected.");
