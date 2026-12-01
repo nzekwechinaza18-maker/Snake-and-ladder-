@@ -688,7 +688,7 @@ async function sendRequestTo(uid,name){
  say("Friend request sent to "+(name||"player")+". They must accept it.");
 }
 async function sendRequest(){
- const p=await findPlayerByName($("shFriendName").value);
+ const p=await findPlayerByName($("shPlayerSearch").value);
  if(!p)return say("Fresher not found. Check the exact display name.");
  await sendRequestTo(p.uid,p.name);
 }
