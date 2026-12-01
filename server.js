@@ -2,7 +2,7 @@
 
 const express = require("express");
 const admin = require("firebase-admin");
-const { randomInt, randomUUID } = require("node:crypto");
+const { randomInt } = require("node:crypto");
 const {
   createInitialState,
   rollTurn,
@@ -206,21 +206,50 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
-    if (room.status === "playing" && room.gameState) return res.json({ state: room.gameState, alreadyStarted: true });
-    if (room.status !== "waiting") return res.status(409).json({ error: "This room is not waiting to start." });
-    const capacity = ({ "1v1": 2, "2v1": 3, "2v2": 4, "3p": 3, "4p": 4 })[room.format];
-    const entries = Object.entries(room.players || {}).sort((a, b) => (Number(a[1].joinedAt) || 0) - (Number(b[1].joinedAt) || 0));
-    if (!capacity || entries.length !== capacity) return res.status(409).json({ error: "The room must be full before the match can start." });
-    if (!entries.some(([uid]) => uid === req.user.uid)) return res.status(403).json({ error: "The host is not in this match roster." });
-    const now = Date.now();
-    const players = entries.map(([uid, player]) => ({ uid, name: player.name, team: Number(player.team) || 0 }));
-    const gameState = createInitialState(players, now);
-    const updates = {};
-    updates["matches/" + matchId + "/status"] = "playing";
-    updates["matches/" + matchId + "/gameState"] = gameState;
-    if (room.visibility === "public") updates["publicRooms/" + matchId + "/status"] = "playing";
-    await admin.database().ref().update(updates);
-    res.json({ state: gameState });
+
+    let failure = null;
+    let createdState = null;
+    const roomRef = admin.database().ref("matches/" + matchId);
+    const result = await roomRef.transaction((current) => {
+      if (!current) {
+        failure = Object.assign(new Error("This room no longer exists."), { status: 404 });
+        return;
+      }
+      if (current.status === "playing" && current.gameState) return;
+      if (current.status !== "waiting") {
+        failure = Object.assign(new Error("This room is not waiting to start."), { status: 409 });
+        return;
+      }
+      const capacity = ({ "1v1": 2, "2v1": 3, "2v2": 4, "3p": 3, "4p": 4 })[current.format];
+      const entries = Object.entries(current.players || {}).sort((a, b) => (Number(a[1].joinedAt) || 0) - (Number(b[1].joinedAt) || 0));
+      if (!capacity || entries.length !== capacity) {
+        failure = Object.assign(new Error("The room must be full before the match can start."), { status: 409 });
+        return;
+      }
+      if (!entries.some(([uid]) => uid === req.user.uid)) {
+        failure = Object.assign(new Error("The host is not in this match roster."), { status: 403 });
+        return;
+      }
+      const now = Date.now();
+      const players = entries.map(([uid, player]) => ({ uid, name: player.name, team: Number(player.team) || 0 }));
+      try {
+        createdState = createInitialState(players, now);
+      } catch (error) {
+        failure = error;
+        return;
+      }
+      return { ...current, status: "playing", gameState: createdState };
+    }, undefined, false);
+
+    const finalRoom = result.snapshot.val();
+    if (!result.committed && !(finalRoom?.status === "playing" && finalRoom.gameState)) {
+      throw failure || Object.assign(new Error("The room changed before the match could start. Refresh and try again."), { status: 409 });
+    }
+    const gameState = finalRoom.gameState;
+    if (finalRoom.visibility === "public") {
+      await admin.database().ref("publicRooms/" + matchId + "/status").set("playing");
+    }
+    res.json({ state: gameState, alreadyStarted: !result.committed });
   } catch (error) { next(error); }
 });
 
