@@ -205,7 +205,7 @@
         ".read": "auth != null && (auth.uid === $toUid)",
         "$callId": {
           ".read": "auth != null && (auth.uid === $toUid || (data.child('from').val() === auth.uid && root.child('friends').child(data.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(data.child('from').val()).exists()))",
-          ".write": "auth != null && ((auth.uid === $toUid) || (!data.exists() && newData.child('from').val() === auth.uid && root.child('friends').child(newData.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(newData.child('from').val()).exists()))",
+          ".write": "auth != null && (auth.uid === $toUid || (!data.exists() && newData.child('from').val() === auth.uid && root.child('friends').child(newData.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(newData.child('from').val()).exists()) || (data.exists() && data.child('from').val() === auth.uid && root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()))",
           ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').isString() && newData.child('to').val() === $toUid && newData.child('status').isString() && newData.child('createdAt').isNumber())"
         }
       }
