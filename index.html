@@ -1089,7 +1089,7 @@ function listenIncoming(){
  if(box.parentElement!==document.body)document.body.append(box);
  box.setAttribute("role","region");box.setAttribute("aria-label","Incoming voice calls");box.setAttribute("aria-live","assertive");
  box.style.cssText="position:fixed;right:12px;bottom:12px;z-index:20001;width:min(380px,calc(100vw - 24px));max-height:55vh;overflow:auto;padding:8px;border:1px solid #d5ae67;border-radius:14px;background:#172638;color:#fff0d1;box-shadow:0 12px 36px #000a;display:grid;gap:8px";
- incomingStop=onValue(ref(db,"voiceCalls/"+uid),snap=>{if(!box)return;box.replaceChildren();snap.forEach(c=>{const v=c.val();if(v?.status==="ringing"&&v.to===uid&&v.from!==uid)renderIncoming(c.key,v)})});
+ incomingStop=onValue(ref(db,"voiceCalls/"+uid),snap=>{if(!box)return;box.replaceChildren();snap.forEach(c=>{const v=c.val();if(v?.status==="ringing"&&v.to===uid&&v.from!==uid)renderIncoming(c.key,v)})},error=>{console.error("Incoming call listener:",error);status("Incoming call alerts are blocked by the database: "+error.message)});
 }
 window.royalVoiceCallFriend=(peer,friendName)=>callFriend(peer,friendName||"Friend").catch(e=>status(e.message));
 window.addEventListener("royal:room",async e=>{const d=e.detail;if(roomId&&roomId!==d?.roomId)await stopRoomVoice();roomId=d?.roomId||null;if(d){uid=d.uid;name=d.name||"Player";$("voiceRoomJoin").disabled=false;status("Room joined. Enable your microphone to talk with everyone here.")}else{roomId=null;$("voiceRoomJoin").disabled=true;status("Join a room to enable voice chat.")}});
