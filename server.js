@@ -163,7 +163,7 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
     if (!roomBeforeJoin) return res.status(404).json({ error: "Room not found." });
     const profileSnapshot = await admin.database().ref("players/" + req.user.uid).once("value");
     const accountProfile = profileSnapshot.val();
-      const name = String(accountProfile.name || "Player").replace(/[.#$[\]\/]/g, "").slice(0, 18) || "Player";
+    if (!accountProfile || typeof accountProfile.name !== "string") return res.status(403).json({ error: "Your player profile is not ready. Reconnect and try again." });
     const alreadyMember = !!roomBeforeJoin.players?.[req.user.uid];
     if (roomBeforeJoin.visibility === "private" && !alreadyMember) {
       const suppliedCode = String(req.body.code || "").toUpperCase();
@@ -197,7 +197,6 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
         : room.format === "2v1"
           ? (count < 2 ? 0 : 1)
           : count % 2;
-      const name = String(accountProfile.name || "Player").replace(/[.#$[\\]\\/]/g, "").slice(0, 18) || "Player";
       const joinedAt = Date.now();
       const player = { name, team, joinedAt };
       outcome = { joined: true, alreadyJoined: false, player };
