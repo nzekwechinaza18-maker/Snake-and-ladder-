@@ -945,7 +945,7 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
-function challenge(uid){
+async function challenge(uid){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
  const friend=await get(ref(db,"friends/"+me.uid+"/"+uid));
  if(!friend.exists())throw new Error("You can challenge only an accepted friend. Send a friend request first.");
