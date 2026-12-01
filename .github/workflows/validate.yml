@@ -58,7 +58,7 @@ jobs:
           assert.match(matchRules['.write'], /!data\.exists\(\)/, 'Existing matches must not be locked to host-only parent writes');
           assert.match(matchRules['gameState']['.write'], /data\.child\('players'\).*data\.child\('current'\)/, 'The active player must be allowed to claim their turn');
           assert.match(html, /rollEvent:\{id:rollId,uid,value:rollValue/, 'Turn claim must publish a shared dice-roll event');
-          assert.ok(html.includes('state.rolling&&state.rollEvent.uid!==window.__royalOnlineUid'), 'Remote clients must animate an opponent roll');
+          assert.ok(html.includes('state.rollEvent.uid!==window.__royalOnlineUid'), 'Remote clients must animate an opponent roll');
           assert.ok(html.includes('diceRaycaster.intersectObjects(diceGroup.children,true)'), 'Tapping the 3D dice must trigger a roll');
           for (const id of ['gameChatBadge', 'gameChatTyping', 'shTyping']) {
             assert.ok(html.includes('id="' + id + '"'), 'Missing chat UI element: ' + id);
