@@ -396,7 +396,7 @@ async function updateAdminVisibility(){
 }
 function closeAdminDashboard(){$("adminDashboard").classList.remove("open");}
 async function loadAdminDashboard(){
- if(!await isVerifiedSuperAdmin()){adminAuthorized=false;$("adminOpen").hidden=true;closeAdminDashboard();$("adminStatus").textContent="Access denied. Sign in with the verified Super Admin email.";return}
+ if(!await isVerifiedSuperAdmin()){adminAuthorized=false;const homeButton=$("adminHomeOpen");if(homeButton)homeButton.hidden=true;closeAdminDashboard();$("adminStatus").textContent="Access denied. Sign in with the verified Super Admin email.";return}
  adminAuthorized=true;
  $("adminIdentity").textContent=ADMIN_EMAIL+" • verified Super Admin";
  $("adminStatus").textContent="Loading protected Firebase records…";
