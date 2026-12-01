@@ -21,6 +21,10 @@
         },
         "$other": {
           ".validate": true
+        },
+        "friendCode": {
+          ".write": "auth != null && auth.uid === $uid && (!data.exists() || data.val() === newData.val())",
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/))"
         }
       },
       ".indexOn": [
