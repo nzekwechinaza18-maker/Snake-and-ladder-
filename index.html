@@ -235,8 +235,15 @@ window.addEventListener("error",event=>{
  if(status)status.textContent="Royal Arena sign-in startup error: "+detail;
 });
 window.addEventListener("unhandledrejection",event=>{
- if(window.__royalCreateAccount&&window.__royalLogin)return;
  const detail=String(event.reason?.message||event.reason||"Unhandled startup rejection");
+ // Voice is an optional subsystem: never let its startup failure poison the main sign-in loader.
+ if(/Voice module waiting for Firebase failed|voice.*Firebase initialization|Shared Firebase initialization/i.test(detail)){
+  console.error("[Royal Arena] Optional voice startup failed; keeping sign-in available:",event.reason);
+  const voiceStatus=document.getElementById("royalVoiceStatus");
+  if(voiceStatus)voiceStatus.textContent="Voice services are temporarily unavailable. Game sign-in can continue.";
+  return;
+ }
+ if(window.__royalCreateAccount&&window.__royalLogin)return;
  window.__royalAuthModuleError=detail;
  window.__royalAuthModuleState="runtime-error";
  console.error("[Royal Arena] Startup promise rejected:",event.reason);
