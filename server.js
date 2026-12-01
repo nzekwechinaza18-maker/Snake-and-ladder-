@@ -178,8 +178,9 @@ app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async 
     requests.forEach(child => {
       if (!matchingRequest && child.val()?.from === friendUid) matchingRequest = child.key;
     });
-    if (!mine.exists() && !theirs.exists() && !matchingRequest) {
-      return res.status(403).json({ error: "These players are not accepted friends and there is no pending request to accept." });
+    const alreadyMutual = mine.exists() && theirs.exists();
+    if (!alreadyMutual && !matchingRequest) {
+      return res.status(403).json({ error: "Both players must already be friends, or the caller must have an incoming friend request from this player to accept." });
     }
     if (!myProfile.exists() || !friendProfile.exists()) {
       return res.status(404).json({ error: "A player profile could not be found." });
