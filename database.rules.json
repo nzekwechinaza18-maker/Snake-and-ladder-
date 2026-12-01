@@ -25,7 +25,8 @@
       },
       ".indexOn": [
         "elo",
-        "nameKey"
+        "nameKey",
+        "friendCode"
       ]
     },
     "friendRequests": {
@@ -140,6 +141,29 @@
       ".indexOn": [
         "createdAt"
       ]
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.hasChildren(['online','lastSeen']) && newData.child('online').isBoolean() && newData.child('lastSeen').isNumber())"
+      }
+    },
+    "friendChats": {
+      "$uid": {
+        "$friendUid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === $friendUid) && root.child('friends').child($uid).child($friendUid).exists() && root.child('friends').child($friendUid).child($uid).exists()",
+          "messages": {
+            ".indexOn": [
+              "at"
+            ],
+            "$messageId": {
+              ".write": "auth != null && (auth.uid === $uid || auth.uid === $friendUid) && root.child('friends').child($uid).child($friendUid).exists() && root.child('friends').child($friendUid).child($uid).exists() && !data.exists() && newData.child('uid').val() === auth.uid",
+              ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('name').isString() && newData.child('name').val().length <= 18 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 240 && newData.child('at').isNumber()"
+            }
+          }
+        }
+      }
     }
   }
 }
