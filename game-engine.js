@@ -48,6 +48,7 @@ function createInitialState(players, now = Date.now()) {
     blockedSquares: [],
     powerupTilesRemaining: POWER_TILES.slice(),
     revision: 1,
+    processedActionIds: [],
     startedAt: now,
     updatedAt: now
   };
@@ -76,6 +77,7 @@ function normaliseState(input) {
       : POWER_TILES;
   state.powerupTilesRemaining = [...new Set(remaining.map(Number).filter((n) => POWER_TILES.includes(n)))];
   state.revision = Math.max(1, Number(state.revision) || 1);
+  state.processedActionIds = Array.isArray(state.processedActionIds) ? state.processedActionIds.filter((id) => typeof id === "string").slice(-100) : [];
   state.startedAt = Number(state.startedAt) || Date.now();
   return state;
 }
@@ -87,6 +89,7 @@ function rollTurn(input, uid, roll, now = Date.now(), actionId) {
   const active = state.players[state.current];
   assert(active.uid === uid, "It is not your turn.");
   assert(typeof actionId === "string" && actionId.length >= 8 && actionId.length <= 100, "Invalid action identifier.", 400);
+  assert(!state.processedActionIds.includes(actionId), "This action has already been processed.");
 
   const player = state.players[state.current];
   const fromPosition = player.position;
@@ -172,6 +175,8 @@ function rollTurn(input, uid, roll, now = Date.now(), actionId) {
     finished: state.finished
   };
   state.lastAction = action;
+  state.processedActionIds.push(actionId);
+  state.processedActionIds = state.processedActionIds.slice(-100);
   return { state, action };
 }
 
@@ -183,6 +188,8 @@ function applyPower(input, uid, powerIndex, now = Date.now(), actionId) {
   assert(!state.rolling, "Wait until the dice roll is complete.");
   assert(Number.isInteger(powerIndex) && powerIndex >= 0 && powerIndex < player.powers.length, "That power-up is not available.", 400);
 
+  assert(typeof actionId === "string" && actionId.length >= 8 && actionId.length <= 100, "Invalid action identifier.", 400);
+  assert(!state.processedActionIds.includes(actionId), "This action has already been processed.");
   const type = player.powers.splice(powerIndex, 1)[0];
   let effect = { type };
   if (type === "shield") {
@@ -208,6 +215,8 @@ function applyPower(input, uid, powerIndex, now = Date.now(), actionId) {
   state.revision += 1;
   state.updatedAt = now;
   state.lastAction = { id: actionId, uid, kind: "power", effect };
+  state.processedActionIds.push(actionId);
+  state.processedActionIds = state.processedActionIds.slice(-100);
   return { state, action: state.lastAction };
 }
 
