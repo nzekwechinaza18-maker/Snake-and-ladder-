@@ -209,18 +209,25 @@
       "$sessionId": {
         "$fromUid": {
           "$toUid": {
-            ".read": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()))",
-            ".write": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()))"
+            ".read": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()) || (root.child('adminCallSessions').child($sessionId).child('from').val() === $fromUid && root.child('adminCallSessions').child($sessionId).child('to').val() === $toUid))",
+            ".write": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('matches').child($sessionId).child('players').child($fromUid).exists() && root.child('matches').child($sessionId).child('players').child($toUid).exists()) || (root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()) || (root.child('adminCallSessions').child($sessionId).child('from').val() === $fromUid && root.child('adminCallSessions').child($sessionId).child('to').val() === $toUid))"
           }
         }
+      }
+    },
+    "adminCallSessions": {
+      "$sessionId": {
+        ".read": "auth != null && (auth.uid === data.child('from').val() || auth.uid === data.child('to').val())",
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid && auth != null && auth.token.email_verified === true && (auth.token.email === 'nzekwechinaza18@gmail.com' || (auth.token.admin === true && root.child('adminRoles').child(auth.uid).child('role').val() === 'admin'))) || (data.exists() && (auth.uid === data.child('from').val() || auth.uid === data.child('to').val()) && !newData.exists()))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['from','to','createdAt']) && newData.child('from').isString() && newData.child('to').isString() && newData.child('from').val() !== newData.child('to').val() && newData.child('createdAt').isNumber())"
       }
     },
     "voiceCalls": {
       "$toUid": {
         ".read": "auth != null && (auth.uid === $toUid)",
         "$callId": {
-          ".read": "auth != null && (auth.uid === $toUid || (data.child('from').val() === auth.uid && root.child('friends').child(data.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(data.child('from').val()).exists()))",
-          ".write": "auth != null && (auth.uid === $toUid || (!data.exists() && newData.child('from').val() === auth.uid && root.child('friends').child(newData.child('from').val()).child($toUid).exists() && root.child('friends').child($toUid).child(newData.child('from').val()).exists()) || (data.exists() && data.child('from').val() === auth.uid && root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()))",
+          ".read": "auth != null && (auth.uid === $toUid || (data.child('from').val() === auth.uid && ((root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()) || (data.child('adminInitiated').val() === true && auth != null && auth.token.email_verified === true && (auth.token.email === 'nzekwechinaza18@gmail.com' || (auth.token.admin === true && root.child('adminRoles').child(auth.uid).child('role').val() === 'admin'))))))",
+          ".write": "auth != null && (auth.uid === $toUid || (!data.exists() && newData.child('from').val() === auth.uid && ((root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()) || (newData.child('adminInitiated').val() === true && auth != null && auth.token.email_verified === true && (auth.token.email === 'nzekwechinaza18@gmail.com' || (auth.token.admin === true && root.child('adminRoles').child(auth.uid).child('role').val() === 'admin'))))) || (data.exists() && data.child('from').val() === auth.uid && ((root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()) || (data.child('adminInitiated').val() === true && auth != null && auth.token.email_verified === true && (auth.token.email === 'nzekwechinaza18@gmail.com' || (auth.token.admin === true && root.child('adminRoles').child(auth.uid).child('role').val() === 'admin'))))))",
           ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').isString() && newData.child('to').val() === $toUid && newData.child('status').isString() && newData.child('createdAt').isNumber())"
         }
       }
