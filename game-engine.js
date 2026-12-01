@@ -1,4 +1,5 @@
 "use strict";
+const { randomInt } = require("node:crypto");
 
 const LADDERS = [[3,22],[8,30],[20,41],[28,55],[36,57],[44,64],[51,72],[71,92],[80,99]];
 const SNAKES = [[17,7],[26,5],[32,11],[39,19],[48,29],[54,34],[59,40],[63,43],[67,50],[74,52],[82,61],[87,24],[91,73],[95,75],[98,79]];
@@ -137,7 +138,7 @@ function rollTurn(input, uid, roll, now = Date.now(), actionId) {
     if (powerTileIndex >= 0) {
       state.powerupTilesRemaining.splice(powerTileIndex, 1);
       if (player.powers.length < 2) {
-        const type = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
+        const type = POWER_TYPES[randomInt(POWER_TYPES.length)];
         player.powers.push(type);
         effect = { ...(effect || {}), powerup: type };
       } else {
