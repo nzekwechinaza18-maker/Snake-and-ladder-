@@ -32,6 +32,7 @@ function validatePlayers(players) {
 function createInitialState(players, now = Date.now()) {
   validatePlayers(players);
   return {
+    authorityVersion: 1,
     players: players.map((p) => ({
       uid: p.uid,
       name: String(p.name || "Player").slice(0, 18),
@@ -55,7 +56,7 @@ function createInitialState(players, now = Date.now()) {
 }
 
 function normaliseState(input) {
-  assert(input && Array.isArray(input.players), "Match state is missing or invalid.");
+  assert(input && input.authorityVersion === 1 && Array.isArray(input.players), "This match was not created by the secure multiplayer service. Start a new room.");
   const state = clone(input);
   validatePlayers(state.players);
   assert(Number.isInteger(Number(state.current)) && Number(state.current) >= 0 && Number(state.current) < state.players.length, "Invalid active turn.");
