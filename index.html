@@ -485,6 +485,9 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;window.__roy
 // instead of leaving the lobby waiting for an uninformative timeout.
 let initializeApp,getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect;
 let getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence;
+let resolveRoyalFirebaseReady,rejectRoyalFirebaseReady;
+window.__royalFirebaseReady=new Promise((resolve,reject)=>{resolveRoyalFirebaseReady=resolve;rejectRoyalFirebaseReady=reject});
+window.__royalFirebaseReady.catch(()=>{});
 try{
  const [appModule,databaseModule,authModule]=await Promise.all([
   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
@@ -503,10 +506,13 @@ try{
  const status=document.getElementById("shAuthStatus");
  if(status)status.textContent="Firebase could not load: "+detail+" Check connection/content blockers and reload.";
  window.dispatchEvent(new CustomEvent("royal:auth-module-error",{detail}));
+ rejectRoyalFirebaseReady(importError);
  throw importError;
 }
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
+window.__royalFirebase={app,db,auth};
+resolveRoyalFirebaseReady(window.__royalFirebase);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;let friendPresenceStops={},stopFriendChat=null,activeFriendChat=null,activeFriendUid=null;
 const say=t=>{$("shStatus").textContent=t;const friendStatus=$("shFriendStatus");if(friendStatus)friendStatus.textContent=t},msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
@@ -1143,10 +1149,20 @@ window.__royalAuthReady=(async()=>{try{try{await setPersistence(auth,browserLoca
 </section>
 
 <script type="module" id="royalVoiceModule">
-import{getApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getDatabase,ref,set,get,update,remove,onValue,onChildAdded,push,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const app=getApp(),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
+let firebase;
+try{
+ firebase=await window.__royalFirebaseReady;
+ if(!firebase?.app||!firebase?.db||!firebase?.auth)throw new Error("Shared Firebase initialization did not return a valid app, database and auth instance.");
+}catch(error){
+ console.error("[Royal Arena] Voice module waiting for Firebase failed:",error);
+ const status=document.getElementById("royalVoiceStatus");
+ if(status)status.textContent="Voice services could not start because Firebase initialization failed: "+(error?.message||error);
+ throw error;
+}
+const {db,auth}=firebase;
+const {ref,set,get,update,remove,onValue,onChildAdded,push,onDisconnect}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+const {onAuthStateChanged}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+const $=id=>document.getElementById(id);
 // Zero-cost WebRTC configuration: public STUN only; no paid TURN provider or credentials.
 const rtcConfig={iceServers:[
  {urls:"stun:stun.l.google.com:19302"},
