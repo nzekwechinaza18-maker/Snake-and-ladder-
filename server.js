@@ -161,12 +161,24 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
     const roomSnapshot = await roomRef.once("value");
     const roomBeforeJoin = roomSnapshot.val();
     if (!roomBeforeJoin) return res.status(404).json({ error: "Room not found." });
+    const profileSnapshot = await admin.database().ref("players/" + req.user.uid).once("value");
+    const accountProfile = profileSnapshot.val();
+    if (!accountProfile || typeof accountProfile.name !== "string") return res.status(403).json({ error: "Your player profile is not ready. Reconnect and try again." });
     const alreadyMember = !!roomBeforeJoin.players?.[req.user.uid];
     if (roomBeforeJoin.visibility === "private" && !alreadyMember) {
       const suppliedCode = String(req.body.code || "").toUpperCase();
       const challenge = await admin.database().ref("challenges/" + req.user.uid + "/" + matchId).once("value");
-      if ((!roomBeforeJoin.joinCode || suppliedCode !== roomBeforeJoin.joinCode) && !challenge.exists()) {
-        return res.status(403).json({ error: "A valid room code or friend challenge is required." });
+      const invitation = challenge.val();
+      let validChallenge = false;
+      if (invitation && invitation.from === roomBeforeJoin.host && invitation.roomId === matchId) {
+        const [hostFriend, playerFriend] = await Promise.all([
+          admin.database().ref("friends/" + roomBeforeJoin.host + "/" + req.user.uid).once("value"),
+          admin.database().ref("friends/" + req.user.uid + "/" + roomBeforeJoin.host).once("value")
+        ]);
+        validChallenge = hostFriend.exists() && playerFriend.exists();
+      }
+      if ((!roomBeforeJoin.joinCode || suppliedCode !== roomBeforeJoin.joinCode) && !validChallenge) {
+        return res.status(403).json({ error: "A valid room code or accepted-friend challenge is required." });
       }
     }
     let outcome = null;
