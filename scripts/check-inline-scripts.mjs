@@ -2,13 +2,13 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 let checked = 0;
 for (let index = 0; index < scripts.length; index += 1) {
   const attrs = scripts[index][1] || "";
-  if (/type\\s*=\\s*["']importmap["']/i.test(attrs)) continue;
+  if (/type\s*=\s*["']importmap["']/i.test(attrs)) continue;
   let source = scripts[index][2] || "";
-  source = source.replace(/^\\s*import[^\\n]*;?\\s*$/gm, "");
+  source = source.replace(/^\s*import[^\n]*;?\s*$/gm, "");
   try {
     new vm.Script(source, { filename: "index.html:inline-script-" + index });
     checked += 1;
