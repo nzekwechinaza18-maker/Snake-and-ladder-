@@ -218,6 +218,12 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
+    if (room.status === "playing" && room.gameState?.authorityVersion === 1) {
+      return res.json({ state: room.gameState, alreadyStarted: true });
+    }
+    if (room.status === "playing" && room.gameState) {
+      return res.status(409).json({ error: "This is an older match without server verification. Finish it or create a new room to use secure multiplayer." });
+    }
     for (const [playerUid, player] of Object.entries(room.players || {})) {
       if (playerUid === room.host || player.serverJoinedAt) continue;
       const queueSnapshot = room.format === "1v1"
@@ -274,6 +280,9 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
       throw failure || Object.assign(new Error("The room changed before the match could start. Refresh and try again."), { status: 409 });
     }
     const gameState = finalRoom.gameState;
+    await Promise.all(Object.entries(finalRoom.players || {})
+      .filter(([playerUid, player]) => playerUid !== finalRoom.host && !player.serverJoinedAt)
+      .map(([playerUid]) => admin.database().ref("matchQueue/1v1/" + playerUid).remove().catch(() => {})));
     if (finalRoom.visibility === "public") {
       await admin.database().ref("publicRooms/" + matchId + "/status").set("playing");
     }
