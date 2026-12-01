@@ -353,7 +353,7 @@ window.__royalSaveGuestName=async name=>saveAccountName(auth.currentUser,name);
 window.__royalLogin=loginRoyalAccount;
 window.__royalResetPassword=async email=>{email=String(email||"").trim().toLowerCase();if(!email)throw new Error("Enter your email address first.");const {sendPasswordResetEmail}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");await sendPasswordResetEmail(auth,email);return true;};
 
-function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account.");}
+function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":(user?.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified?"Super Admin account signed in. Verify your email using the link sent to your inbox, then reload Royal Arena to unlock the Admin dashboard.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account."));}
 const ADMIN_EMAIL="nzekwechinaza18@gmail.com";
 let adminAuthorized=false;
 async function isVerifiedSuperAdmin(){
