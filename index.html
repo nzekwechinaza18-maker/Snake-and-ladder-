@@ -308,7 +308,11 @@ function init3D(){
  const arenaPlinth=new THREE.Mesh(new THREE.CylinderGeometry(8.42,8.58,.14,128),mat(0x123b29,.34,.3));arenaPlinth.position.y=-.72;arenaPlinth.receiveShadow=true;arenaPlinth.castShadow=true;arenaBackdrop.add(arenaPlinth);
  function arenaRing(radius,tube,color,y,metalness=.7){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,12,160),mat(color,.2,metalness));ring.rotation.x=Math.PI/2;ring.position.y=y;ring.castShadow=true;arenaBackdrop.add(ring)}
  arenaRing(7.82,.055,0xd8ad60,-.635,.82);arenaRing(8.38,.04,0x1b7548,-.635,.55);arenaRing(8.53,.035,0xe3c27c,-.635,.86);
- for(let i=0;i<16;i++){const a=i*Math.PI/8,ornament=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xe3c27c,.2,.8));ornament.position.set(Math.cos(a)*8.12,-.635,Math.sin(a)*8.12);ornament.castShadow=true;arenaBackdrop.add(ornament)}
+ // Low-profile tropical leaves frame the outside of the board without covering play space.
+  const leafShape=new THREE.Shape();leafShape.moveTo(0,0);leafShape.bezierCurveTo(.28,.34,.92,.38,1.48,0);leafShape.bezierCurveTo(.92,-.38,.28,-.34,0,0);
+  const leafGeo=new THREE.ShapeGeometry(leafShape,18),leafMats=[mat(0x174c2b,.52,.04),mat(0x28683a,.48,.05),mat(0x477d3b,.55,.02)];
+  for(let i=0;i<28;i++){const a=i*Math.PI*2/28,r=8.9+(i%3)*.72,leaf=new THREE.Mesh(leafGeo,leafMats[i%leafMats.length]);leaf.rotation.set(-Math.PI/2,(i%2?1:-1)*.35+a,0);leaf.position.set(Math.cos(a)*r,-.57,Math.sin(a)*r);leaf.scale.set(.72+(i%4)*.13,.72+(i%3)*.16,1);leaf.castShadow=true;leaf.receiveShadow=true;arenaBackdrop.add(leaf)}
+  for(let i=0;i<16;i++){const a=i*Math.PI/8,ornament=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mat(0xe3c27c,.2,.8));ornament.position.set(Math.cos(a)*8.12,-.635,Math.sin(a)*8.12);ornament.castShadow=true;arenaBackdrop.add(ornament)}
  scene.add(arenaBackdrop);
  boardGroup=new THREE.Group();scene.add(boardGroup);buildBoard();buildDice();resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);resize();
  function frame(){raf=requestAnimationFrame(frame);if(host.closest('.app')?.hidden)return;const dt=Math.min(clock.getDelta(),.04);controls.update();if(diceGroup&&diceGroup.userData.spinning){diceMeshes.forEach((d,i)=>{d.rotation.x+=dt*(10+i*2);d.rotation.y+=dt*(13+i*3);d.rotation.z+=dt*(8+i*2)})}renderer.render(scene,camera)}frame();
