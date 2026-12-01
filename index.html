@@ -1483,18 +1483,23 @@ async function stopRoomVoice(){
 }
 async function setMute(){muted=!muted;if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=!muted);$("voiceRoomMute").textContent=muted?"Unmute microphone":"Mute microphone";status(muted?"Your microphone is muted.":"Your microphone is live in the room.");}
 async function isFriend(peer){const a=await get(ref(db,"friends/"+uid+"/"+peer));return a.exists()}
-async function callFriend(peer,friendName){
+async function callFriend(peer,friendName,adminInitiated=false){
  unlockVoiceAudio();
  if(!uid||peer===uid)throw new Error("Select an accepted friend.");
  if(activePrivateCall)throw new Error("Finish your current private call first.");
- if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(peer);
- if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");
+ if(adminInitiated){
+  if(!window.__royalCheckAdmin||!(await window.__royalCheckAdmin()))throw new Error("Only verified administrators can call players who are not friends.");
+ }else{
+  if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(peer);
+  if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");
+ }
  const callId=push(ref(db,"voiceCalls/"+peer)).key;
  const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);
- const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now()};
+ const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now(),...(adminInitiated?{adminInitiated:true}:{})};
  activePrivateCall={callId,peer,caller:true};
  $("voicePrivateEnd").disabled=false;
  try{
+  if(adminInitiated)await set(ref(db,"adminCallSessions/call_"+callId),{from:uid,to:peer,createdAt:Date.now()});
   await set(incomingRef,callData);
   await set(statusRef,callData);
   callStop=onValue(statusRef,async snap=>{
@@ -1528,15 +1533,22 @@ async function callFriend(peer,friendName){
   status("Calling "+friendName+"… waiting for them to answer.");
  }catch(error){await endPrivateCall(false);throw error}
 }
+window.royalVoiceCallFriend=callFriend;
+window.__royalAdminCallPlayer=(peer,playerName)=>callFriend(peer,playerName,true);
 async function acceptCall(callId,caller,callerName){
  unlockVoiceAudio();
  if(activePrivateCall)throw new Error("Finish your current call first.");
- if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);
- if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");
  const incoming=await get(ref(db,"voiceCalls/"+uid+"/"+callId)),call=incoming.val();
  if(!call||call.status!=="ringing"||Date.now()-Number(call.createdAt||0)>45000)throw new Error("This incoming call has expired.");
+ if(call.adminInitiated===true){
+  const verification=await royalApiGet("/api/admin/contact/verify/"+encodeURIComponent(caller));
+  if(!verification.activeAdmin||call.from!==caller||call.to!==uid)throw new Error("This administrator call is no longer authorised.");
+ }else{
+  if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);
+  if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");
+ }
  const timer=incomingCallTimers.get(callId);if(timer)clearTimeout(timer);incomingCallTimers.delete(callId);
- activePrivateCall={callId,peer:caller,caller:false};
+ activePrivateCall={callId,peer:caller,caller:false,adminInitiated:call.adminInitiated===true};
  $("voicePrivateEnd").disabled=false;
  try{
   await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"accepted",answeredAt:Date.now()});
@@ -1569,6 +1581,7 @@ async function endPrivateCall(notify=true){
   await update(ref(db,path),{status:"ended",endedAt:Date.now()}).catch(()=>{});
   await update(ref(db,"voiceCallStatus/"+(c.caller?uid:c.peer)+"/"+c.callId),{status:"ended",endedAt:Date.now()}).catch(()=>{});
  }
+ if(c.adminInitiated)await remove(ref(db,"adminCallSessions/call_"+c.callId)).catch(()=>{});
  await Promise.all([
   remove(ref(db,"voiceSignals/call_"+c.callId+"/"+uid+"/"+c.peer)).catch(()=>{}),
   remove(ref(db,"voiceSignals/call_"+c.callId+"/"+c.peer+"/"+uid)).catch(()=>{})
