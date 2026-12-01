@@ -600,7 +600,7 @@ $("shOpen").onclick=openHub;$("shClose").onclick=()=>window.__royalGoBack?.();
 // Theme switching is bound only to the lobby toggle created by showHome().
 theme(localStorage.getItem("royalTheme")||"dark");
 function item(container,title,sub,button,fn){const el=document.createElement("div");el.className="sh-item";const left=document.createElement("div"),strong=document.createElement("b"),small=document.createElement("small");strong.textContent=title;small.textContent=sub||"";left.append(strong,document.createElement("br"),small);el.append(left);if(button){const b=document.createElement("button");b.className="sh-btn";b.textContent=button;b.onclick=fn;el.append(b)}$(container).append(el)}
-async function loadLeaderboard(){onValue(ref(db,"players"),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{};if(Number(p.gamesPlayed)>0)arr.push(p)});arr.sort((a,b)=>(Number(b.gamesPlayed)||0)-(Number(a.gamesPlayed)||0)||(Number(b.elo)||1000)-(Number(a.elo)||1000)||String(a.name||"").localeCompare(String(b.name||"")));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+(p.name||"Player"),"Games played "+(Number(p.gamesPlayed)||0)+" • ELO "+(p.elo||1000)));if(!arr.length)$("shLeaderboard").textContent="No players have completed a game yet. Rankings will appear automatically after the first completed match.";},e=>say("Leaderboard: "+e.message))}
+async function loadLeaderboard(){onValue(query(ref(db,"players"),orderByChild("gamesPlayed"),limitToLast(100)),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{};if(Number(p.gamesPlayed)>0)arr.push(p)});arr.sort((a,b)=>(Number(b.gamesPlayed)||0)-(Number(a.gamesPlayed)||0)||(Number(b.elo)||1000)-(Number(a.elo)||1000)||String(a.name||"").localeCompare(String(b.name||"")));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+(p.name||"Player"),"Games played "+(Number(p.gamesPlayed)||0)+" • ELO "+(p.elo||1000)));if(!arr.length)$("shLeaderboard").textContent="No players have completed a game yet. Rankings will appear automatically after the first completed match.";},e=>say("Leaderboard: "+e.message))}
 async function recordLeaderboardGame(gameId){
  if(!me?.uid||!gameId)return;
  if(!activeRoom||!window.__royalOnlineGameActive){console.info("Local matches are not included in the verified online leaderboard.");return;}
@@ -655,7 +655,8 @@ async function ensureFriendCode(){
 async function challengeByCode(){
  const code=$("shChallengeCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!==8)throw new Error("Enter the full 8-character friend code.");
  const codeSnap=await get(ref(db,"friendCodes/"+code));const owner=codeSnap.val();if(!owner?.uid||owner.uid===me.uid)throw new Error("No fresher was found with that friend code.");const playerSnap=await get(ref(db,"players/"+owner.uid));const found=playerSnap.exists()?{...playerSnap.val(),uid:owner.uid}:null;
- if(!found)throw new Error("No fresher was found with that friend code.");const accepted=await get(ref(db,"friends/"+me.uid+"/"+found.uid));if(!accepted.exists())throw new Error("Add this player as a friend first. They must accept your friend request before you can challenge them.");
+ if(!found)throw new Error("No fresher was found with that friend code.");
+ await ensureFriendship(found.uid);
  await challenge(found.uid);$("shChallengeCodeInput").value="";
 }
 async function addFriendByCode(){
@@ -843,7 +844,26 @@ function installOnlineGameHandlers(){
   return result.state;
  };
 }
-async function createRoom(privateRoom){const format=$("shFormat").value,dice=Number($("shDice").value),id=push(ref(db,"matches")).key,now=Date.now();let code=null;if(privateRoom){for(let attempt=0;attempt<12;attempt++){const candidate=makeRoomCode();if(!(await get(ref(db,"roomCodes/"+candidate))).exists()){code=candidate;break}}if(!code)throw new Error("Could not reserve a unique room code. Please try again.")}const room={host:me.uid,hostName:profile.name,format,diceCount:dice,visibility:privateRoom?"private":"public",joinCode:code,status:"waiting",createdAt:now,players:{[me.uid]:{name:profile.name,team:0,joinedAt:now}}};await set(ref(db,"matches/"+id),room);if(code)await set(ref(db,"roomCodes/"+code),{roomId:id,host:me.uid,at:now});if(!privateRoom)await set(ref(db,"publicRooms/"+id),{roomId:id,host:me.uid,hostName:profile.name,format,diceCount:dice,status:"waiting",createdAt:now});activeRoom=id;window.__arenaRoomPlayers=room.players;window.dispatchEvent(new CustomEvent("royal:room",{detail:{roomId:id,uid:me.uid,name:profile.name}}));msay(privateRoom?"Private room created. Code: "+code:"Public room created. Room ID: "+id);listenChat(id);listenRoom(id);return id}
+async function createRoom(privateRoom){
+ const format=$("shFormat").value,dice=Number($("shDice").value),id=push(ref(db,"matches")).key,now=Date.now();
+ let code=null;
+ if(privateRoom){
+  for(let attempt=0;attempt<20;attempt++){
+   const candidate=makeRoomCode();
+   const reservation=await runTransaction(ref(db,"roomCodes/"+candidate),current=>current===null?{roomId:id,host:me.uid,at:now}:undefined,{applyLocally:false});
+   if(reservation.committed){code=candidate;break}
+  }
+  if(!code)throw new Error("Could not reserve a unique room code. Please try again.");
+ }
+ const room={host:me.uid,hostName:profile.name,format,diceCount:dice,visibility:privateRoom?"private":"public",joinCode:code,status:"waiting",createdAt:now,players:{[me.uid]:{name:profile.name,team:0,joinedAt:now}}};
+ const updates={["matches/"+id]:room};
+ if(!privateRoom)updates["publicRooms/"+id]={roomId:id,host:me.uid,hostName:profile.name,format,diceCount:dice,status:"waiting",createdAt:now};
+ try{await update(ref(db),updates)}catch(error){if(code)await remove(ref(db,"roomCodes/"+code)).catch(()=>{});throw error}
+ activeRoom=id;window.__arenaRoomPlayers=room.players;
+ window.dispatchEvent(new CustomEvent("royal:room",{detail:{roomId:id,uid:me.uid,name:profile.name}}));
+ msay(privateRoom?"Private room created. Code: "+code:"Public room created. Room ID: "+id);
+ listenChat(id);listenRoom(id);return id;
+}
 async function joinRoom(id,code=""){
  if(!me?.uid)throw new Error("Your player account is not ready.");
  const snap=await get(ref(db,"matches/"+id));
@@ -945,10 +965,11 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
-async function challenge(uid){
+async async function challenge(uid){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
- const friend=await get(ref(db,"friends/"+me.uid+"/"+uid));
- if(!friend.exists())throw new Error("You can challenge only an accepted friend. Send a friend request first.");
+ await ensureFriendship(uid);
+ const [friend,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
+ if(!friend.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
  const id=await createRoom(true);
  await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now()});
  msay("Challenge sent to "+(friend.val()?.name||"your friend")+". "+$("shMatchStatus").textContent);
@@ -962,7 +983,7 @@ function listenChat(id){
  chatPrimed=false;
  chatSeenKeys=new Set();
  markChatRead();
- stopChat=onValue(ref(db,"matches/"+id+"/chat"),snapshot=>{
+ stopChat=onValue(query(ref(db,"matches/"+id+"/chat"),orderByChild("at"),limitToLast(100)),snapshot=>{
   $("shChat").replaceChildren();
   $("gameChatFeed").replaceChildren();
   let incoming=0;
