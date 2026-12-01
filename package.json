@@ -1,0 +1,19 @@
+{
+  "name": "royal-arena-multiplayer-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Server-authoritative multiplayer API for Royal Arena",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "prestart": "npm test && node --check server.js && node --check game-engine.js && node --check test/game-engine.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  }
+}
