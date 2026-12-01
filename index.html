@@ -1145,6 +1145,7 @@ async function callFriend(peer,friendName){
     const reason=v?.status==="declined"?"Friend declined the call.":v?.status==="missed"?"No answer. The call expired.":"Call ended.";
     await endPrivateCall(false);status(reason);return;
    }
+   if(v.status==="accepted"&&activeCallTimer){clearTimeout(activeCallTimer);activeCallTimer=null;}
    if(v.status==="accepted"&&!peers.has("call_"+callId+"::"+peer)){
     try{
      await connectPeer(peer,"call_"+callId,"call",true);
