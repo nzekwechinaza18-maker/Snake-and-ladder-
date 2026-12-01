@@ -11,16 +11,16 @@ function startBoardGame(type,players,now=Date.now()){
  const min=type==="chess"?2:2,max=type==="chess"?2:4;
  if(!Array.isArray(players)||players.length<min||players.length>max)fail(type==="chess"?"Chess requires exactly two players.":"UNO requires two to four players.");
  const ids=new Set();for(const p of players){if(!p?.uid||ids.has(p.uid))fail("Invalid or duplicate player.");ids.add(p.uid)}
- if(type==="chess"){const chess=new Chess();return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18),color:i===0?"w":"b"})),state:{fen:chess.fen(),pgn:"",turn:"w",finished:false,winnerUid:null,draw:false,revision:1,startedAt:now,updatedAt:now,lastAction:null},hands:[],deck:[],discard:[]}}
+ if(type==="chess"){const chess=new Chess();return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18),color:i===0?"w":"b"})),state:{fen:chess.fen(),pgn:"",turn:"w",finished:false,winnerUid:null,draw:false,revision:1,startedAt:now,updatedAt:now,lastAction:null,processedActionIds:[]},hands:[],deck:[],discard:[]}}
  const deck=makeUnoDeck(),hands=players.map(()=>[]);for(let n=0;n<7;n++)for(const hand of hands)hand.push(deck.pop());
  let top=deck.pop();while(top.color==="wild"||["skip","reverse","draw2"].includes(top.value)){deck.unshift(top);top=deck.pop()}
- return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18)})),hands,deck,discard:[top],state:{current:0,direction:1,color:top.color,topCard:top,finished:false,winnerUid:null,drawn:false,drawnCard:null,unoPending:null,revision:1,startedAt:now,updatedAt:now,lastAction:null}}
+ return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18)})),hands,deck,discard:[top],state:{current:0,direction:1,color:top.color,topCard:top,finished:false,winnerUid:null,drawn:false,drawnCard:null,unoPending:null,revision:1,startedAt:now,updatedAt:now,lastAction:null,processedActionIds:[]}}
 }
 function applyBoardGameAction(input,uid,action,now=Date.now()){
  const s=JSON.parse(JSON.stringify(input));if(!s||!s.state||!s.players?.length)fail("Board game session is invalid.",400);
  const st=s.state,a=action||{};if(st.finished)fail("This game has already finished.");
  if(typeof a.actionId!=="string"||a.actionId.length<8||a.actionId.length>100)fail("A valid action identifier is required.",400);
- if(st.lastAction?.id===a.actionId) return s;
+ if((st.processedActionIds||[]).includes(a.actionId)) fail("This action has already been processed.");
  const index=s.players.findIndex(p=>p.uid===uid);if(index<0)fail("You are not a player in this game.",403);
  if(s.type==="chess"){
   const chess=new Chess(st.fen);const color=chess.turn(),expected=s.players.find(p=>p.color===color);
@@ -52,7 +52,7 @@ function applyBoardGameAction(input,uid,action,now=Date.now()){
   else if(a.kind==="catchUno"){if(st.unoPending===null||st.unoPending===index)fail("There is no opponent to catch.");for(let n=0;n<2;n++)drawOneFor(s,st.unoPending);const caught=st.unoPending;st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"catchUno",targetUid:s.players[caught].uid}}
   else fail("Unsupported UNO action.",400);
  }else fail("Unsupported board game.",400);
- st.revision+=1;st.updatedAt=now;return s;
+ st.revision+=1;st.updatedAt=now;st.processedActionIds=[...(st.processedActionIds||[]),a.actionId].slice(-100);return s;
 }
 function drawOneFor(session,index){if(!session.deck.length&&session.discard.length>1){const top=session.discard.pop();session.deck=shuffle(session.discard);session.discard=[top]}if(session.deck.length)session.hands[index].push(session.deck.pop())}
 module.exports={startBoardGame,applyBoardGameAction,publicState};
