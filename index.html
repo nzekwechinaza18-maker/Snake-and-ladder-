@@ -483,7 +483,7 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;window.__roy
 <script type="module">
 // Load Firebase modules dynamically so CDN/import failures are reported directly
 // instead of leaving the lobby waiting for an uninformative timeout.
-let initializeApp,getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect;
+let initializeApp,getApps,getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect;
 let getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence;
 let resolveRoyalFirebaseReady,rejectRoyalFirebaseReady;
 window.__royalFirebaseReady=new Promise((resolve,reject)=>{resolveRoyalFirebaseReady=resolve;rejectRoyalFirebaseReady=reject});
@@ -494,7 +494,7 @@ try{
   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js"),
   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
  ]);
- ({initializeApp}=appModule);
+ ({initializeApp,getApps}=appModule);
  ({getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}=databaseModule);
  ({getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence}=authModule);
  window.__royalAuthModuleState="imports-ready";
@@ -504,15 +504,33 @@ try{
  window.__royalAuthModuleState="import-failed";
  console.error("[Royal Arena] Firebase module import failed:",importError);
  const status=document.getElementById("shAuthStatus");
- if(status)status.textContent="Firebase could not load: "+detail+" Check connection/content blockers and reload.";
+ if(status)status.textContent="Firebase SDK import failed: "+detail;
  window.dispatchEvent(new CustomEvent("royal:auth-module-error",{detail}));
  rejectRoyalFirebaseReady(importError);
  throw importError;
 }
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
-const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
-window.__royalFirebase={app,db,auth};
-resolveRoyalFirebaseReady(window.__royalFirebase);
+let app,db,auth;
+try{
+ const existingApp=getApps().find(item=>item.name==="[DEFAULT]");
+ app=existingApp||initializeApp(cfg);
+ db=getDatabase(app);
+ auth=getAuth(app);
+ if(!app||!db||!auth)throw new Error("Firebase SDK returned an empty app, database, or auth instance.");
+ window.__royalFirebase={app,db,auth};
+ window.__royalFirebaseInitState="ready";
+ resolveRoyalFirebaseReady(window.__royalFirebase);
+}catch(initError){
+ const detail=String(initError?.message||initError||"Unknown initialization error");
+ window.__royalFirebaseInitState="failed";
+ window.__royalFirebaseInitError=detail;
+ console.error("[Royal Arena] Firebase app/database/auth initialization failed:",initError);
+ const status=document.getElementById("shAuthStatus");
+ if(status)status.textContent="Firebase initialization failed: "+detail;
+ rejectRoyalFirebaseReady(initError);
+ throw initError;
+}
+const $=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;let friendPresenceStops={},stopFriendChat=null,activeFriendChat=null,activeFriendUid=null;
 const say=t=>{$("shStatus").textContent=t;const friendStatus=$("shFriendStatus");if(friendStatus)friendStatus.textContent=t},msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
@@ -1152,12 +1170,19 @@ window.__royalAuthReady=(async()=>{try{try{await setPersistence(auth,browserLoca
 let firebase;
 try{
  // Prefer the already-published instances; otherwise await the shared startup promise.
- firebase=window.__royalFirebase||await window.__royalFirebaseReady;
- const missing=["app","db","auth"].filter(key=>!firebase?.[key]);
- if(missing.length){
-  const state=window.__royalAuthModuleState||"unknown";
-  const importError=window.__royalAuthModuleError||"none";
-  throw new Error("Firebase startup produced an incomplete instance (missing: "+missing.join(", ")+"). Module state: "+state+". Import error: "+importError+".");
+ try{firebase=window.__royalFirebase||await window.__royalFirebaseReady}catch(sharedError){console.warn("[Royal Arena] Shared Firebase startup failed; voice module will retry SDK initialization:",sharedError)}
+ if(!firebase?.app||!firebase?.db||!firebase?.auth){
+  const [appModule,databaseModule,authModule]=await Promise.all([
+   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js"),
+   import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+  ]);
+  const config={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
+  const app=appModule.getApps().find(item=>item.name==="[DEFAULT]")||appModule.initializeApp(config);
+  firebase={app,db:databaseModule.getDatabase(app),auth:authModule.getAuth(app)};
+  if(!firebase.app||!firebase.db||!firebase.auth)throw new Error("Fallback Firebase initialization returned an incomplete instance.");
+  window.__royalFirebase=firebase;
+  window.__royalFirebaseInitState="voice-fallback-ready";
  }
  window.__royalFirebaseVoiceReady=true;
 }catch(error){
