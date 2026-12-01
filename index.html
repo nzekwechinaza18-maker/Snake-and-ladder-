@@ -950,7 +950,7 @@ async function refreshSocial(){
    left.append(name,document.createElement("br"),detail);
    const actions=document.createElement("div"),accept=document.createElement("button"),decline=document.createElement("button");
    accept.className="sh-btn sh-primary";accept.textContent="Accept";
-   accept.onclick=async()=>{accept.disabled=true;try{await joinRoom(x.roomId);await remove(ref(db,"challenges/"+me.uid+"/"+c.key));openSocialPage("match","home");msay("Challenge accepted. You joined "+(x.fromName||"your friend")+"'s room.");}catch(e){accept.disabled=false;say("Could not join challenge: "+e.message)}};
+   accept.onclick=async()=>{accept.disabled=true;try{await joinRoom(x.roomId);await remove(ref(db,"challenges/"+me.uid+"/"+c.key));if(["chess","uno"].includes(x.gameType)){const started=await royalApi("/api/board-games/"+encodeURIComponent(x.roomId)+"/start",{});window.__royalOpenBoardGame?.(x.gameType,"online");window.__royalBoardGameSetOnline?.(x.gameType,x.roomId,started);msay("Challenge accepted. "+x.gameType.toUpperCase()+" is live.");}else{openSocialPage("match","home");msay("Challenge accepted. You joined "+(x.fromName||"your friend")+"'s room.");}}catch(e){accept.disabled=false;say("Could not join challenge: "+e.message)}};
    decline.className="sh-btn";decline.textContent="Decline";
    decline.onclick=async()=>{decline.disabled=true;try{await remove(ref(db,"challenges/"+me.uid+"/"+c.key));}catch(e){decline.disabled=false;say("Could not decline challenge: "+e.message)}};
    actions.append(accept,decline);row.append(left,actions);box.append(row);
@@ -978,6 +978,14 @@ async function royalApi(path,body={}){
  if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));
  return data;
 }
+async function royalApiGet(path){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
+ const token=await user.getIdToken();const response=await fetch("https://royal-arena-multiplayer-api.onrender.com"+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));return data;
+}
+window.__royalBoardGameAction=(roomId,action)=>royalApi("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);
+window.__royalBoardGameRoomState=async(type,roomId)=>{const result=await royalApiGet("/api/board-games/"+encodeURIComponent(roomId)+"/state");if(window.__royalBoardGameActive)window.__royalBoardGameReceiveState?.(result.state,result.hand);else{window.__royalOpenBoardGame?.(type,"online");window.__royalBoardGameSetOnline?.(type,roomId,result);}return result};
+window.__royalBoardGameChallengeByCode=async(type,code)=>{if(!["chess","uno"].includes(type))throw new Error("Choose Chess or UNO.");const clean=String(code||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(clean.length!==8)throw new Error("Enter the full 8-character friend code.");const snap=await get(ref(db,"friendCodes/"+clean)),owner=snap.val();if(!owner?.uid||owner.uid===me.uid)throw new Error("No player was found with that friend code.");await ensureFriendship(owner.uid);await challenge(owner.uid,type);return {sent:true,name:owner.name||"your friend"};};
 
 async function ensureFriendship(friendUid){
  const user=auth.currentUser;
@@ -1097,8 +1105,8 @@ function installOnlineGameHandlers(){
   return result.state;
  };
 }
-async function createRoom(privateRoom){
- const format=$("shFormat").value,dice=Number($("shDice").value),id=push(ref(db,"matches")).key,now=Date.now();
+async function createRoom(privateRoom,gameType=null){
+ const format=gameType==="chess"?"1v1":gameType==="uno"?"4p":$("shFormat").value,dice=gameType?1:Number($("shDice").value),id=push(ref(db,"matches")).key,now=Date.now();
  let code=null;
  if(privateRoom){
   for(let attempt=0;attempt<20;attempt++){
@@ -1108,7 +1116,7 @@ async function createRoom(privateRoom){
   }
   if(!code)throw new Error("Could not reserve a unique room code. Please try again.");
  }
- const room={host:me.uid,hostName:profile.name,format,diceCount:dice,visibility:privateRoom?"private":"public",joinCode:code,status:"waiting",createdAt:now,players:{[me.uid]:{name:profile.name,team:0,joinedAt:now}}};
+ const room={host:me.uid,hostName:profile.name,format,diceCount:dice,visibility:privateRoom?"private":"public",joinCode:code,status:"waiting",createdAt:now,players:{[me.uid]:{name:profile.name,team:0,joinedAt:now}},...(gameType?{gameType}: {})};
  const updates={["matches/"+id]:room};
  if(!privateRoom)updates["publicRooms/"+id]={roomId:id,host:me.uid,hostName:profile.name,format,diceCount:dice,status:"waiting",createdAt:now};
  try{await update(ref(db),updates)}catch(error){if(code)await remove(ref(db,"roomCodes/"+code)).catch(()=>{});throw error}
@@ -1197,8 +1205,8 @@ function listenRoom(id){
    if(mine&&accepted.length<uids.length)msay("You accepted the rematch. Waiting for the other player…");
   }
  };
- Promise.all([get(ref(db,base+"/host")),get(ref(db,base+"/format"))]).then(([hostSnap,formatSnap])=>{
-  roomMeta={host:hostSnap.val(),format:formatSnap.val()};
+ Promise.all([get(ref(db,base+"/host")),get(ref(db,base+"/format")),get(ref(db,base+"/gameType"))]).then(([hostSnap,formatSnap,typeSnap])=>{
+  roomMeta={host:hostSnap.val(),format:formatSnap.val(),gameType:typeSnap.val()||null};
   refreshRoomView();
  }).catch(e=>msay("Room details could not be loaded: "+e.message));
  stops.push(onValue(ref(db,base+"/status"),snap=>{roomStatus=snap.val()||"waiting";refreshRoomView()},e=>msay("Room status update failed: "+e.message)));
@@ -1207,7 +1215,7 @@ function listenRoom(id){
  stops.push(onValue(ref(db,base+"/rematchVotes"),snap=>{roomVotes=snap.val()||{};refreshRoomView()},e=>msay("Rematch update failed: "+e.message)));
  stopGameState=onValue(ref(db,base+"/gameState"),snap=>{
   roomGameState=snap.val();
-  if(activeRoom===id&&snap.exists())window.__royalLoadOnlineGame?.(roomGameState);
+  if(activeRoom===id&&snap.exists()){if(roomMeta.gameType&&["chess","uno"].includes(roomMeta.gameType)){window.__royalBoardGameRoomState?.(roomMeta.gameType,id).catch(e=>console.warn("Board game sync:",e.message));}else window.__royalLoadOnlineGame?.(roomGameState);}
   refreshRoomView();
  },e=>msay("Game state update failed: "+e.message));
 }
@@ -1239,13 +1247,13 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
-async function challenge(uid){
+async function challenge(uid,gameType=null){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
  await ensureFriendship(uid);
  const [friend,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
  if(!friend.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
- const id=await createRoom(true);
- await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now()});
+ const id=await createRoom(true,gameType);
+ await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),...(gameType?{gameType}: {})});
  msay("Challenge sent to "+(friend.val()?.name||"your friend")+". "+$("shMatchStatus").textContent);
 }
 function markChatRead(){unreadChatCount=0;const badge=$("gameChatBadge");badge.hidden=true;badge.textContent="0"}
