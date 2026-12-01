@@ -40,7 +40,7 @@ jobs:
           // transactional turn-claim function, not four duplicated entry paths.
           const publishers = [...html.matchAll(/window\.__royalPublishOnlineGame=async/g)];
           assert.equal(publishers.length, 1, 'Expected one shared online publishing function');
-          const publisherBody = html.slice(publishers[0].index, publishers[0].index + 1800);
+          const publisherEnd = html.indexOf('\\n window.__royalUseOnlinePower=', publishers[0].index);\n          assert.ok(publisherEnd > publishers[0].index, 'The shared publisher must have a clear function boundary');\n          const publisherBody = html.slice(publishers[0].index, publisherEnd);
           assert.match(publisherBody, /activeRoom!==roomId/,
             'The shared publisher must reject stale or switched room IDs');
           assert.match(publisherBody, /window\.__royalPendingServerGameState/,
