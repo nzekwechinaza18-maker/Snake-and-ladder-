@@ -197,7 +197,7 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
         : room.format === "2v1"
           ? (count < 2 ? 0 : 1)
           : count % 2;
-      const name = String(accountProfile.name || "Player").replace(/[.#$[\]\/]/g, "").slice(0, 18) || "Player";
+      const name = Array.from(String(accountProfile.name || "Player")).filter((character) => !".#$[]/".includes(character)).join("").slice(0, 18) || "Player";
       const joinedAt = Date.now();
       const player = { name, team, joinedAt, serverJoinedAt: joinedAt };
       outcome = { joined: true, alreadyJoined: false, player };
