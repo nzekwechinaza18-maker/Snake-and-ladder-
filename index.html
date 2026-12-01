@@ -1073,7 +1073,7 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
-async async function challenge(uid){
+async function challenge(uid){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
  await ensureFriendship(uid);
  const [friend,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
