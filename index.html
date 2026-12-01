@@ -1076,9 +1076,33 @@ function closePeer(peer){const p=peers.get(peer);if(p){try{p.pc.close()}catch{}i
 async function connectPeer(peer,session,kind,initiator){const peerKey=session+"::"+peer;if(!uid||!peer||peer===uid||peers.has(peerKey))return;await ensureRtcConfig();const stream=await microphone(),pc=new RTCPeerConnection(rtcConfig),base="voiceSignals/"+session+"/"+uid+"/"+peer,remote="voiceSignals/"+session+"/"+peer+"/"+uid;stream.getTracks().forEach(t=>pc.addTrack(t,stream));const state={pc,stopSignal:null,stopIce:null,pendingIce:[]};peers.set(peerKey,state);pc.ontrack=e=>audioFor(peerKey,e.streams[0]||new MediaStream([e.track]));pc.onicecandidate=e=>{if(e.candidate)push(ref(db,base+"/ice"),e.candidate.toJSON()).catch(console.warn)};pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected"){if(voiceConnectTimer){clearTimeout(voiceConnectTimer);voiceConnectTimer=null}status("Voice connection established.")}else if(pc.connectionState==="connecting")status("Connecting voice…");else if(pc.connectionState==="failed"){closePeer(peerKey);status("Voice network connection failed. Free STUN could not establish a route on this network.");if(activePrivateCall?.callId&&peerKey==="call_"+activePrivateCall.callId+"::"+activePrivateCall.peer)endPrivateCall(true).catch(console.warn)}else if(pc.connectionState==="closed"){closePeer(peerKey);status("Voice connection ended.")}};pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="checking")status("Checking the voice network route…");else if(pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed")status("Voice network route established.");else if(pc.iceConnectionState==="failed")status("No working voice route was found. Check TURN relay setup and network restrictions.")};
 state.stopSignal=onValue(ref(db,remote+"/description"),async snap=>{const d=snap.val();if(!d)return;try{if(d.type==="offer"&&pc.signalingState==="stable"){await pc.setRemoteDescription(d);for(const candidate of state.pendingIce.splice(0))await pc.addIceCandidate(candidate).catch(console.warn);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await set(ref(db,base+"/description"),{type:answer.type,sdp:answer.sdp,at:Date.now()})}else if(d.type==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(d);for(const candidate of state.pendingIce.splice(0))await pc.addIceCandidate(candidate).catch(console.warn)}}catch(e){console.warn("Voice signalling:",e);status("Could not establish voice connection: "+e.message)}});
 state.stopIce=onChildAdded(ref(db,remote+"/ice"),snap=>{const c=snap.val();if(c){const candidate=new RTCIceCandidate(c);if(pc.remoteDescription)pc.addIceCandidate(candidate).catch(e=>console.warn("ICE candidate:",e));else state.pendingIce.push(candidate)}});
-if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await set(ref(db,base+"/description"),{type:offer.type,sdp:offer.sdp,at:Date.now()})}return state}
+try{
+ if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await set(ref(db,base+"/description"),{type:offer.type,sdp:offer.sdp,at:Date.now()})}
+ return state;
+}catch(error){closePeer(peerKey);throw error}
+}
 async function startRoomVoice(){if(!roomId||!uid)throw new Error("Join a multiplayer room first.");await microphone();roomVoiceOn=true;const memberRef=ref(db,"voiceRooms/"+roomId+"/members/"+uid);await set(memberRef,{uid,name,joinedAt:Date.now(),muted:false});onDisconnect(memberRef).remove();$("voiceRoomJoin").disabled=true;$("voiceRoomMute").disabled=false;$("voiceRoomLeave").disabled=false;status("Room voice is on. Connecting to everyone in the room…");if(roomStop)roomStop();roomStop=onValue(ref(db,"matches/"+roomId+"/players"),async snap=>{roomMembers=snap.val()||{};for(const peer of Object.keys(roomMembers)){if(peer===uid||peers.has(roomId+"::"+peer))continue;try{await connectPeer(peer,roomId,"room",uid.localeCompare(peer)<0)}catch(e){console.warn(e);status("Microphone/voice setup failed: "+e.message)}}for(const key of [...peers.keys()])if(key.startsWith(roomId+"::")&&!roomMembers[key.split("::").pop()])closePeer(key)});}
-async function stopRoomVoice(){roomVoiceOn=false;if(roomStop){roomStop();roomStop=null}if(roomId&&uid)await remove(ref(db,"voiceRooms/"+roomId+"/members/"+uid)).catch(()=>{});for(const key of [...peers.keys()])if(key.startsWith(roomId+"::"))closePeer(key);if(localStream&&!activePrivateCall){localStream.getTracks().forEach(t=>t.stop());localStream=null}if($("voiceRoomJoin"))$("voiceRoomJoin").disabled=!roomId;if($("voiceRoomMute"))$("voiceRoomMute").disabled=true;if($("voiceRoomLeave"))$("voiceRoomLeave").disabled=true;status(roomId?"Room voice is off.":"Join a room to enable voice chat.");}
+async function stopRoomVoice(){
+ roomVoiceOn=false;
+ if(roomStop){roomStop();roomStop=null}
+ if(roomId&&uid)await remove(ref(db,"voiceRooms/"+roomId+"/members/"+uid)).catch(()=>{});
+ const session=roomId;
+ for(const key of [...peers.keys()]){
+  if(key.startsWith(session+"::")){
+   const peer=key.slice((session+"::").length);
+   await Promise.all([
+    remove(ref(db,"voiceSignals/"+session+"/"+uid+"/"+peer)).catch(()=>{}),
+    remove(ref(db,"voiceSignals/"+session+"/"+peer+"/"+uid)).catch(()=>{})
+   ]);
+   closePeer(key);
+  }
+ }
+ if(localStream&&!activePrivateCall){localStream.getTracks().forEach(t=>t.stop());localStream=null}
+ if($("voiceRoomJoin"))$("voiceRoomJoin").disabled=!roomId;
+ if($("voiceRoomMute"))$("voiceRoomMute").disabled=true;
+ if($("voiceRoomLeave"))$("voiceRoomLeave").disabled=true;
+ status(roomId?"Room voice is off.":"Join a room to enable voice chat.");
+}
 async function setMute(){muted=!muted;if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=!muted);$("voiceRoomMute").textContent=muted?"Unmute microphone":"Mute microphone";status(muted?"Your microphone is muted.":"Your microphone is live in the room.");}
 async function isFriend(peer){const a=await get(ref(db,"friends/"+uid+"/"+peer));return a.exists()}
 async function callFriend(peer,friendName){
@@ -1166,7 +1190,10 @@ async function endPrivateCall(notify=true){
   await update(ref(db,path),{status:"ended",endedAt:Date.now()}).catch(()=>{});
   await update(ref(db,"voiceCallStatus/"+(c.caller?uid:c.peer)+"/"+c.callId),{status:"ended",endedAt:Date.now()}).catch(()=>{});
  }
- await remove(ref(db,"voiceSignals/call_"+c.callId)).catch(()=>{});
+ await Promise.all([
+  remove(ref(db,"voiceSignals/call_"+c.callId+"/"+uid+"/"+c.peer)).catch(()=>{}),
+  remove(ref(db,"voiceSignals/call_"+c.callId+"/"+c.peer+"/"+uid)).catch(()=>{})
+ ]);
  activePrivateCall=null;$("voicePrivateEnd").disabled=true;
  if(localStream&&!roomVoiceOn){localStream.getTracks().forEach(t=>t.stop());localStream=null}
  status("Private call ended.");
