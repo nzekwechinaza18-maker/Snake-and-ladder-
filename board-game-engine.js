@@ -5,7 +5,7 @@ const { randomInt } = require("node:crypto");
 function fail(message,status=409){const e=new Error(message);e.status=status;throw e}
 function shuffle(items){for(let i=items.length-1;i>0;i--){const j=randomInt(i+1);[items[i],items[j]]=[items[j],items[i]]}return items}
 function makeUnoDeck(){const deck=[];for(const color of ["red","blue","green","yellow"]){deck.push({color,value:"0"});for(let n=1;n<=9;n++)deck.push({color,value:String(n)},{color,value:String(n)});for(const value of ["skip","reverse","draw2"])for(let i=0;i<2;i++)deck.push({color,value})}for(let i=0;i<4;i++){deck.push({color:"wild",value:"wild"},{color:"wild",value:"wild4"})}return shuffle(deck)}
-function publicState(session){const s=session.state;if(session.type==="chess")return {...s};return {...s,handCounts:session.hands.map(h=>h.length)}}
+function publicState(session){const s=session.state;if(session.type==="chess")return {...s,players:session.players};return {...s,players:session.players,handCounts:session.hands.map(h=>h.length),deckCount:session.deck.length};}
 function startBoardGame(type,players,now=Date.now()){
  if(!["chess","uno"].includes(type))fail("Choose Chess or UNO.",400);
  const min=type==="chess"?2:2,max=type==="chess"?2:4;
