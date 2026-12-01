@@ -158,6 +158,7 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
+    if (room.status === "playing" && room.gameState) return res.json({ state: room.gameState, alreadyStarted: true });
     if (room.status !== "waiting") return res.status(409).json({ error: "This room is not waiting to start." });
     const capacity = ({ "1v1": 2, "2v1": 3, "2v2": 4, "3p": 3, "4p": 4 })[room.format];
     const entries = Object.entries(room.players || {}).sort((a, b) => (Number(a[1].joinedAt) || 0) - (Number(b[1].joinedAt) || 0));
@@ -169,7 +170,7 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
     const updates = {};
     updates["matches/" + matchId + "/status"] = "playing";
     updates["matches/" + matchId + "/gameState"] = gameState;
-    updates["publicRooms/" + matchId + "/status"] = "playing";
+    if (room.visibility === "public") updates["publicRooms/" + matchId + "/status"] = "playing";
     await admin.database().ref().update(updates);
     res.json({ state: gameState });
   } catch (error) { next(error); }
@@ -227,7 +228,12 @@ app.post("/api/matches/:matchId/rematch", requireFirebase, authenticate, rateLim
     const stateSnapshot = await gameRef.once("value");
     const state = stateSnapshot.val();
     if (!state || !state.finished) return res.status(409).json({ error: "The current round has not finished." });
-    const round = String(state.startedAt || "0");
+    const round = String(req.body.round || state.startedAt || "0");
+    if (String(state.startedAt || "0") !== round) {
+      const previousVote = room.rematchVotes?.[round]?.[req.user.uid];
+      if (previousVote?.accepted === true) return res.json({ accepted: true, reset: true, state });
+      return res.status(409).json({ error: "That rematch invitation belongs to an earlier round." });
+    }
     await admin.database().ref("matches/" + matchId + "/rematchVotes/" + round + "/" + req.user.uid)
       .set({ accepted: true, at: Date.now() });
 
@@ -252,7 +258,7 @@ app.post("/api/matches/:matchId/close", requireFirebase, authenticate, rateLimit
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can close this room." });
-    if (room.status !== "waiting") return res.status(409).json({ error: "An active match cannot be closed as a waiting room." });
+    if (room.status !== "waiting" && !(room.status === "playing" && room.gameState?.finished)) return res.status(409).json({ error: "An active match cannot be closed before it finishes." });
     const updates = {};
     updates["matches/" + matchId + "/status"] = "closed";
     updates["matches/" + matchId + "/closedAt"] = Date.now();
