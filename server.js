@@ -96,11 +96,17 @@ async function authenticate(req, res, next) {
 }
 
 const SUPER_ADMIN_EMAIL = "nzekwechinaza18@gmail.com";
-function requireVerifiedAdmin(req, res, next) {
+async function requireVerifiedAdmin(req, res, next) {
   const verified = req.user?.email_verified === true;
   const superAdmin = String(req.user?.email || "").toLowerCase() === SUPER_ADMIN_EMAIL;
-  if (!verified || (!superAdmin && req.user?.admin !== true)) return res.status(403).json({ error: "Verified Royal Arena administrator access is required." });
-  next();
+  if (!verified) return res.status(403).json({ error: "Verified Royal Arena administrator access is required." });
+  if (superAdmin) return next();
+  if (req.user?.admin !== true) return res.status(403).json({ error: "Verified Royal Arena administrator access is required." });
+  try {
+    const role = await admin.database().ref("adminRoles/" + req.user.uid).once("value");
+    if (role.val()?.role !== "admin") return res.status(403).json({ error: "Administrator access has been revoked or is not active." });
+    next();
+  } catch (error) { next(error); }
 }
 function requireSuperAdmin(req, res, next) {
   if (req.user?.email_verified !== true || String(req.user?.email || "").toLowerCase() !== SUPER_ADMIN_EMAIL) return res.status(403).json({ error: "Only the verified Super Admin can appoint or remove administrators." });
