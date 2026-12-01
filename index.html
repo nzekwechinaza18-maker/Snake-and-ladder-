@@ -319,6 +319,7 @@ function showAuth(mode='register'){
 function showGuestName(){panel.innerHTML='<div class="intro-kicker">GUEST PLAY</div><h1>Choose your fresher name</h1><p>You can play without creating an account, but guest progress may not follow you to another device.</p><input class="intro-input" id="guestName" maxlength="18" autocomplete="nickname" placeholder="Enter a fresher name"><button class="intro-primary" id="guestContinue">CONTINUE AS GUEST</button><button class="intro-back" id="guestBack">← Back to account options</button>';const input=document.getElementById('guestName');input.value=localStorage.getItem('royalPlayerName')||'';document.getElementById('guestContinue').onclick=async()=>{const n=input.value.trim().replace(/[.#$\[\]\/\\]/g,'').slice(0,18);if(n.length<3){input.focus();input.setCustomValidity('Please enter at least 3 characters.');input.reportValidity();return}try{await window.__royalAuthReady;await window.__royalSaveGuestName(n);localStorage.setItem('royalPlayerName',n);currentName=n;showHome(n);}catch(e){document.getElementById('guestBack').textContent='Could not save: '+e.message;}};document.getElementById('guestBack').onclick=()=>showAuth('register')}
 function showName(){showAuth('register')}
 function showHome(name){
+ window.__royalSelectedGame='snake';ensureRoyalGameNav();
  royalBackContext='home';setRoyalBackVisible(false);
  // Always clear the game/social overlay before showing the home lobby.
  document.getElementById('socialHub')?.classList.remove('open');
