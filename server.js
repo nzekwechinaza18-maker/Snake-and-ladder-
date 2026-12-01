@@ -194,63 +194,6 @@ app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async 
   } catch (error) { next(error); }
 });
 
-// Short-lived Cloudflare TURN credentials. Long-lived API secrets remain server-side.
-const turnCredentialCache = new Map();
-app.get("/api/voice/ice-servers", requireFirebase, authenticate, async (req, res) => {
-  const keyId = process.env.CLOUDFLARE_TURN_KEY_ID;
-  const apiToken = process.env.CLOUDFLARE_TURN_API_TOKEN;
-  if (!keyId || !apiToken) {
-    return res.status(503).json({ error: "TURN relay is not configured on the voice service yet." });
-  }
-  const now = Date.now();
-  const cached = turnCredentialCache.get(req.user.uid);
-  if (cached && cached.expiresAt > now + 60 * 60 * 1000) {
-    res.setHeader("Cache-Control", "private, no-store");
-    return res.json({ iceServers: cached.iceServers, expiresAt: cached.expiresAt });
-  }
-  try {
-    const response = await fetch(
-      "https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(keyId) + "/credentials/generate-ice-servers",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiToken,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ ttl: 43200 }),
-        signal: AbortSignal.timeout(10000)
-      }
-    );
-    if (!response.ok) {
-      console.error("Cloudflare TURN credential request failed:", response.status);
-      return res.status(502).json({ error: "The voice relay service could not issue connection credentials." });
-    }
-    const payload = await response.json();
-    if (!Array.isArray(payload.iceServers) || !payload.iceServers.length) {
-      return res.status(502).json({ error: "The voice relay service returned an invalid ICE configuration." });
-    }
-    const iceServers = payload.iceServers.map(server => ({
-      ...server,
-      urls: Array.isArray(server.urls)
-        ? server.urls.filter(url => !String(url).includes(":53"))
-        : server.urls
-    })).filter(server => Array.isArray(server.urls) ? server.urls.length : !!server.urls);
-    const expiresAt = now + 43200 * 1000;
-    turnCredentialCache.set(req.user.uid, { iceServers, expiresAt });
-    if (turnCredentialCache.size > 500) {
-      for (const [uid, entry] of turnCredentialCache) {
-        if (entry.expiresAt <= now) turnCredentialCache.delete(uid);
-      }
-      if (turnCredentialCache.size > 500) turnCredentialCache.delete(turnCredentialCache.keys().next().value);
-    }
-    res.setHeader("Cache-Control", "private, no-store");
-    res.json({ iceServers, expiresAt });
-  } catch (error) {
-    console.error("Cloudflare TURN credential error:", error.message || "Unknown error");
-    res.status(502).json({ error: "The voice relay service is temporarily unavailable." });
-  }
-});
-
 app.get("/healthz", (_req, res) => {
   if (!firebaseReady) return res.status(503).json({ status: "needs_configuration", detail: firebaseConfigError });
   res.json({ status: "ok", authority: "firebase-admin", project: PROJECT_ID });
