@@ -509,10 +509,10 @@ app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateL
     }, undefined, false);
     const state = result.snapshot.val();
     if (!state) throw failure || Object.assign(new Error("Could not initialize the board game."), { status: 409 });
-    const publicState = boardGameStateForViewer(state, req.user.uid);
-    await admin.database().ref("matches/" + matchId).update({ status: "playing", gameState: publicState });
+    const sharedState = boardGameStateForViewer(state, null);
+    await admin.database().ref("matches/" + matchId).update({ status: "playing", gameState: sharedState });
     if (room.visibility === "public") await admin.database().ref("publicRooms/" + matchId + "/status").set("playing");
-    res.json({ state: publicState, alreadyStarted: !result.committed });
+    res.json({ state: boardGameStateForViewer(state, req.user.uid), alreadyStarted: !result.committed });
   } catch (error) { next(error); }
 });
 app.get("/api/board-games/:matchId/state", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
@@ -548,9 +548,9 @@ app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rate
     if (!result.committed && !(state && (state.lastAction?.id === id || state.processedActionIds?.includes(id)))) {
       throw failure || Object.assign(new Error("The game changed before this action could be applied. Refresh and try again."), { status: 409 });
     }
-    const publicState = boardGameStateForViewer(state, req.user.uid);
-    await admin.database().ref("matches/" + matchId + "/gameState").set(publicState);
-    res.json({ state: publicState, action: state.lastAction, alreadyProcessed: !result.committed });
+    const sharedState = boardGameStateForViewer(state, null);
+    await admin.database().ref("matches/" + matchId + "/gameState").set(sharedState);
+    res.json({ state: boardGameStateForViewer(state, req.user.uid), action: state.lastAction, alreadyProcessed: !result.committed });
   } catch (error) { next(error); }
 });
 
