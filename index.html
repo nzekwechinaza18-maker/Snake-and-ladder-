@@ -350,7 +350,7 @@ import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailA
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;let friendPresenceStops={},stopFriendChat=null,activeFriendChat=null,activeFriendUid=null;
-const say=t=>$("shStatus").textContent=t,msay=t=>$("shMatchStatus").textContent=t;
+const say=t=>{$("shStatus").textContent=t;const friendStatus=$("shFriendStatus");if(friendStatus)friendStatus.textContent=t},msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
 function authFields(){return{email:$("shEmail").value.trim().toLowerCase(),password:$("shPassword").value}}
 function validateAuth(){const{email,password}=authFields();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Enter a valid email address.");if(password.length<6)throw new Error("Password must contain at least 6 characters.");return{email,password}}
