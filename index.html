@@ -865,22 +865,23 @@ async function createRoom(privateRoom){
 }
 async function joinRoom(id,code=""){
  if(!me?.uid)throw new Error("Your player account is not ready.");
- const snap=await get(ref(db,"matches/"+id));
- if(!snap.exists())throw new Error("Room not found.");
- const room=snap.val(),players=room.players||{};
- if(!players[me.uid]){
-  if(room.status!=="waiting")throw new Error("This room is no longer accepting players.");
+ const base="matches/"+id;
+ const [statusSnap,playersSnap,formatSnap]=await Promise.all([
+  get(ref(db,base+"/status")),get(ref(db,base+"/players")),get(ref(db,base+"/format"))
+ ]);
+ if(!statusSnap.exists()||!formatSnap.exists())throw new Error("Room not found.");
+ const players=playersSnap.val()||{},alreadyJoined=!!players[me.uid];
+ if(!alreadyJoined){
+  if(statusSnap.val()!=="waiting")throw new Error("This room is no longer accepting players.");
   await royalApi("/api/matches/"+encodeURIComponent(id)+"/join",{code:String(code||"").toUpperCase()});
  }
- const refreshed=await get(ref(db,"matches/"+id));
- if(!refreshed.exists())throw new Error("Room closed while you were joining.");
- const latest=refreshed.val(),roster=latest.players||{};
+ const refreshed=await get(ref(db,base+"/players")),roster=refreshed.val()||{};
  if(!roster[me.uid])throw new Error("The server did not confirm your place in this room.");
  activeRoom=id;window.__arenaRoomPlayers=roster;
  window.dispatchEvent(new CustomEvent("royal:room",{detail:{roomId:id,uid:me.uid,name:profile.name}}));
  window.__royalOnlineUid=me.uid;
  installOnlineGameHandlers();listenChat(id);listenRoom(id);
- msay(players[me.uid]?"You are already in this room.":"Joined "+latest.format+" room. Room chat is ready.");
+ msay(alreadyJoined?"You are already in this room.":"Joined "+formatSnap.val()+" room. Room chat is ready.");
 }
 function roomCapacity(format){return ({"1v1":2,"2v1":3,"2v2":4,"3p":3,"4p":4})[format]||4}
 function renderRoster(room){const box=$("shRoomRoster");box.replaceChildren();const roster=room.players||{};const ids=Object.keys(roster);ids.sort((a,b)=>(roster[a].joinedAt||0)-(roster[b].joinedAt||0));ids.forEach((uid,i)=>item("shRoomRoster",(roster[uid].name||"Player")+(uid===room.host?" • HOST":""),"Team "+(Number(roster[uid].team)+1)+(uid===me.uid?" • You":""),null,null));if(!ids.length)box.textContent="Waiting for players…";$("shStartMatch").disabled=room.host!==me.uid||room.status!=="waiting"||ids.length<roomCapacity(room.format);$("shStartMatch").textContent=room.host===me.uid?"▶ Start match ("+ids.length+"/"+roomCapacity(room.format)+")":"Waiting for host to start";$("shLeaveRoom").disabled=false}
@@ -892,8 +893,8 @@ function clearLocalRoom(){window.dispatchEvent(new CustomEvent("royal:room",{det
 }
 window.__royalRequestRematch=async()=>{
  if(!activeRoom||!me)throw new Error("You are no longer connected to the match.");
- const roomSnap=await get(ref(db,"matches/"+activeRoom));if(!roomSnap.exists())throw new Error("This match room no longer exists.");
- const room=roomSnap.val(),round=String(room.gameState?.startedAt||"0");
+ const roomSnap=await get(ref(db,"matches/"+activeRoom+"/gameState"));if(!roomSnap.exists())throw new Error("This match room no longer exists.");
+ const round=String(roomSnap.val()?.startedAt||"0");
  const result=await royalApi("/api/matches/"+encodeURIComponent(activeRoom)+"/rematch",{round});
  if(result.state)window.__royalLoadOnlineGame?.(result.state);
  const status=$("rematchStatus");if(status)status.textContent="Rematch accepted. Waiting for the other player…";
