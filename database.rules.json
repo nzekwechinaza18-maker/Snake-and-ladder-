@@ -178,6 +178,10 @@
         ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
         ".validate": "newData.hasChildren(['uid','name','createdAt']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('createdAt').isNumber()"
       }
+    },
+    "boardGameSessions": {
+      ".read": "false",
+      ".write": "false"
     }
   }
 }
