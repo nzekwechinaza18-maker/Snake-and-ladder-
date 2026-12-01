@@ -500,7 +500,7 @@ app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateL
     const min = gameType === "chess" ? 2 : 2, max = gameType === "chess" ? 2 : 4;
     if (entries.length < min || entries.length > max) return res.status(409).json({ error: gameType === "chess" ? "Chess requires exactly two players." : "UNO requires two to four players." });
     const players = entries.map(([uid,p]) => ({ uid, name: p.name }));
-    const privateRef = admin.database().ref("matches/" + matchId + "/serverGameState");
+    const privateRef = admin.database().ref("privateMatchStates/" + matchId");
     let failure = null;
     const result = await privateRef.transaction(current => {
       if (current) return;
@@ -531,7 +531,7 @@ app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rate
     const room = await loadRoom(matchId, req.user.uid);
     if (!["chess", "uno"].includes(room.gameType)) return res.status(409).json({ error: "This room is not a Chess or UNO room." });
     const id = actionId(req.body);
-    const ref = admin.database().ref("matches/" + matchId + "/serverGameState");
+    const ref = admin.database().ref("privateMatchStates/" + matchId");
     let failure = null;
     const result = await ref.transaction(current => {
       if (!current) { failure = Object.assign(new Error("This game has not started."), { status: 409 }); return; }
