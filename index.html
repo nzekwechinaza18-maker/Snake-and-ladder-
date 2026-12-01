@@ -226,6 +226,10 @@ body[data-theme="dark"]{background:radial-gradient(ellipse at 50% 0,#273b50,#101
   <header class="admin-head"><div><div class="admin-title">👑 ROYAL ARENA — SUPER ADMIN</div><div class="admin-muted" id="adminIdentity">Verifying administrator…</div></div><div class="sh-row"><button class="sh-btn" id="adminRefresh">↻ Refresh</button><button class="sh-btn" id="adminClose">✕ Close</button></div></header>
   <div id="adminStatus" role="status" aria-live="polite">Checking secure administrator access…</div>
   <div class="admin-grid"><div class="admin-stat"><b id="adminPlayerCount">—</b><span>Registered fresher profiles</span></div><div class="admin-stat"><b id="adminMatchCount">—</b><span>Recorded matches / rooms</span></div><div class="admin-stat"><b id="adminLiveCount">—</b><span>Rooms marked as playing</span></div></div>
+  <div class="admin-grid"><div class="admin-stat"><b id="adminOnlineCount">—</b><span>Players online now</span></div><div class="admin-stat"><b id="adminPlayerCount">—</b><span>Registered players</span></div><div class="admin-stat"><b id="adminMatchCount">—</b><span>Recorded matches / rooms</span></div></div>
+  <section class="admin-card"><h2>Players online now</h2><div class="admin-muted">Live presence. A player is counted online when their connection heartbeat was seen within the last two minutes.</div><div class="admin-list" id="adminOnlinePlayers">Not loaded.</div></section>
+  <section class="admin-card"><h2>Global leaderboard</h2><div class="admin-muted">Ranked by ELO, with wins used to break ties.</div><div class="admin-list" id="adminLeaderboard">Not loaded.</div></section>
+  <section class="admin-card" id="adminManageCard" hidden><h2>Administrator management</h2><div class="admin-muted">Only the Super Admin can appoint or remove administrators. The target must have a verified Royal Arena account.</div><div class="sh-row"><input id="adminNewEmail" type="email" placeholder="Registered player's email" autocomplete="off"><button class="sh-btn" id="adminGrantButton">Make Admin</button></div><div class="admin-list" id="adminRoleList">No additional administrators.</div></section>
   <section class="admin-card"><h2>Fresher directory</h2><div class="admin-muted">Read-only view. Fresher accounts and records are not changed from this dashboard.</div><div class="admin-list" id="adminPlayers">Not loaded.</div></section>
   <section class="admin-card"><h2>Recent game rooms</h2><div class="admin-muted">Room status and player count; no game data is modified.</div><div class="admin-list" id="adminMatches">Not loaded.</div></section>
  </div>
@@ -760,17 +764,19 @@ window.__royalResetPassword=async email=>{email=String(email||"").trim().toLower
 
 function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":(user?.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified?"Super Admin account signed in. Verify your email using the link sent to your inbox, then reload Royal Arena to unlock the Admin dashboard.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account."));}
 const ADMIN_EMAIL="nzekwechinaza18@gmail.com";
-let adminAuthorized=false;
+let adminAuthorized=false, adminRole="none", adminRefreshTimer=null;
 async function isVerifiedSuperAdmin(){
  const user=auth.currentUser;
  if(!user||user.isAnonymous)return false;
  try{
   await user.reload();
   const fresh=auth.currentUser;
-  if(!fresh||fresh.email?.toLowerCase()!==ADMIN_EMAIL||!fresh.emailVerified)return false;
+  if(!fresh||!fresh.emailVerified)return false;
   const token=await fresh.getIdTokenResult(true);
-  return token.claims.email===ADMIN_EMAIL&&token.claims.email_verified===true;
- }catch(error){console.warn("Admin verification check failed:",error);return false}
+  if(fresh.email?.toLowerCase()===ADMIN_EMAIL&&token.claims.email_verified===true){adminRole="super";return true;}
+  if(token.claims.email_verified===true&&token.claims.admin===true){adminRole="admin";return true;}
+  adminRole="none";return false;
+ }catch(error){adminRole="none";console.warn("Admin verification check failed:",error);return false}
 }
 async function updateAdminVisibility(){
  adminAuthorized=await isVerifiedSuperAdmin();
@@ -781,50 +787,37 @@ async function updateAdminVisibility(){
 }
 function closeAdminDashboard(){$("adminDashboard").classList.remove("open");}
 async function loadAdminDashboard(){
- if(!await isVerifiedSuperAdmin()){adminAuthorized=false;const homeButton=$("adminHomeOpen");if(homeButton)homeButton.hidden=true;closeAdminDashboard();$("adminStatus").textContent="Access denied. Sign in with the verified Super Admin email.";return}
+ if(!await isVerifiedSuperAdmin()){adminAuthorized=false;adminRole="none";const homeButton=$("adminHomeOpen");if(homeButton)homeButton.hidden=true;closeAdminDashboard();$("adminStatus").textContent="Access denied. Sign in with an authorised administrator account.";return}
  adminAuthorized=true;
- $("adminIdentity").textContent=ADMIN_EMAIL+" • verified Super Admin";
- $("adminStatus").textContent="Loading protected Firebase records…";
+ $("adminIdentity").textContent=(adminRole==="super"?"SUPER ADMIN • ":"ADMIN • ")+(auth.currentUser?.email||"verified account");
+ $("adminManageCard").hidden=adminRole!=="super";
+ $("adminStatus").textContent="Loading live player activity and leaderboard…";
  $("adminRefresh").disabled=true;
  try{
-  const [playersSnap,matchesSnap]=await Promise.all([get(ref(db,"players")),get(ref(db,"matches"))]);
+  const data=await royalApi("/api/admin/overview");
   if(!await isVerifiedSuperAdmin())throw new Error("Administrator verification expired. Sign in again.");
-  const players=[],matches=[];
-  playersSnap.forEach(child=>players.push({uid:child.key,...(child.val()||{})}));
-  matchesSnap.forEach(child=>matches.push({id:child.key,...(child.val()||{})}));
-  players.sort((a,b)=>(Number(b.elo)||1000)-(Number(a.elo)||1000));
-  matches.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
-  $("adminPlayerCount").textContent=String(players.length);
-  $("adminMatchCount").textContent=String(matches.length);
-  $("adminLiveCount").textContent=String(matches.filter(m=>m.status==="playing").length);
-  const playerList=$("adminPlayers");playerList.replaceChildren();
-  players.slice(0,40).forEach(p=>{
-   const row=document.createElement("div");row.className="admin-row";
-   const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),elo=document.createElement("span");
-   name.textContent=String(p.name||"Unnamed player");meta.textContent="ELO "+(Number(p.elo)||1000)+" • Wins "+(Number(p.wins)||0)+" • Losses "+(Number(p.losses)||0);
-   elo.textContent="Player";left.append(name,meta);row.append(left,elo);playerList.append(row);
-  });
-  if(!players.length)playerList.textContent="No fresher profiles found.";
-  if(players.length>40){const note=document.createElement("div");note.className="admin-muted";note.textContent="Showing the top 40 players by ELO.";playerList.append(note)}
-  const matchList=$("adminMatches");matchList.replaceChildren();
-  matches.slice(0,30).forEach(m=>{
-   const row=document.createElement("div");row.className="admin-row";
-   const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),status=document.createElement("span");
-   const roster=m.players&&typeof m.players==="object"?Object.keys(m.players).length:0;
-   name.textContent=String(m.hostName||"Game room");meta.textContent=String(m.format||"Room")+" • "+roster+" player(s) • "+(m.createdAt?new Date(m.createdAt).toLocaleString():"date unavailable");
-   status.textContent=String(m.status||"unknown");left.append(name,meta);row.append(left,status);matchList.append(row);
-  });
-  if(!matches.length)matchList.textContent="No game rooms found.";
-  $("adminStatus").textContent="Protected records loaded successfully. This dashboard is currently read-only.";
- }catch(error){
-  console.error("Admin dashboard load failed:",error);
-  $("adminStatus").textContent="Could not load admin data: "+(error?.message||"Firebase access failed")+". Check that the published Realtime Database rules match the verified-admin policy.";
- }finally{$("adminRefresh").disabled=false}
+  $("adminOnlineCount").textContent=String(data.onlineCount||0);
+  $("adminPlayerCount").textContent=String(data.leaderboard?.length||0);
+  $("adminMatchCount").textContent=String(data.matchCount||0);
+  $("adminLiveCount").textContent=String(data.liveMatchCount||0);
+  const onlineBox=$("adminOnlinePlayers");onlineBox.replaceChildren();
+  (data.online||[]).forEach(p=>{const row=document.createElement("div");row.className="admin-row";const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),status=document.createElement("span");name.textContent=String(p.name||"Player");meta.textContent="Last seen "+(p.lastSeen?new Date(p.lastSeen).toLocaleTimeString():"just now");status.textContent="● ONLINE";left.append(name,meta);row.append(left,status);onlineBox.append(row)});
+  if(!(data.online||[]).length)onlineBox.textContent="No players currently online.";
+  const board=$("adminLeaderboard");board.replaceChildren();
+  (data.leaderboard||[]).slice(0,100).forEach(p=>{const row=document.createElement("div");row.className="admin-row";const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),rank=document.createElement("span");name.textContent="#"+p.rank+" "+String(p.name||"Player");meta.textContent="ELO "+p.elo+" • Wins "+p.wins+" • Losses "+p.losses+" • Games "+p.gamesPlayed;rank.textContent="RANK "+p.rank;left.append(name,meta);row.append(left,rank);board.append(row)});
+  if(!(data.leaderboard||[]).length)board.textContent="No ranked players yet.";
+  const roleList=$("adminRoleList");roleList.replaceChildren();
+  (data.admins||[]).forEach(a=>{const row=document.createElement("div");row.className="admin-row";const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small");name.textContent=a.email||a.uid;meta.textContent="Administrator";left.append(name,meta);row.append(left);if(adminRole==="super"){const btn=document.createElement("button");btn.className="sh-btn";btn.textContent="Remove Admin";btn.onclick=async()=>{if(!confirm("Remove administrator access from "+(a.email||a.uid)+"?"))return;btn.disabled=true;try{const result=await royalApi("/api/admin/roles",{email:a.email,action:"revoke"});say(result.message);await auth.currentUser.getIdToken(true);await loadAdminDashboard()}catch(e){say("Could not remove administrator: "+e.message);btn.disabled=false}};row.append(btn)}roleList.append(row)});
+  if(!(data.admins||[]).length)roleList.textContent="No additional administrators have been appointed.";
+  $("adminStatus").textContent="Live dashboard updated at "+new Date().toLocaleTimeString()+".";
+ }catch(error){console.error("Admin dashboard load failed:",error);$("adminStatus").textContent="Could not load admin data: "+(error?.message||"Admin API request failed");}
+ finally{$("adminRefresh").disabled=false}
 }
 window.__royalCheckAdmin=async()=>updateAdminVisibility();
-window.__royalOpenAdmin=async()=>{if(!await updateAdminVisibility())return false;$("adminDashboard").classList.add("open");await loadAdminDashboard();return true};
+window.__royalOpenAdmin=async()=>{if(!await updateAdminVisibility())return false;$("adminDashboard").classList.add("open");await loadAdminDashboard();if(adminRefreshTimer)clearInterval(adminRefreshTimer);adminRefreshTimer=setInterval(()=>{if($("adminDashboard").classList.contains("open"))loadAdminDashboard().catch(()=>{})},15000);return true};
 $("adminRefresh").onclick=()=>loadAdminDashboard();
-$("adminClose").onclick=()=>{closeAdminDashboard();window.__royalReturnHome?.();};
+$("adminClose").onclick=()=>{closeAdminDashboard();if(adminRefreshTimer){clearInterval(adminRefreshTimer);adminRefreshTimer=null;}window.__royalReturnHome?.();};
+$("adminGrantButton").onclick=async()=>{if(adminRole!=="super")return;const email=$("adminNewEmail").value.trim();if(!email)return say("Enter the registered email address first.");const button=$("adminGrantButton");button.disabled=true;try{const result=await royalApi("/api/admin/roles",{email,action:"grant"});$("adminNewEmail").value="";say(result.message);await loadAdminDashboard()}catch(e){say("Could not appoint administrator: "+e.message)}finally{button.disabled=false}};
 onAuthStateChanged(auth,()=>{updateAdminVisibility().catch(error=>console.warn("Admin visibility check:",error))});
 
 $("shRegister").onclick=async()=>{const btn=$("shRegister");btn.disabled=true;try{const{email,password}=validateAuth();const name=safeName($("shName").value)||safeName(profile?.name);await createRoyalAccount(name,email,password);setAuthStatus("Account ready. Your profile is saved.");}catch(e){console.error("Account registration failed:",e);setAuthStatus("Could not create account: "+(e.code==="auth/email-already-in-use"?"This email already has an account. Please use Log in.":e.message))}finally{btn.disabled=false}};
