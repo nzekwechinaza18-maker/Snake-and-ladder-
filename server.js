@@ -329,6 +329,7 @@ app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateL
   const room=(await admin.database().ref("matches/"+matchId).once("value")).val();
   if(!room)return res.status(404).json({error:"Room not found."});
   if(!room.players?.[req.user.uid])return res.status(403).json({error:"You are not a player in this room."});
+  if(room.status!=="waiting"&&room.status!=="playing")return res.status(409).json({error:"This room is no longer available."});
   const type=String(room.gameType||"");
   if(!["chess","uno"].includes(type))return res.status(400).json({error:"This room is not a Chess or UNO room."});
   const roster=Object.entries(room.players).sort((a,b)=>(a[1].joinedAt||0)-(b[1].joinedAt||0)).map(([uid,p])=>({uid,name:p.name,team:p.team}));
@@ -358,6 +359,7 @@ app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rate
  try{
   const {matchId}=req.params;const room=await loadRoom(matchId,req.user.uid);
   if(!["chess","uno"].includes(room.gameType))return res.status(400).json({error:"This is not a Chess or UNO room."});
+  if(room.status!=="playing")return res.status(409).json({error:"The board game is not active."});
   let failure=null,updated=null;
   const sessionRef=admin.database().ref("boardGameSessions/"+matchId);
   const tx=await sessionRef.transaction(current=>{
