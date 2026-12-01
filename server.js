@@ -398,6 +398,98 @@ app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rate
  }catch(error){next(error)}
 });
 
+
+async function isActiveAdminUid(uid) {
+  if (!uid) return false;
+  try {
+    const [user, role] = await Promise.all([
+      admin.auth().getUser(uid),
+      admin.database().ref("adminRoles/" + uid).once("value")
+    ]);
+    if (!user.emailVerified) return false;
+    if (String(user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL) return true;
+    return user.customClaims?.admin === true && role.val()?.role === "admin";
+  } catch (_) { return false; }
+}
+
+async function adminContactAccess(req, adminUid, playerUid) {
+  if (req.user.uid === adminUid) {
+    if (req.user.email_verified !== true) return false;
+    if (String(req.user.email || "").toLowerCase() === SUPER_ADMIN_EMAIL) return true;
+    if (req.user.admin !== true) return false;
+    const role = await admin.database().ref("adminRoles/" + adminUid).once("value");
+    return role.val()?.role === "admin";
+  }
+  if (req.user.uid !== playerUid) return false;
+  return isActiveAdminUid(adminUid);
+}
+
+app.get("/api/admin/contact/verify/:adminUid", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    res.json({ activeAdmin: await isActiveAdminUid(String(req.params.adminUid || "")) });
+  } catch (error) { next(error); }
+});
+
+app.get("/api/admin/contact/inbox", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const uid = req.user.uid;
+    const [threadsSnap, rolesSnap] = await Promise.all([
+      admin.database().ref("adminChats").once("value"),
+      admin.database().ref("adminRoles").once("value")
+    ]);
+    const roles = rolesSnap.val() || {};
+    const threads = [];
+    const all = threadsSnap.val() || {};
+    for (const [adminUid, players] of Object.entries(all)) {
+      if (!players || !players[uid] || !(await isActiveAdminUid(adminUid))) continue;
+      const messages = players[uid].messages || {};
+      const latest = Object.values(messages).sort((a,b) => Number(a.at || 0) - Number(b.at || 0)).at(-1);
+      const adminProfile = await admin.database().ref("players/" + adminUid + "/name").once("value");
+      threads.push({ adminUid, adminName: adminProfile.val() || "Royal Arena Admin", lastMessage: latest?.text || "", at: Number(latest?.at || 0) });
+    }
+    threads.sort((a,b) => b.at-a.at);
+    res.json({ threads });
+  } catch (error) { next(error); }
+});
+
+app.get("/api/admin/contact/messages/:adminUid/:playerUid", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { adminUid, playerUid } = req.params;
+    if (!/^[A-Za-z0-9_-]{20,128}$/.test(adminUid) || !/^[A-Za-z0-9_-]{20,128}$/.test(playerUid) || !(await adminContactAccess(req, adminUid, playerUid))) {
+      return res.status(403).json({ error: "This administrator conversation is not available to this account." });
+    }
+    const snap = await admin.database().ref("adminChats/" + adminUid + "/" + playerUid + "/messages").orderByChild("at").limitToLast(100).once("value");
+    const messages = [];
+    snap.forEach(child => messages.push({ id: child.key, ...(child.val() || {}) }));
+    res.json({ messages });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/admin/contact/messages/:adminUid/:playerUid", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { adminUid, playerUid } = req.params;
+    const text = String(req.body?.text || "").trim();
+    if (!/^[A-Za-z0-9_-]{20,128}$/.test(adminUid) || !/^[A-Za-z0-9_-]{20,128}$/.test(playerUid) || !text || text.length > 240) {
+      return res.status(400).json({ error: "A valid player and a message of 1–240 characters are required." });
+    }
+    if (!(await adminContactAccess(req, adminUid, playerUid))) {
+      return res.status(403).json({ error: "Only an active administrator can start this conversation. Players can reply only to an administrator-initiated chat." });
+    }
+    const database = admin.database();
+    const [adminProfile, playerProfile, existing] = await Promise.all([
+      database.ref("players/" + adminUid).once("value"),
+      database.ref("players/" + playerUid).once("value"),
+      database.ref("adminChats/" + adminUid + "/" + playerUid + "/messages").once("value")
+    ]);
+    if (!adminProfile.exists() || !playerProfile.exists()) return res.status(404).json({ error: "The selected Royal Arena player could not be found." });
+    if (req.user.uid === playerUid && !existing.exists()) return res.status(403).json({ error: "An administrator must start this conversation before you can reply." });
+    const sender = await database.ref("players/" + req.user.uid + "/name").once("value");
+    const message = { uid: req.user.uid, name: sender.val() || "Player", text, at: Date.now() };
+    await database.ref("adminChats/" + adminUid + "/" + playerUid + "/messages").push(message);
+    res.json({ sent: true, message });
+  } catch (error) { next(error); }
+});
+
 app.get("/api/admin/overview", requireFirebase, authenticate, requireVerifiedAdmin, async (_req, res, next) => {
   try {
     const database = admin.database();
