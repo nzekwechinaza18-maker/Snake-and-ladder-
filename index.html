@@ -1151,8 +1151,15 @@ window.__royalAuthReady=(async()=>{try{try{await setPersistence(auth,browserLoca
 <script type="module" id="royalVoiceModule">
 let firebase;
 try{
- firebase=await window.__royalFirebaseReady;
- if(!firebase?.app||!firebase?.db||!firebase?.auth)throw new Error("Shared Firebase initialization did not return a valid app, database and auth instance.");
+ // Prefer the already-published instances; otherwise await the shared startup promise.
+ firebase=window.__royalFirebase||await window.__royalFirebaseReady;
+ const missing=["app","db","auth"].filter(key=>!firebase?.[key]);
+ if(missing.length){
+  const state=window.__royalAuthModuleState||"unknown";
+  const importError=window.__royalAuthModuleError||"none";
+  throw new Error("Firebase startup produced an incomplete instance (missing: "+missing.join(", ")+"). Module state: "+state+". Import error: "+importError+".");
+ }
+ window.__royalFirebaseVoiceReady=true;
 }catch(error){
  console.error("[Royal Arena] Voice module waiting for Firebase failed:",error);
  const status=document.getElementById("royalVoiceStatus");
