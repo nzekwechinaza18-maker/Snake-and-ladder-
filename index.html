@@ -1276,7 +1276,11 @@ window.__royalVoiceReady=new Promise(resolve=>{
  let firstAuthEvent=true;
  onAuthStateChanged(auth,async user=>{
   if(!user){
+   if(activePrivateCall)await endPrivateCall(true).catch(error=>console.warn("Could not end call during sign-out:",error));
+   if(roomVoiceOn)await stopRoomVoice().catch(error=>console.warn("Could not stop room voice during sign-out:",error));
    if(incomingStop){incomingStop();incomingStop=null;}
+   for(const timer of incomingCallTimers.values())clearTimeout(timer);
+   incomingCallTimers.clear();
    uid=null;
    if(firstAuthEvent){firstAuthEvent=false;resolve(false);}
    return;
