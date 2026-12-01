@@ -353,6 +353,7 @@ case'victory':[523,659,784,1047].forEach((n,i)=>audioNote(n,.45,'triangle',.08,s
 case'defeat':[392,330,262,196].forEach((n,i)=>audioNote(n,.35,'sine',.065,sfxGain,t+i*.17));break;
 default:audioNote(440,.1,'sine',.04,sfxGain,t);
 }}
+window.__royalPlaySfx=playSfx;
 function startRoyalMusic(){if(muted||!musicOn||musicTimer)return;const ac=initAudio();if(!ac)return;const chords=[[130.81,164.81,196,261.63],[110,130.81,164.81,220],[87.31,110,130.81,174.61],[98,123.47,146.83,196]];musicBeat=0;const tick=()=>{if(!audioContext||audioContext.state!=='running')return;const chord=chords[Math.floor(musicBeat/8)%chords.length],step=musicBeat%8,now=audioContext.currentTime;if(step===0){audioNote(chord[0],1.65,'sine',.19,musicGain,now);audioNote(chord[2]/2,1.1,'triangle',.11,musicGain,now)}const notes=[chord[1]*2,chord[2]*2,chord[3]*2,chord[2]*2,chord[1]*2,chord[3]*2,chord[2]*2,chord[1]*2];audioNote(notes[step],.32,'triangle',.065,musicGain,now);if(step===0||step===4)audioNote(chord[2],.55,'sawtooth',.025,musicGain,now);musicBeat++};tick();musicTimer=setInterval(tick,430)}
 function stopRoyalMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
 function ensureRoyalAudio(){const ac=initAudio();if(ac&&musicOn&&!muted)startRoyalMusic()}
@@ -804,7 +805,7 @@ function installOnlineGameHandlers(){
    if(!p||p.uid!==uid||!Array.isArray(p.powers)||!p.powers[powerIndex])return;
    const next={...state,players:state.players.map(x=>({...x,powers:Array.isArray(x.powers)?x.powers.slice():[]})),blockedSquares:Array.isArray(state.blockedSquares)?state.blockedSquares.slice():[]};
    const player=next.players[index],type=player.powers.splice(powerIndex,1)[0];
-   playSfx(type==="boost"?"boost":type==="shield"?"shield":type==="knockback"?"knockback":"blockade");
+   window.__royalPlaySfx?.(type==="boost"?"boost":type==="shield"?"shield":type==="knockback"?"knockback":"blockade");
    if(type==="shield")player.shieldCharges=(Number(player.shieldCharges)||0)+1;
    else if(type==="knockback"){const target=next.players.find((x,i)=>i!==index&&Number(x.team)!==Number(player.team));if(target)target.position=Math.max(0,(Number(target.position)||0)-2);else player.powers.push(type)}
    else if(type==="blockade"){const square=Math.max(1,(Number(player.position)||1)-1);next.blockedSquares.push({square,ownerIndex:index,ownerTeam:player.team,id:barrierId})}
