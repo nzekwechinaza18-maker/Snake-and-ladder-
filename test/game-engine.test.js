@@ -152,3 +152,18 @@ test("boost power-ups stack using the existing three-step bonus rule", () => {
   const second = applyPower(first.state, "uid-0", 0, 3000, "power_boost_02");
   assert.equal(second.state.players[0].nextRollBonus, 6);
 });
+
+
+test("departure in a team match awards victory to an opposing team", () => {
+  const teamRoster = [
+    { uid: "uid-a", name: "A", team: 0 },
+    { uid: "uid-b", name: "B", team: 0 },
+    { uid: "uid-c", name: "C", team: 1 },
+    { uid: "uid-d", name: "D", team: 1 }
+  ];
+  const state = createInitialState(teamRoster, 1000);
+  const result = finishForDeparture(state, "uid-a", 2000);
+  const winner = result.state.players.find((player) => player.uid === result.state.winnerUid);
+  assert.equal(result.state.finished, true);
+  assert.notEqual(winner.team, 0);
+});
