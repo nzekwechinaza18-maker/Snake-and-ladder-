@@ -459,6 +459,20 @@ app.post("/api/matches/:matchId/leave", requireFirebase, authenticate, rateLimit
       await admin.database().ref("matches/" + matchId + "/players/" + req.user.uid).remove();
       return res.json({ left: true, closed: false });
     }
+    if (room.status === "playing" && room.gameState?.finished) {
+      const updates = {};
+      if (room.host === req.user.uid || departedUid === room.host) {
+        updates["matches/" + matchId + "/status"] = "closed";
+        updates["matches/" + matchId + "/closedAt"] = Date.now();
+        updates["publicRooms/" + matchId] = null;
+        if (room.joinCode) updates["roomCodes/" + room.joinCode] = null;
+      } else {
+        updates["matches/" + matchId + "/players/" + departedUid] = null;
+        updates["matches/" + matchId + "/presence/" + departedUid] = null;
+      }
+      await admin.database().ref().update(updates);
+      return res.json({ left: true, closed: room.host === req.user.uid || departedUid === room.host, state: room.gameState });
+    }
     const gameRef = admin.database().ref("matches/" + matchId + "/gameState");
     const result = await gameRef.transaction((current) => {
       if (!current || current.finished) return;
