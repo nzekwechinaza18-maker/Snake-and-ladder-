@@ -69,12 +69,13 @@
     "matches": {
       "$matchId": {
         ".read": "auth != null && (data.child('visibility').val() === 'public' || data.child('host').val() === auth.uid || data.child('players').child(auth.uid).exists() || (data.child('joinCode').exists() && root.child('roomCodes').child(data.child('joinCode').val()).child('roomId').val() === $matchId) || root.child('challenges').child(auth.uid).child($matchId).exists())",
-        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid && newData.child('status').val() === 'waiting' && !newData.child('gameState').exists() && newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() >= 1 && newData.child('players').numChildren() <= 4 && newData.child('format').isString() && newData.child('format').val().matches(/^(1v1|2v1|2v2|3p|4p)$/) && newData.child('diceCount').isNumber() && newData.child('diceCount').val() >= 1 && newData.child('diceCount').val() <= 6",
         "players": {
           "$playerUid": {
-            ".write": "auth != null && auth.uid === $playerUid && root.child('matches').child($matchId).exists() && (!newData.exists() || !data.exists() || data.child('uid').val() === auth.uid || data.child('name').val() === newData.child('name').val())",
+            ".write": "false",
             ".validate": "!newData.exists() || newData.hasChildren(['name','team','joinedAt'])"
-          }
+          },
+          ".write": "false"
         },
         "chat": {
           ".read": "auth != null && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
@@ -103,10 +104,10 @@
           ".validate": "!newData.exists() || newData.hasChildren(['players','current','revision','startedAt'])"
         },
         "status": {
-          ".write": "auth != null && root.child('matches').child($matchId).child('host').val() === auth.uid"
+          ".write": "false"
         },
         "closedAt": {
-          ".write": "auth != null && root.child('matches').child($matchId).child('host').val() === auth.uid"
+          ".write": "false"
         },
         "rematchVotes": {
           ".read": "auth != null && root.child('matches').child($matchId).child('players').child(auth.uid).exists()",
@@ -116,7 +117,8 @@
               ".validate": "newData.hasChildren(['accepted','at']) && newData.child('accepted').isBoolean() && newData.child('at').isNumber()"
             }
           }
-        }
+        },
+        ".validate": "newData.hasChildren(['host','hostName','format','diceCount','visibility','status','createdAt','players']) && newData.child('host').isString() && newData.child('hostName').isString() && newData.child('status').val() === 'waiting' && !newData.child('gameState').exists() && newData.child('players').child(newData.child('host').val()).exists() && newData.child('players').numChildren() >= 1 && newData.child('players').numChildren() <= 4 && newData.child('format').val().matches(/^(1v1|2v1|2v2|3p|4p)$/) && newData.child('diceCount').isNumber() && newData.child('diceCount').val() >= 1 && newData.child('diceCount').val() <= 6 && newData.child('visibility').val().matches(/^(public|private)$/) && newData.child('createdAt').isNumber()"
       }
     },
     "matchQueue": {
