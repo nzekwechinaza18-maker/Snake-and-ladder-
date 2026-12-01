@@ -8,9 +8,11 @@ for (let index = 0; index < scripts.length; index += 1) {
   const attrs = scripts[index][1] || "";
   if (/type\s*=\s*["']importmap["']/i.test(attrs)) continue;
   let source = scripts[index][2] || "";
+  const isModule = /type\s*=\s*["']module["']/i.test(attrs);
   source = source.replace(/^\s*import[^\n]*;?\s*$/gm, "");
+  const executable = isModule ? "(async function(){\n" + source + "\n})()" : source;
   try {
-    new vm.Script(source, { filename: "index.html:inline-script-" + index });
+    new vm.Script(executable, { filename: "index.html:inline-script-" + index });
     checked += 1;
   } catch (error) {
     console.error("Inline script " + index + " failed syntax validation:");
