@@ -406,7 +406,7 @@ function showOnlineResult(state){
 window.__royalLoadOnlineGame=state=>{
  if(!state||!Array.isArray(state.players))return;
  const roundKey=String(state.startedAt||"0"),revision=Number(state.revision??0);
- if(roundKey!==lastOnlineRoundKey){lastOnlineRoundKey=roundKey;lastOnlineRevision=-1;lastOnlineEndRevision=-1;lastOnlineEndKey=null;}
+ if(roundKey!==lastOnlineRoundKey){lastOnlineRoundKey=roundKey;lastOnlineRevision=-1;lastOnlineEndRevision=-1;lastOnlineEndKey=null;window.__royalAudioPositions={};}
  if(state.rollEvent?.id&&state.rollEvent.id!==lastSeenRollId){lastSeenRollId=state.rollEvent.id;if(state.rolling&&state.rollEvent.uid!==window.__royalOnlineUid){rolling=true;updateTurn();animateDiceRoll(Number(state.rollEvent.value)||1).then(()=>{rolling=false;updateTurn()}).catch(e=>console.warn("Remote dice animation failed:",e));}}
  // Never let a delayed non-terminal snapshot undo a completed round. A terminal
  // snapshot is processed even if its revision matches the last locally seen revision.
@@ -415,7 +415,7 @@ window.__royalLoadOnlineGame=state=>{
  lastOnlineRevision=Math.max(lastOnlineRevision,revision);
  window.__royalOnlineGameActive=true;
  document.getElementById("socialHub")?.classList.remove("open");
- players=state.players.map(p=>({...p,position:Number(p.position)||0,bot:false,powers:Array.isArray(p.powers)?p.powers:[],shieldCharges:Number(p.shieldCharges)||0,nextRollBonus:Number(p.nextRollBonus)||0}));window.__royalSetOnlineEffects(state.blockedSquares,state.powerupTilesRemaining,Object.prototype.hasOwnProperty.call(state,'powerupTilesRemaining'));
+ const previousAudioPositions=window.__royalAudioPositions||{};state.players.forEach(p=>{const uid=p.uid;if(!uid||uid===window.__royalOnlineUid)return;const before=Number(previousAudioPositions[uid]||0),after=Number(p.position)||0;if(after>before){window.__royalPlaySfx?.('slide');window.__royalPlaySfx?.('place')}else if(after<before){window.__royalPlaySfx?.('snake')}});window.__royalAudioPositions=Object.fromEntries(state.players.filter(p=>p.uid).map(p=>[p.uid,Number(p.position)||0]));players=state.players.map(p=>({...p,position:Number(p.position)||0,bot:false,powers:Array.isArray(p.powers)?p.powers:[],shieldCharges:Number(p.shieldCharges)||0,nextRollBonus:Number(p.nextRollBonus)||0}));window.__royalSetOnlineEffects(state.blockedSquares,state.powerupTilesRemaining,Object.prototype.hasOwnProperty.call(state,'powerupTilesRemaining'));
  current=Math.max(0,Math.min(Number(state.current)||0,players.length-1));
  finished=!!state.finished;rolling=false;
  $("dieValue").textContent=state.lastRoll?faces[Number(state.lastRoll)-1]+" = "+state.lastRoll:"⚀";
