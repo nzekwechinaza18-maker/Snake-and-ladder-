@@ -149,6 +149,51 @@ async function transactGame(matchId, operation, id) {
 }
 
 
+
+// Repair and complete an accepted friendship using the authenticated Firebase Admin SDK.
+// This also repairs older one-sided friend records created by the previous client-side accept flow.
+app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const uid = req.user.uid;
+    const friendUid = String(req.body?.friendUid || "");
+    if (!/^[A-Za-z0-9_-]{20,128}$/.test(friendUid) || friendUid === uid) {
+      return res.status(400).json({ error: "A valid friend account is required." });
+    }
+    const database = admin.database();
+    const [mine, theirs, requests, myProfile, friendProfile] = await Promise.all([
+      database.ref("friends/" + uid + "/" + friendUid).once("value"),
+      database.ref("friends/" + friendUid + "/" + uid).once("value"),
+      database.ref("friendRequests/" + uid).once("value"),
+      database.ref("players/" + uid).once("value"),
+      database.ref("players/" + friendUid).once("value")
+    ]);
+    let matchingRequest = null;
+    requests.forEach(child => {
+      if (!matchingRequest && child.val()?.from === friendUid) matchingRequest = child.key;
+    });
+    if (!mine.exists() && !theirs.exists() && !matchingRequest) {
+      return res.status(403).json({ error: "These players are not accepted friends and there is no pending request to accept." });
+    }
+    if (!myProfile.exists() || !friendProfile.exists()) {
+      return res.status(404).json({ error: "A player profile could not be found." });
+    }
+    const now = Date.now();
+    const updates = {};
+    updates["friends/" + uid + "/" + friendUid] = {
+      name: friendProfile.val()?.name || "Player",
+      at: mine.val()?.at || now
+    };
+    updates["friends/" + friendUid + "/" + uid] = {
+      name: myProfile.val()?.name || "Player",
+      at: theirs.val()?.at || now
+    };
+    if (matchingRequest) updates["friendRequests/" + uid + "/" + matchingRequest] = null;
+    updates["outgoingRequests/" + friendUid + "/" + uid] = null;
+    await database.ref().update(updates);
+    res.json({ friends: true, repaired: !mine.exists() || !theirs.exists(), acceptedRequest: !!matchingRequest });
+  } catch (error) { next(error); }
+});
+
 // Short-lived Cloudflare TURN credentials. Long-lived API secrets remain server-side.
 const turnCredentialCache = new Map();
 app.get("/api/voice/ice-servers", requireFirebase, authenticate, async (req, res) => {
