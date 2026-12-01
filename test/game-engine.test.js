@@ -12,7 +12,7 @@ function stateAt(positions, current = 0, extra = {}) {
     name: "Player " + index,
     team: index
   })), 1000);
-  base.players.forEach((player, index) => { player.position = position; });
+  base.players.forEach((player, index) => { player.position = positions[index]; });
   base.powerupTilesRemaining = [];
   base.current = current;
   return { ...base, ...extra };
