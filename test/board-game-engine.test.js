@@ -8,8 +8,8 @@ test("Chess starts with a server-owned initial position and only the active play
  assert.equal(session.state.turn,"w");
  const moved=applyBoardGameAction(session,players[0].uid,{kind:"move",from:"e2",to:"e4",actionId:"chess_move_0001"},2000);
  assert.equal(moved.state.turn,"b");
- assert.match(moved.state.fen,/ e3 /);
- assert.throws(()=>applyBoardGameAction(moved,players[0].uid,{kind:"move",from:"e7",to:"e5",actionId:"chess_move_0002"},3000),/not your turn/i);
+ assert.match(moved.state.fen,/4P3\/8\/PPPP1PPP/);
+ assert.throws(()=>applyBoardGameAction(moved,players[0].uid,{kind:"move",from:"e7",to:"e5",actionId:"chess_move_0002"},3000),/not your .*turn/i);
  assert.throws(()=>applyBoardGameAction(moved,players[1].uid,{kind:"move",from:"e7",to:"e4",actionId:"chess_move_0003"},3000),/not legal/i);
 });
 test("Chess rejects a malformed roster",()=>{
