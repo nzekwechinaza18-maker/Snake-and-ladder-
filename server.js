@@ -389,6 +389,7 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
   try {
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "This is a board-game room. Use its dedicated Chess or UNO multiplayer service." });
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
     if (room.status === "playing" && room.gameState?.authorityVersion === 1) {
       return res.json({ state: room.gameState, alreadyStarted: true });
@@ -465,7 +466,8 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
 app.post("/api/matches/:matchId/roll", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const { matchId } = req.params;
-    await loadRoom(matchId, req.user.uid);
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "Dice actions are disabled for Chess and UNO rooms." });
     const id = actionId(req.body);
     const diceValue = randomInt(1, 7);
     const state = await transactGame(matchId, (current) => rollTurn(current, req.user.uid, diceValue, Date.now(), id), id);
@@ -476,12 +478,82 @@ app.post("/api/matches/:matchId/roll", requireFirebase, authenticate, rateLimit,
 app.post("/api/matches/:matchId/power", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const { matchId } = req.params;
-    await loadRoom(matchId, req.user.uid);
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.gameType === "chess" || room.gameType === "uno") return res.status(409).json({ error: "Power-up actions are disabled for Chess and UNO rooms." });
     const id = actionId(req.body);
     const index = Number(req.body.powerIndex);
     if (!Number.isInteger(index) || index < 0 || index > 1) return res.status(400).json({ error: "Invalid power-up selection." });
     const state = await transactGame(matchId, (current) => applyPower(current, req.user.uid, index, Date.now(), id), id);
     res.json({ state, action: state.lastAction });
+  } catch (error) { next(error); }
+});
+
+// Dedicated server-authoritative endpoints for Chess and UNO. These never call the dice engine.
+function boardGameStateForViewer(state, uid) {
+  return state.gameType === "uno" ? publicUnoState(state, uid) : state;
+}
+app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    const gameType = room.gameType;
+    if (!["chess", "uno"].includes(gameType)) return res.status(409).json({ error: "This room is not a Chess or UNO room." });
+    if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this game." });
+    const entries = Object.entries(room.players || {}).sort((a,b) => (Number(a[1].joinedAt)||0)-(Number(b[1].joinedAt)||0));
+    const min = gameType === "chess" ? 2 : 2, max = gameType === "chess" ? 2 : 4;
+    if (entries.length < min || entries.length > max) return res.status(409).json({ error: gameType === "chess" ? "Chess requires exactly two players." : "UNO requires two to four players." });
+    const players = entries.map(([uid,p]) => ({ uid, name: p.name }));
+    const privateRef = admin.database().ref("privateMatchStates/" + matchId");
+    let failure = null;
+    const result = await privateRef.transaction(current => {
+      if (current) return;
+      try { return gameType === "chess" ? initialChess(players, Date.now()) : initialUno(players, Date.now()); }
+      catch (error) { failure = error; return; }
+    }, undefined, false);
+    const state = result.snapshot.val();
+    if (!state) throw failure || Object.assign(new Error("Could not initialize the board game."), { status: 409 });
+    const sharedState = boardGameStateForViewer(state, null);
+    await admin.database().ref("matches/" + matchId).update({ status: "playing", gameState: sharedState });
+    if (room.visibility === "public") await admin.database().ref("publicRooms/" + matchId + "/status").set("playing");
+    res.json({ state: boardGameStateForViewer(state, req.user.uid), alreadyStarted: !result.committed });
+  } catch (error) { next(error); }
+});
+app.get("/api/board-games/:matchId/state", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const room = await loadRoom(req.params.matchId, req.user.uid);
+    if (!["chess", "uno"].includes(room.gameType)) return res.status(409).json({ error: "This room is not a Chess or UNO room." });
+    const snap = await admin.database().ref("matches/" + req.params.matchId + "/serverGameState").once("value");
+    const state = snap.val();
+    if (!state) return res.status(409).json({ error: "This board game has not started." });
+    res.json({ state: boardGameStateForViewer(state, req.user.uid) });
+  } catch (error) { next(error); }
+});
+app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    if (!["chess", "uno"].includes(room.gameType)) return res.status(409).json({ error: "This room is not a Chess or UNO room." });
+    const id = actionId(req.body);
+    const ref = admin.database().ref("privateMatchStates/" + matchId");
+    let failure = null;
+    const result = await ref.transaction(current => {
+      if (!current) { failure = Object.assign(new Error("This game has not started."), { status: 409 }); return; }
+      if (current.lastAction?.id === id || current.processedActionIds?.includes(id)) return;
+      try {
+        return current.gameType === "chess"
+          ? chessMove(current, req.user.uid, req.body.move, Date.now(), id)
+          : current.gameType === "uno"
+            ? unoAction(current, req.user.uid, req.body.action, Date.now(), id)
+            : undefined;
+      } catch (error) { failure = error; return; }
+    }, undefined, false);
+    const state = result.snapshot.val();
+    if (!result.committed && !(state && (state.lastAction?.id === id || state.processedActionIds?.includes(id)))) {
+      throw failure || Object.assign(new Error("The game changed before this action could be applied. Refresh and try again."), { status: 409 });
+    }
+    const sharedState = boardGameStateForViewer(state, null);
+    await admin.database().ref("matches/" + matchId + "/gameState").set(sharedState);
+    res.json({ state: boardGameStateForViewer(state, req.user.uid), action: state.lastAction, alreadyProcessed: !result.committed });
   } catch (error) { next(error); }
 });
 
