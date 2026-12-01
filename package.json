@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "prestart": "npm test && node --check server.js && node --check game-engine.js && node --check test/game-engine.test.js"
   },
   "engines": {
     "node": ">=20"
