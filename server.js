@@ -203,6 +203,54 @@ app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async 
 });
 
 
+
+app.post("/api/profile/name", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const uid = req.user.uid;
+    const name = String(req.body?.name || "").trim().replace(/\\s+/g, " ");
+    if (name.length < 3 || name.length > 18 || /[.#$\\[\\]\\/]/.test(name)) {
+      return res.status(400).json({ error: "Usernames must be 3–18 characters and cannot contain Firebase-reserved characters." });
+    }
+    const nameKey = name.toLowerCase().replace(/\\s+/g, "_");
+    const database = admin.database();
+    const matches = await database.ref("players").orderByChild("nameKey").equalTo(nameKey).limitToFirst(3).once("value");
+    let taken = false;
+    matches.forEach((child) => { if (child.key !== uid) taken = true; });
+    if (taken) return res.status(409).json({ error: "That username is already in use. Choose another." });
+
+    const keyRef = database.ref("usernameKeys/" + nameKey);
+    const reservation = await keyRef.transaction((current) => {
+      if (current === null || current?.uid === uid) return { uid, name, updatedAt: Date.now() };
+      return;
+    }, undefined, false);
+    if (!reservation.committed) return res.status(409).json({ error: "That username was just claimed by another player. Choose another." });
+
+    const profileRef = database.ref("players/" + uid);
+    const profileSnapshot = await profileRef.once("value");
+    const profile = profileSnapshot.val() || {
+      name: "Player_" + uid.slice(0, 8),
+      nameKey: ("player_" + uid.slice(0, 8)).toLowerCase(),
+      elo: 1000,
+      starRating: "5.0",
+      wins: 0,
+      losses: 0,
+      createdAt: Date.now()
+    };
+    try {
+      await profileRef.update({ name, nameKey, updatedAt: Date.now() });
+    } catch (error) {
+      await keyRef.transaction((current) => current?.uid === uid ? null : current, undefined, false).catch(() => {});
+      throw error;
+    }
+    const oldKey = String(profile.nameKey || "");
+    if (oldKey && oldKey !== nameKey) {
+      await database.ref("usernameKeys/" + oldKey)
+        .transaction((current) => current?.uid === uid ? null : current, undefined, false);
+    }
+    res.json({ saved: true, name, nameKey });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/friends/remove", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const uid = req.user.uid;
