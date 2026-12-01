@@ -7,9 +7,11 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "prestart": "npm test && node --check server.js && node --check game-engine.js && node --check board-game-engine.js"
+    "prestart": "npm test && node --check server.js && node --check game-engine.js && node --check board-game-engine.js && node --check test/game-engine.test.js && node --check test/board-game-engine.test.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "chess.js": "^1.4.0",
     "express": "^4.21.2",
