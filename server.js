@@ -158,6 +158,17 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
     const { matchId } = req.params;
     if (!validateMatchId(matchId)) return res.status(400).json({ error: "Invalid match identifier." });
     const roomRef = admin.database().ref("matches/" + matchId);
+    const roomSnapshot = await roomRef.once("value");
+    const roomBeforeJoin = roomSnapshot.val();
+    if (!roomBeforeJoin) return res.status(404).json({ error: "Room not found." });
+    const alreadyMember = !!roomBeforeJoin.players?.[req.user.uid];
+    if (roomBeforeJoin.visibility === "private" && !alreadyMember) {
+      const suppliedCode = String(req.body.code || "").toUpperCase();
+      const challenge = await admin.database().ref("challenges/" + req.user.uid + "/" + matchId).once("value");
+      if ((!roomBeforeJoin.joinCode || suppliedCode !== roomBeforeJoin.joinCode) && !challenge.exists()) {
+        return res.status(403).json({ error: "A valid room code or friend challenge is required." });
+      }
+    }
     let outcome = null;
     const result = await roomRef.transaction((room) => {
       if (!room || room.status !== "waiting") return;
