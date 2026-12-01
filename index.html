@@ -252,7 +252,7 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;init3D();wir
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getDatabase,ref,set,get,update,push,remove,onValue,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;
@@ -287,11 +287,11 @@ async function createRoyalAccount(name,email,password){
  let user=currentUser;
  if(user.isAnonymous){const credential=EmailAuthProvider.credential(email,password);const result=await linkWithCredential(user,credential);user=result.user;}
  else {const result=await createUserWithEmailAndPassword(auth,email,password);user=result.user;}
- await saveAccountName(user,name);showAuthState(user);return {name,email:user.email};
+ await saveAccountName(user,name);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}showAuthState(user);return {name,email:user.email,adminVerificationRequired:user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified};
 }
 async function loginRoyalAccount(email,password){
  email=String(email||"").trim().toLowerCase();if(!email||!password)throw new Error("Enter your email and password.");
- const result=await signInWithEmailAndPassword(auth,email,password);const user=result.user;await ensurePlayerProfile(user);
+ const result=await signInWithEmailAndPassword(auth,email,password);const user=result.user;await user.reload();await user.getIdToken(true);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}await ensurePlayerProfile(user);
  $("shName").value=profile.name;$("shIdentity").textContent=profile.name+" • ELO "+profile.elo+" • ⭐ "+(profile.starRating||"5.0");showAuthState(user);return {name:profile.name,email:user.email};
 }
 window.__royalAuthReady=Promise.resolve(false);
