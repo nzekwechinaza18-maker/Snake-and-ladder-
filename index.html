@@ -1045,6 +1045,7 @@ async function royalApiGet(path){
  const token=await user.getIdToken();const response=await fetch("https://royal-arena-multiplayer-api.onrender.com"+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));return data;
 }
+window.__royalApiGet=royalApiGet;
 window.__royalBoardGameAction=(roomId,action)=>royalApi("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);
 window.__royalBoardGameRoomState=async(type,roomId)=>{const result=await royalApiGet("/api/board-games/"+encodeURIComponent(roomId)+"/state");if(window.__royalBoardGameActive)window.__royalBoardGameReceiveState?.(result.state,result.hand);else{window.__royalOpenBoardGame?.(type,"online");window.__royalBoardGameSetOnline?.(type,roomId,result);}return result};
 window.__royalBoardGameChallengeByCode=async(type,code)=>{if(!["chess","uno"].includes(type))throw new Error("Choose Chess or UNO.");const clean=String(code||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(clean.length!==8)throw new Error("Enter the full 8-character friend code.");const snap=await get(ref(db,"friendCodes/"+clean)),owner=snap.val();if(!owner?.uid||owner.uid===me.uid)throw new Error("No player was found with that friend code.");await ensureFriendship(owner.uid);await challenge(owner.uid,type);return {sent:true,name:owner.name||"your friend"};};
@@ -1496,7 +1497,7 @@ async function callFriend(peer,friendName,adminInitiated=false){
  const callId=push(ref(db,"voiceCalls/"+peer)).key;
  const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);
  const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now(),...(adminInitiated?{adminInitiated:true}:{})};
- activePrivateCall={callId,peer,caller:true};
+ activePrivateCall={callId,peer,caller:true,adminInitiated};
  $("voicePrivateEnd").disabled=false;
  try{
   if(adminInitiated)await set(ref(db,"adminCallSessions/call_"+callId),{from:uid,to:peer,createdAt:Date.now()});
@@ -1541,7 +1542,7 @@ async function acceptCall(callId,caller,callerName){
  const incoming=await get(ref(db,"voiceCalls/"+uid+"/"+callId)),call=incoming.val();
  if(!call||call.status!=="ringing"||Date.now()-Number(call.createdAt||0)>45000)throw new Error("This incoming call has expired.");
  if(call.adminInitiated===true){
-  const verification=await royalApiGet("/api/admin/contact/verify/"+encodeURIComponent(caller));
+  const verification=await window.__royalApiGet("/api/admin/contact/verify/"+encodeURIComponent(caller));
   if(!verification.activeAdmin||call.from!==caller||call.to!==uid)throw new Error("This administrator call is no longer authorised.");
  }else{
   if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);
