@@ -207,11 +207,11 @@ app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async 
 app.post("/api/profile/name", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
   try {
     const uid = req.user.uid;
-    const name = String(req.body?.name || "").trim().replace(/\\s+/g, " ");
-    if (name.length < 3 || name.length > 18 || /[.#$\\[\\]\\/]/.test(name)) {
+    const name = String(req.body?.name || "").trim().replace(/\s+/g, " ");
+    if (name.length < 3 || name.length > 18 || Array.from(name).some((character) => ".#$[]/".includes(character))) {
       return res.status(400).json({ error: "Usernames must be 3–18 characters and cannot contain Firebase-reserved characters." });
     }
-    const nameKey = name.toLowerCase().replace(/\\s+/g, "_");
+    const nameKey = name.toLowerCase().replace(/\s+/g, "_");
     const database = admin.database();
     const matches = await database.ref("players").orderByChild("nameKey").equalTo(nameKey).limitToFirst(3).once("value");
     let taken = false;
