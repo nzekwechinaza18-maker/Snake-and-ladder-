@@ -67,8 +67,8 @@ function normaliseState(input) {
     team: Number(p.team) || 0,
     position: Math.max(0, Math.min(100, Number(p.position) || 0)),
     powers: Array.isArray(p.powers) ? p.powers.filter((x) => POWER_TYPES.includes(x)).slice(0, 2) : [],
-    shieldCharges: Math.max(0, Math.min(20, Number(p.shieldCharges) || 0)),
-    nextRollBonus: Math.max(0, Math.min(3, Number(p.nextRollBonus) || 0))
+    shieldCharges: Math.max(0, Number(p.shieldCharges) || 0),
+    nextRollBonus: Math.max(0, Number(p.nextRollBonus) || 0)
   }));
   state.blockedSquares = Array.isArray(state.blockedSquares) ? state.blockedSquares.filter((b) => b && Number.isInteger(Number(b.square)) && Number(b.square) >= 1 && Number(b.square) <= 100).slice(0, 20) : [];
   const remaining = Array.isArray(state.powerupTilesRemaining)
@@ -210,7 +210,7 @@ function applyPower(input, uid, powerIndex, now = Date.now(), actionId) {
     state.blockedSquares.push({ square, ownerIndex: state.current, ownerTeam: player.team, id: actionId });
     effect = { type, square };
   } else if (type === "boost") {
-    player.nextRollBonus = Math.min(3, player.nextRollBonus + 3);
+    player.nextRollBonus += 3;
   }
 
   state.revision += 1;
