@@ -557,17 +557,33 @@ async function findPlayerByName(n){
 }
 async function ensureFriendCode(){
  if(!me?.uid)throw new Error("Your player account is still connecting. Please retry in a moment.");
- const codeBox=$("shMyFriendCode");if(profile?.friendCode){if(codeBox)codeBox.textContent=profile.friendCode;return profile.friendCode;}
+ const codeBox=$("shMyFriendCode"),playerRef=ref(db,"players/"+me.uid);
+ if(codeBox)codeBox.textContent="Creating your code…";
+ const current=await get(playerRef);
+ if(!current.exists())throw new Error("Your Firebase player profile is not ready yet. Please retry in a moment.");
+ const saved=current.val()||{};
+ if(typeof saved.friendCode==="string"&&/^[A-Z0-9]{8}$/.test(saved.friendCode)){
+  profile={...profile,...saved};if(codeBox)codeBox.textContent=saved.friendCode;return saved.friendCode;
+ }
  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  for(let tries=0;tries<30;tries++){
   let code="";for(let i=0;i<8;i++)code+=alphabet[Math.floor(Math.random()*alphabet.length)];
   const found=await get(query(ref(db,"players"),orderByChild("friendCode"),equalTo(code),limitToLast(1)));
   if(found.exists())continue;
-  const playerRef=ref(db,"players/"+me.uid);const current=await get(playerRef);const saved=current.val()||{};
-  if(saved.friendCode){profile={...profile,...saved};if(codeBox)codeBox.textContent=saved.friendCode;return saved.friendCode;}
-  await update(playerRef,{friendCode:code});profile={...profile,...saved,friendCode:code};if(codeBox)codeBox.textContent=code;return code;
+  const result=await runTransaction(playerRef,latest=>{
+   if(!latest)return;
+   if(typeof latest.friendCode==="string"&&/^[A-Z0-9]{8}$/.test(latest.friendCode))return;
+   return {...latest,friendCode:code};
+  },undefined,false);
+  const transactionValue=result.snapshot?.val?.()||{};
+  if(typeof transactionValue.friendCode==="string"&&/^[A-Z0-9]{8}$/.test(transactionValue.friendCode)){
+   const verify=await get(playerRef),confirmed=verify.val()||{};
+   if(verify.exists()&&confirmed.friendCode===transactionValue.friendCode){
+    profile={...profile,...confirmed};if(codeBox)codeBox.textContent=confirmed.friendCode;return confirmed.friendCode;
+   }
+  }
  }
- throw new Error("Could not reserve a unique friend code. Tap Retry.");
+ throw new Error("Firebase did not confirm a saved friend code after 30 attempts. Check the players write permission in database.rules.json, then retry.");
 }
 function friendPairPath(uid){const pair=[me.uid,uid].sort();return "friendChats/"+pair[0]+"/"+pair[1]}
 function stopFriendPresenceListeners(){Object.values(friendPresenceStops).forEach(stop=>{try{stop()}catch{}});friendPresenceStops={}}
