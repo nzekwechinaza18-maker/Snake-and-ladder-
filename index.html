@@ -1042,7 +1042,7 @@ async function ensureRtcConfig(){return rtcConfig;}
 function unlockVoiceAudio(){
  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;let ctx=window.__royalVoiceAudioContext;if(!ctx){ctx=new C();window.__royalVoiceAudioContext=ctx}if(ctx.state==="suspended")ctx.resume().catch(()=>{})}catch(e){console.warn("Audio output unlock:",e)}
 }
-let uid=null,name="Player",roomId=null,roomMembers={},roomStop=null,localStream=null,muted=false,peers=new Map(),remoteAudio=new Map(),activePrivateCall=null,incomingStop=null,callStop=null,roomVoiceOn=false;
+let uid=null,name="Player",roomId=null,roomMembers={},roomStop=null,localStream=null,muted=false,peers=new Map(),remoteAudio=new Map(),activePrivateCall=null,incomingStop=null,callStop=null,roomVoiceOn=false,activeCallTimer=null,voiceConnectTimer=null,incomingCallTimers=new Map();
 const status=t=>{const el=$("royalVoiceStatus");if(el)el.textContent=t;let toast=$("royalVoiceToast");if(!toast){toast=document.createElement("div");toast.id="royalVoiceToast";toast.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20000;max-width:min(92vw,520px);padding:10px 14px;border:1px solid #d5ae67;border-radius:12px;background:#172638;color:#fff0d1;font:600 13px system-ui;box-shadow:0 8px 28px #0008;text-align:center;display:none";document.body.append(toast)}toast.textContent=t;toast.style.display="block";clearTimeout(window.__royalVoiceToastTimer);window.__royalVoiceToastTimer=setTimeout(()=>{toast.style.display="none"},5500)};
 function audioFor(peer,stream){
  let el=remoteAudio.get(peer);
@@ -1052,7 +1052,7 @@ function audioFor(peer,stream){
 }
 async function microphone(){if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access is not available in this browser.");if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});return localStream}
 function closePeer(peer){const p=peers.get(peer);if(p){try{p.pc.close()}catch{}if(p.stopSignal)p.stopSignal();if(p.stopIce)p.stopIce();peers.delete(peer)}const a=remoteAudio.get(peer);if(a){a.srcObject=null;a.remove();remoteAudio.delete(peer)}}
-async function connectPeer(peer,session,kind,initiator){const peerKey=session+"::"+peer;if(!uid||!peer||peer===uid||peers.has(peerKey))return;await ensureRtcConfig();const stream=await microphone(),pc=new RTCPeerConnection(rtcConfig),base="voiceSignals/"+session+"/"+uid+"/"+peer,remote="voiceSignals/"+session+"/"+peer+"/"+uid;stream.getTracks().forEach(t=>pc.addTrack(t,stream));const state={pc,stopSignal:null,stopIce:null,pendingIce:[]};peers.set(peerKey,state);pc.ontrack=e=>audioFor(peerKey,e.streams[0]||new MediaStream([e.track]));pc.onicecandidate=e=>{if(e.candidate)push(ref(db,base+"/ice"),e.candidate.toJSON()).catch(console.warn)};pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")status("Voice connection established.");else if(pc.connectionState==="connecting")status("Connecting voice…");else if(pc.connectionState==="failed"){closePeer(peerKey);status("Voice network connection failed. The relay may be unavailable on this network.")}else if(pc.connectionState==="closed"){closePeer(peerKey);status("Voice connection ended.")}};pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="checking")status("Checking the voice network route…");else if(pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed")status("Voice network route established.");else if(pc.iceConnectionState==="failed")status("No working voice route was found. Check TURN relay setup and network restrictions.")};
+async function connectPeer(peer,session,kind,initiator){const peerKey=session+"::"+peer;if(!uid||!peer||peer===uid||peers.has(peerKey))return;await ensureRtcConfig();const stream=await microphone(),pc=new RTCPeerConnection(rtcConfig),base="voiceSignals/"+session+"/"+uid+"/"+peer,remote="voiceSignals/"+session+"/"+peer+"/"+uid;stream.getTracks().forEach(t=>pc.addTrack(t,stream));const state={pc,stopSignal:null,stopIce:null,pendingIce:[]};peers.set(peerKey,state);pc.ontrack=e=>audioFor(peerKey,e.streams[0]||new MediaStream([e.track]));pc.onicecandidate=e=>{if(e.candidate)push(ref(db,base+"/ice"),e.candidate.toJSON()).catch(console.warn)};pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected"){if(voiceConnectTimer){clearTimeout(voiceConnectTimer);voiceConnectTimer=null}status("Voice connection established.")}else if(pc.connectionState==="connecting")status("Connecting voice…");else if(pc.connectionState==="failed"){closePeer(peerKey);status("Voice network connection failed. Free STUN could not establish a route on this network.");if(activePrivateCall?.callId&&peerKey==="call_"+activePrivateCall.callId+"::"+activePrivateCall.peer)endPrivateCall(true).catch(console.warn)}else if(pc.connectionState==="closed"){closePeer(peerKey);status("Voice connection ended.")}};pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==="checking")status("Checking the voice network route…");else if(pc.iceConnectionState==="connected"||pc.iceConnectionState==="completed")status("Voice network route established.");else if(pc.iceConnectionState==="failed")status("No working voice route was found. Check TURN relay setup and network restrictions.")};
 state.stopSignal=onValue(ref(db,remote+"/description"),async snap=>{const d=snap.val();if(!d)return;try{if(d.type==="offer"&&pc.signalingState==="stable"){await pc.setRemoteDescription(d);for(const candidate of state.pendingIce.splice(0))await pc.addIceCandidate(candidate).catch(console.warn);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await set(ref(db,base+"/description"),{type:answer.type,sdp:answer.sdp,at:Date.now()})}else if(d.type==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(d);for(const candidate of state.pendingIce.splice(0))await pc.addIceCandidate(candidate).catch(console.warn)}}catch(e){console.warn("Voice signalling:",e);status("Could not establish voice connection: "+e.message)}});
 state.stopIce=onChildAdded(ref(db,remote+"/ice"),snap=>{const c=snap.val();if(c){const candidate=new RTCIceCandidate(c);if(pc.remoteDescription)pc.addIceCandidate(candidate).catch(e=>console.warn("ICE candidate:",e));else state.pendingIce.push(candidate)}});
 if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await set(ref(db,base+"/description"),{type:offer.type,sdp:offer.sdp,at:Date.now()})}return state}
@@ -1060,9 +1060,96 @@ async function startRoomVoice(){if(!roomId||!uid)throw new Error("Join a multipl
 async function stopRoomVoice(){roomVoiceOn=false;if(roomStop){roomStop();roomStop=null}if(roomId&&uid)await remove(ref(db,"voiceRooms/"+roomId+"/members/"+uid)).catch(()=>{});for(const key of [...peers.keys()])if(key.startsWith(roomId+"::"))closePeer(key);if(localStream&&!activePrivateCall){localStream.getTracks().forEach(t=>t.stop());localStream=null}if($("voiceRoomJoin"))$("voiceRoomJoin").disabled=!roomId;if($("voiceRoomMute"))$("voiceRoomMute").disabled=true;if($("voiceRoomLeave"))$("voiceRoomLeave").disabled=true;status(roomId?"Room voice is off.":"Join a room to enable voice chat.");}
 async function setMute(){muted=!muted;if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=!muted);$("voiceRoomMute").textContent=muted?"Unmute microphone":"Mute microphone";status(muted?"Your microphone is muted.":"Your microphone is live in the room.");}
 async function isFriend(peer){const a=await get(ref(db,"friends/"+uid+"/"+peer));return a.exists()}
-async function callFriend(peer,friendName){unlockVoiceAudio();if(!uid||peer===uid)throw new Error("Select an accepted friend.");if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(peer);if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");if(activePrivateCall)throw new Error("Finish your current private call first.");const callId=push(ref(db,"voiceCalls/"+peer)).key;activePrivateCall={callId,peer,caller:true};$("voicePrivateEnd").disabled=false;const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now()};await set(incomingRef,callData);await set(statusRef,callData);callStop=onValue(statusRef,async snap=>{const v=snap.val();if(!v||v.status==="declined"||v.status==="ended"){await endPrivateCall(false);status(v?.status==="declined"?"Friend declined the call.":"Call ended.");return}if(v.status==="accepted"&&!peers.has("call_"+callId+"::"+peer)){try{await connectPeer(peer,"call_"+callId,"call",true);status("Calling "+friendName+"…")}catch(e){status("Call setup failed: "+e.message)}}});status("Calling "+friendName+"… waiting for them to answer.");}
-async function acceptCall(callId,caller,callerName){unlockVoiceAudio();if(activePrivateCall)throw new Error("Finish your current call first.");if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");activePrivateCall={callId,peer:caller,caller:false};$("voicePrivateEnd").disabled=false;await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"accepted",answeredAt:Date.now()});await update(ref(db,"voiceCallStatus/"+caller+"/"+callId),{status:"accepted",answeredAt:Date.now()});callStop=onValue(ref(db,"voiceCalls/"+uid+"/"+callId),async snap=>{if(snap.val()?.status==="ended"){await endPrivateCall(false);status("Friend ended the call.")}});try{await connectPeer(caller,"call_"+callId,"call",false);status("Private voice call with "+callerName+" is connected.")}catch(e){status("Could not connect call: "+e.message);await endPrivateCall(true)}}
-async function endPrivateCall(notify=true){const c=activePrivateCall;if(!c)return;if(callStop){callStop();callStop=null}closePeer("call_"+c.callId+"::"+c.peer);if(notify){const path="voiceCalls/"+(c.caller?c.peer:uid)+"/"+c.callId;await update(ref(db,path),{status:"ended",endedAt:Date.now()}).catch(()=>{});await update(ref(db,"voiceCallStatus/"+(c.caller?uid:c.peer)+"/"+c.callId),{status:"ended",endedAt:Date.now()}).catch(()=>{})}activePrivateCall=null;$("voicePrivateEnd").disabled=true;if(localStream&&!roomVoiceOn){localStream.getTracks().forEach(t=>t.stop());localStream=null}status("Private call ended.");}
+async function callFriend(peer,friendName){
+ unlockVoiceAudio();
+ if(!uid||peer===uid)throw new Error("Select an accepted friend.");
+ if(activePrivateCall)throw new Error("Finish your current private call first.");
+ if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(peer);
+ if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");
+ const callId=push(ref(db,"voiceCalls/"+peer)).key;
+ const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);
+ const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now()};
+ activePrivateCall={callId,peer,caller:true};
+ $("voicePrivateEnd").disabled=false;
+ try{
+  await set(incomingRef,callData);
+  await set(statusRef,callData);
+  callStop=onValue(statusRef,async snap=>{
+   const v=snap.val();
+   if(!v||["declined","ended","missed"].includes(v.status)){
+    const reason=v?.status==="declined"?"Friend declined the call.":v?.status==="missed"?"No answer. The call expired.":"Call ended.";
+    await endPrivateCall(false);status(reason);return;
+   }
+   if(v.status==="accepted"&&!peers.has("call_"+callId+"::"+peer)){
+    try{
+     await connectPeer(peer,"call_"+callId,"call",true);
+     voiceConnectTimer=setTimeout(()=>{
+      const connection=peers.get("call_"+callId+"::"+peer);
+      if(activePrivateCall?.callId===callId&&connection&&connection.pc.connectionState!=="connected"){
+       status("The call could not connect on this network. Try again on another connection.");
+       endPrivateCall(true).catch(console.warn);
+      }
+     },25000);
+     status("Connecting to "+friendName+"…");
+    }catch(e){status("Call setup failed: "+e.message);await endPrivateCall(true)}
+   }
+  });
+  activeCallTimer=setTimeout(async()=>{
+   if(activePrivateCall?.callId!==callId||!activePrivateCall.caller)return;
+   await update(incomingRef,{status:"missed",endedAt:Date.now()}).catch(()=>{});
+   await update(statusRef,{status:"missed",endedAt:Date.now()}).catch(()=>{});
+   if(activePrivateCall?.callId===callId)await endPrivateCall(false);
+   status("No answer. The call has ended.");
+  },45000);
+  status("Calling "+friendName+"… waiting for them to answer.");
+ }catch(error){await endPrivateCall(false);throw error}
+}
+async function acceptCall(callId,caller,callerName){
+ unlockVoiceAudio();
+ if(activePrivateCall)throw new Error("Finish your current call first.");
+ if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);
+ if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");
+ const incoming=await get(ref(db,"voiceCalls/"+uid+"/"+callId)),call=incoming.val();
+ if(!call||call.status!=="ringing"||Date.now()-Number(call.createdAt||0)>45000)throw new Error("This incoming call has expired.");
+ const timer=incomingCallTimers.get(callId);if(timer)clearTimeout(timer);incomingCallTimers.delete(callId);
+ activePrivateCall={callId,peer:caller,caller:false};
+ $("voicePrivateEnd").disabled=false;
+ try{
+  await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"accepted",answeredAt:Date.now()});
+  await update(ref(db,"voiceCallStatus/"+caller+"/"+callId),{status:"accepted",answeredAt:Date.now()});
+  callStop=onValue(ref(db,"voiceCalls/"+uid+"/"+callId),async snap=>{
+   const current=snap.val();
+   if(current?.status==="ended"||current?.status==="missed"){
+    await endPrivateCall(false);status(current.status==="missed"?"The caller ended the unanswered call.":"Friend ended the call.");
+   }
+  });
+  await connectPeer(caller,"call_"+callId,"call",false);
+  voiceConnectTimer=setTimeout(()=>{
+   const connection=peers.get("call_"+callId+"::"+caller);
+   if(activePrivateCall?.callId===callId&&connection&&connection.pc.connectionState!=="connected"){
+    status("The call could not connect on this network. Try again on another connection.");
+    endPrivateCall(true).catch(console.warn);
+   }
+  },25000);
+  status("Connecting to "+callerName+"…");
+ }catch(error){status("Could not connect call: "+error.message);await endPrivateCall(true);throw error}
+}
+async function endPrivateCall(notify=true){
+ const c=activePrivateCall;if(!c)return;
+ if(activeCallTimer){clearTimeout(activeCallTimer);activeCallTimer=null}
+ if(voiceConnectTimer){clearTimeout(voiceConnectTimer);voiceConnectTimer=null}
+ if(callStop){callStop();callStop=null}
+ closePeer("call_"+c.callId+"::"+c.peer);
+ if(notify){
+  const path="voiceCalls/"+(c.caller?c.peer:uid)+"/"+c.callId;
+  await update(ref(db,path),{status:"ended",endedAt:Date.now()}).catch(()=>{});
+  await update(ref(db,"voiceCallStatus/"+(c.caller?uid:c.peer)+"/"+c.callId),{status:"ended",endedAt:Date.now()}).catch(()=>{});
+ }
+ await remove(ref(db,"voiceSignals/call_"+c.callId)).catch(()=>{});
+ activePrivateCall=null;$("voicePrivateEnd").disabled=true;
+ if(localStream&&!roomVoiceOn){localStream.getTracks().forEach(t=>t.stop());localStream=null}
+ status("Private call ended.");
+}
 function renderIncoming(callId,v){
  const box=$("voiceIncoming");if(!box)return;
  const row=document.createElement("article");row.className="voice-call-incoming";row.setAttribute("role","alert");
@@ -1076,6 +1163,14 @@ function renderIncoming(callId,v){
  const decline=document.createElement("button");decline.type="button";decline.className="sh-btn";decline.textContent="Decline";
  decline.onclick=async()=>{accept.disabled=true;decline.disabled=true;try{await Promise.all([update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"declined"}),update(ref(db,"voiceCallStatus/"+v.from+"/"+callId),{status:"declined"})]);row.remove()}catch(e){accept.disabled=false;decline.disabled=false;status("Could not decline call: "+e.message)}};
  actions.append(accept,decline);row.append(label,actions);box.append(row);
+ const expiresAt=Number(v.createdAt||Date.now())+45000;
+ const timer=setTimeout(async()=>{
+  if(!row.isConnected)return;
+  row.remove();incomingCallTimers.delete(callId);
+  await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"missed",endedAt:Date.now()}).catch(()=>{});
+  await update(ref(db,"voiceCallStatus/"+v.from+"/"+callId),{status:"missed",endedAt:Date.now()}).catch(()=>{});
+ },Math.max(0,expiresAt-Date.now()));
+ incomingCallTimers.set(callId,timer);
 }
 function listenIncoming(){
  if(incomingStop)incomingStop();
@@ -1084,7 +1179,17 @@ function listenIncoming(){
  if(box.parentElement!==document.body)document.body.append(box);
  box.setAttribute("role","region");box.setAttribute("aria-label","Incoming voice calls");box.setAttribute("aria-live","assertive");
  box.style.cssText="position:fixed;right:12px;bottom:12px;z-index:20001;width:min(380px,calc(100vw - 24px));max-height:55vh;overflow:auto;padding:8px;border:1px solid #d5ae67;border-radius:14px;background:#172638;color:#fff0d1;box-shadow:0 12px 36px #000a;display:grid;gap:8px";
- incomingStop=onValue(ref(db,"voiceCalls/"+uid),snap=>{if(!box)return;box.replaceChildren();snap.forEach(c=>{const v=c.val();if(v?.status==="ringing"&&v.to===uid&&v.from!==uid)renderIncoming(c.key,v)})},error=>{console.error("Incoming call listener:",error);status("Incoming call alerts are blocked by the database: "+error.message)});
+ incomingStop=onValue(ref(db,"voiceCalls/"+uid),snap=>{
+  if(!box)return;
+  for(const timer of incomingCallTimers.values())clearTimeout(timer);
+  incomingCallTimers.clear();
+  box.replaceChildren();
+  snap.forEach(c=>{
+   const v=c.val()||{},age=Date.now()-Number(v.createdAt||0);
+   if(v.status==="ringing"&&v.to===uid&&v.from!==uid&&age<=45000)renderIncoming(c.key,v);
+   else if(age>86400000&&v.status!=="ringing")remove(ref(db,"voiceCalls/"+uid+"/"+c.key)).catch(()=>{});
+  });
+ },error=>{console.error("Incoming call listener:",error);status("Incoming call alerts are blocked by the database: "+error.message)});
 }
 window.royalVoiceCallFriend=(peer,friendName)=>callFriend(peer,friendName||"Friend").catch(e=>status(e.message));
 window.addEventListener("royal:room",async e=>{const d=e.detail;if(roomId&&roomId!==d?.roomId)await stopRoomVoice();roomId=d?.roomId||null;if(d){uid=d.uid;name=d.name||"Player";$("voiceRoomJoin").disabled=false;status("Room joined. Enable your microphone to talk with everyone here.")}else{roomId=null;$("voiceRoomJoin").disabled=true;status("Join a room to enable voice chat.")}});
