@@ -224,7 +224,14 @@ body[data-theme="dark"]{background:radial-gradient(ellipse at 50% 0,#273b50,#101
 </section><div class="overlay" id="overlay"><section class="modal" id="modal"><div class="hero-orbit"><span class="hero-bishop">♗</span><span class="hero-die">⚄</span><span class="orbit-star s1">✦</span><span class="orbit-star s2">✧</span></div><div class="sub">THE ULTIMATE BOARD GAME</div><h2>Enter the Adventure</h2><p>Climb the ladders, avoid the snakes and race to square 100 on a fully 3D tabletop.</p><div class="field"><label for="playerCount">NUMBER OF FRESHERS</label><select id="playerCount"><option value="2">2 Freshers</option><option value="3">3 Freshers</option><option value="4">4 Freshers</option></select></div><div class="field"><label for="botCount">SMART AI OPPONENTS</label><select id="botCount"><option value="0">All human freshers</option><option value="1">1 smart bot</option><option value="2">2 smart bots</option><option value="3">3 smart bots</option></select></div><div class="field"><label for="botLevel">BOT INTELLIGENCE</label><select id="botLevel"><option value="easy">Friendly</option><option value="smart" selected>Smart</option><option value="expert">Expert strategist</option></select></div><div class="choice" id="namesChoice"><button class="selected" data-names="classic">Classic names</button><button data-names="fun">Fun names</button><button data-names="custom">Custom names</button></div><button class="primary" id="startBtn">▶ START YOUR GAME</button><div class="small">REAL 3D MODELS • ROTATABLE CAMERA • SMART AI</div></section></div>
 <script>
 (()=>{const flow=document.getElementById('introFlow'),panel=document.getElementById('introPanel'),app=document.querySelector('.app');const wait=ms=>new Promise(r=>setTimeout(r,ms));let currentName='';
-async function waitForAuth(){const deadline=Date.now()+20000;while((!window.__royalCreateAccount||!window.__royalLogin)&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200));if(!window.__royalCreateAccount||!window.__royalLogin)throw new Error('Royal Arena sign-in module did not load. Please reload the game and try again.');}
+async function waitForAuth(){
+ const deadline=Date.now()+20000;
+ while(!window.__royalCreateAccount||!window.__royalLogin){
+  if(window.__royalAuthModuleError)throw new Error("Firebase module import failed: "+window.__royalAuthModuleError);
+  if(Date.now()>=deadline)throw new Error("Firebase authentication did not initialise within 20 seconds. Module state: "+(window.__royalAuthModuleState||"not-started")+". Check the browser console and Firebase CDN requests.");
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+}
 function safeText(v){return String(v||'').replace(/[&<>"]/g,'')}
 let royalBackContext='home';
 function setRoyalBackVisible(visible){const b=document.getElementById('royalBackButton');if(b)b.hidden=!visible;}
@@ -455,9 +462,30 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;window.__roy
 })();
 </script>
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// Load Firebase modules dynamically so CDN/import failures are reported directly
+// instead of leaving the lobby waiting for an uninformative timeout.
+let initializeApp,getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect;
+let getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence;
+try{
+ const [appModule,databaseModule,authModule]=await Promise.all([
+  import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+  import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js"),
+  import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")
+ ]);
+ ({initializeApp}=appModule);
+ ({getDatabase,ref,set,get,update,push,remove,onValue,onChildAdded,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}=databaseModule);
+ ({getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged,setPersistence,browserLocalPersistence}=authModule);
+ window.__royalAuthModuleState="imports-ready";
+}catch(importError){
+ const detail=String(importError?.message||importError||"Unknown Firebase import error");
+ window.__royalAuthModuleError=detail;
+ window.__royalAuthModuleState="import-failed";
+ console.error("[Royal Arena] Firebase module import failed:",importError);
+ const status=document.getElementById("shAuthStatus");
+ if(status)status.textContent="Firebase could not load: "+detail+" Check connection/content blockers and reload.";
+ window.dispatchEvent(new CustomEvent("royal:auth-module-error",{detail}));
+ throw importError;
+}
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;let friendPresenceStops={},stopFriendChat=null,activeFriendChat=null,activeFriendUid=null;
