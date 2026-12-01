@@ -226,7 +226,8 @@ function finishForDeparture(input, departedUid, now = Date.now()) {
   if (state.finished) return { state, changed: false };
   const departed = state.players.find((p) => p.uid === departedUid);
   assert(departed, "The departing player is not in this match.", 403);
-  const winner = state.players.find((p) => p.uid !== departedUid);
+  const winner = state.players.find((p) => p.uid !== departedUid && Number(p.team) !== Number(departed.team))
+    || state.players.find((p) => p.uid !== departedUid);
   assert(winner, "There is no remaining opponent.");
   state.finished = true;
   state.rolling = false;
