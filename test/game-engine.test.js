@@ -133,3 +133,13 @@ test("previously processed action IDs cannot be replayed", () => {
     /already been processed/i
   );
 });
+
+
+test("legacy client-authoritative states are rejected", () => {
+  const legacy = stateAt([5, 0]);
+  delete legacy.authorityVersion;
+  assert.throws(
+    () => rollTurn(legacy, "uid-0", 2, 2000, "action_legacy_01"),
+    /not created by the secure multiplayer service/i
+  );
+});
