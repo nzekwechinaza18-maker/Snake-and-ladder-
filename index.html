@@ -574,14 +574,10 @@ async function ensureFriendCode(){
     return {uid:me.uid,name:profile?.name||"Player",createdAt:Date.now()};
    },{applyLocally:false});
    if(!reservation.committed)continue;
-   const ownerWrite=await runTransaction(ownerRef,current=>{
-    if(current===null||current===code)return code;
-    return;
-   },{applyLocally:false});
-   const saved=ownerWrite.snapshot.val();
+   await set(ownerRef,code);
+   const saved=(await get(ownerRef)).val();
    if(saved===code){const check=await get(codeRef);if(check.exists()&&check.val()?.uid===me.uid){if(box)box.textContent=code;return code;}}
-   await remove(codeRef);
-   if(saved&&saved!==code)throw new Error("A different friend code is already assigned to this account. Please contact support.");
+   throw new Error("Firebase did not confirm the friend code mapping for this account.");
   }
   throw new Error("Could not reserve a unique friend code. Please check Firebase permissions for friendCodes and friendCodeByUid.");
  }catch(error){
