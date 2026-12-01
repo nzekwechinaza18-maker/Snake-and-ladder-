@@ -9,7 +9,7 @@ let activeGame=null,chess=null,chessMode="local",selected=null,legalTargets=[],c
 let chessRotation={x:42,z:0},chessDrag=null,chessWasDragged=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function shell(title,sub,body){root.innerHTML='<div class="rg-shell"><div class="rg-top"><div class="rg-brand">♛ ROYAL ARENA · TABLETOP</div><button class="rg-btn" id="rgExit">← Back to games</button></div><div class="rg-card"><h1 class="rg-heading">'+title+'</h1><p class="rg-sub">'+sub+'</p>'+body+'</div></div>';$("rgExit").onclick=closeGame;}
-function closeGame(){clearTimeout(chessBotTimer);clearTimeout(unoBotTimer);root.hidden=true;activeGame=null;window.__royalSetBackContext?.("modes");}
+function closeGame(){clearTimeout(chessBotTimer);clearTimeout(unoBotTimer);root.hidden=true;activeGame=null;window.__royalSetBackContext?.("modes");}\nwindow.__royalCloseBoardGame=closeGame;
 function showGame(game,mode){activeGame=game;root.hidden=false;if(game==="chess")startChess(mode);else startUno(mode);}
 window.__royalOpenBoardGame=showGame;
 function startChess(mode){chessMode=mode;chess=new Chess();selected=null;legalTargets=[];renderChess();}
