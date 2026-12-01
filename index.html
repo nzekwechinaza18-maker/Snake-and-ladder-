@@ -312,7 +312,83 @@ function buildBoard(){
 }
 function buildLadder(a,b){const A=square(a),B=square(b),dir=new THREE.Vector3(B.x-A.x,0,B.z-A.z),len=dir.length(),perp=new THREE.Vector3(-dir.z,0,dir.x).normalize().multiplyScalar(.22),group=new THREE.Group();const railMat=mat(0x9b713e,.24,.72),rungMat=mat(0xe1bd78,.22,.68);for(const side of [-1,1]){const start=new THREE.Vector3(A.x+perp.x*side,.58,A.z+perp.z*side),end=new THREE.Vector3(B.x+perp.x*side,.58,B.z+perp.z*side);cylinderBetween(group,start,end,.065,railMat)}const count=Math.max(4,Math.floor(len/.55));for(let i=1;i<count;i++){let t=i/count,x=A.x+(B.x-A.x)*t,z=A.z+(B.z-A.z)*t;cylinderBetween(group,new THREE.Vector3(x+perp.x,.59,z+perp.z),new THREE.Vector3(x-perp.x,.59,z-perp.z),.045,rungMat)}boardGroup.add(group)}
 function cylinderBetween(group,a,b,r,material){const v=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),10),material);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());mesh.castShadow=true;group.add(mesh)}
-function buildSnake(a,b,i){const A=square(a),B=square(b),dx=B.x-A.x,dz=B.z-A.z,perp=new THREE.Vector3(-dz,0,dx).normalize(),bend=(i%2?1:-1)*.65,points=[];for(let j=0;j<=28;j++){const t=j/28,curve=Math.sin(t*Math.PI)*bend;points.push(new THREE.Vector3(A.x+dx*t+perp.x*curve,.67+Math.sin(t*Math.PI)*.12,A.z+dz*t+perp.z*curve))}const curve=new THREE.CatmullRomCurve3(points),colorsSnake=[0xd94e56,0x8b6be0,0xe68a35,0x36ad8c],body=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.18,20,false),mat(colorsSnake[i%4],.17,.38));body.castShadow=true;boardGroup.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,28,20),mat(colorsSnake[i%4],.2,.4));head.position.copy(A);head.position.y=.72;head.scale.set(1.18,.78,1.05);head.castShadow=true;boardGroup.add(head);const eyeMat=new THREE.MeshStandardMaterial({color:0xffffff}),pupil=mat(0x171313);for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.066,12,10),eyeMat);eye.position.set(A.x+perp.x*.1+side*.07,.84,A.z+perp.z*.1-.04);boardGroup.add(eye);const dot=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),pupil);dot.position.copy(eye.position).add(new THREE.Vector3(0,.01,-.035));boardGroup.add(dot)}}
+function buildSnake(a,b,i){
+ const A=square(a),B=square(b),dx=B.x-A.x,dz=B.z-A.z;
+ const perp=new THREE.Vector3(-dz,0,dx).normalize(),bend=(i%2?1:-1)*.65,points=[];
+ for(let j=0;j<=40;j++){
+  const t=j/40,curveOffset=Math.sin(t*Math.PI)*bend;
+  points.push(new THREE.Vector3(A.x+dx*t+perp.x*curveOffset,.67+Math.sin(t*Math.PI)*.12,A.z+dz*t+perp.z*curveOffset));
+ }
+ const curve=new THREE.CatmullRomCurve3(points),palette=[0xc74443,0x6550ad,0xc8782c,0x258b70],baseColor=palette[i%palette.length];
+ const bodyMat=new THREE.MeshStandardMaterial({color:baseColor,roughness:.32,metalness:.08});
+ const body=new THREE.Mesh(new THREE.TubeGeometry(curve,140,.185,24,false),bodyMat);
+ body.castShadow=true;body.receiveShadow=true;boardGroup.add(body);
+
+ // A single lightweight surface mesh gives the back a repeating, raised scale pattern.
+ const frames=curve.computeFrenetFrames(140,false),scalePositions=[],scaleColors=[],scaleIndices=[];
+ const base=new THREE.Color(baseColor),light=base.clone().lerp(new THREE.Color(0xffffff),.24),shade=base.clone().multiplyScalar(.68);
+ const addScaleVertex=(v,c)=>{scalePositions.push(v.x,v.y,v.z);scaleColors.push(c.r,c.g,c.b)};
+ for(let row=2;row<48;row++){
+  const t=row/50,center=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize();
+  const frameIndex=Math.min(140,Math.round(t*140)),normal=frames.normals[frameIndex],binormal=frames.binormals[frameIndex];
+  for(let col=0;col<5;col++){
+   const theta=(col-2)*.39+(row%2)*.19,halfT=.012,halfA=.145;
+   const surface=(tt,aa)=>{const p=curve.getPointAt(THREE.MathUtils.clamp(tt,0,1)),f=Math.min(140,Math.round(THREE.MathUtils.clamp(tt,0,1)*140)),n=frames.normals[f],bn=frames.binormals[f],radial=n.clone().multiplyScalar(Math.cos(aa)).add(bn.clone().multiplyScalar(Math.sin(aa)));return p.add(radial.multiplyScalar(.190))};
+   const v0=surface(t-halfT,theta),v1=surface(t,theta-halfA),v2=surface(t+halfT,theta),v3=surface(t,theta+halfA);
+   const k=scalePositions.length/3,c=(row+col)%3===0?light:shade;
+   addScaleVertex(v0,c);addScaleVertex(v1,light);addScaleVertex(v2,c);addScaleVertex(v3,light);
+   scaleIndices.push(k,k+1,k+2,k,k+2,k+3);
+  }
+ }
+ const scaleGeo=new THREE.BufferGeometry();
+ scaleGeo.setAttribute('position',new THREE.Float32BufferAttribute(scalePositions,3));
+ scaleGeo.setAttribute('color',new THREE.Float32BufferAttribute(scaleColors,3));
+ scaleGeo.setIndex(scaleIndices);scaleGeo.computeVertexNormals();
+ const scaleMesh=new THREE.Mesh(scaleGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.02,side:THREE.DoubleSide}));
+ scaleMesh.castShadow=true;boardGroup.add(scaleMesh);
+
+ // Warm, segmented underside follows the full curve, like a real snake's belly.
+ const bellyPoints=[];
+ for(let j=0;j<=70;j++){
+  const t=j/70,p=curve.getPointAt(t),f=Math.min(140,Math.round(t*140)),n=frames.normals[f],bn=frames.binormals[f];
+  const down=n.clone().multiplyScalar(-Math.cos(.0)).add(bn.clone().multiplyScalar(0));
+  bellyPoints.push(p.add(down.multiplyScalar(.105)));
+ }
+ const bellyCurve=new THREE.CatmullRomCurve3(bellyPoints);
+ const belly=new THREE.Mesh(new THREE.TubeGeometry(bellyCurve,100,.052,10,false),new THREE.MeshStandardMaterial({color:0xe5bd83,roughness:.68}));
+ belly.castShadow=true;boardGroup.add(belly);
+
+ // Sculpted head, tapered muzzle, eyes and nostrils. The head faces away from its body.
+ const startTangent=curve.getTangentAt(0).normalize(),forward=startTangent.clone().negate();
+ const side=new THREE.Vector3().crossVectors(startTangent,new THREE.Vector3(0,1,0)).normalize();
+ const headGroup=new THREE.Group();headGroup.position.set(A.x,.73,A.z);
+ const headMat=new THREE.MeshStandardMaterial({color:baseColor,roughness:.3,metalness:.06});
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.275,32,24),headMat);
+ head.scale.set(.88,.78,1.12);head.castShadow=true;headGroup.add(head);
+ const orient=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),forward);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.155,24,18),headMat);
+ muzzle.scale.set(.82,.66,1.22);muzzle.position.copy(forward).multiplyScalar(.235);muzzle.position.y-=.035;muzzle.quaternion.copy(orient);muzzle.castShadow=true;headGroup.add(muzzle);
+ const jaw=new THREE.Mesh(new THREE.SphereGeometry(.135,22,16),new THREE.MeshStandardMaterial({color:base.clone().multiplyScalar(.78),roughness:.55}));
+ jaw.scale.set(.85,.42,1.18);jaw.position.copy(forward).multiplyScalar(.205);jaw.position.y-=.105;jaw.quaternion.copy(orient);headGroup.add(jaw);
+ const eyeWhite=new THREE.MeshStandardMaterial({color:0xfff2d5,roughness:.24}),iris=new THREE.MeshStandardMaterial({color:0xb77a32,roughness:.3}),pupilMat=new THREE.MeshStandardMaterial({color:0x101014,roughness:.18});
+ for(const sign of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.078,20,16),eyeWhite);
+  eye.position.copy(forward).multiplyScalar(.035).addScaledVector(side,sign*.177);eye.position.y=.145;eye.castShadow=true;headGroup.add(eye);
+  const irisMesh=new THREE.Mesh(new THREE.SphereGeometry(.047,16,12),iris);
+  irisMesh.position.copy(eye.position).addScaledVector(forward,.047);irisMesh.position.y+=.002;headGroup.add(irisMesh);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.025,14,12),pupilMat);
+  pupil.position.copy(irisMesh.position).addScaledVector(forward,.026);headGroup.add(pupil);
+  const nostril=new THREE.Mesh(new THREE.SphereGeometry(.018,12,10),new THREE.MeshStandardMaterial({color:0x241713,roughness:.7}));
+  nostril.position.copy(forward).multiplyScalar(.365);nostril.position.y-=.018;nostril.position.addScaledVector(side,sign*.047);headGroup.add(nostril);
+ }
+ const mouthCurve=new THREE.CatmullRomCurve3([
+  forward.clone().multiplyScalar(.27).add(new THREE.Vector3(-side.x*.105,-.105,-side.z*.105)),
+  forward.clone().multiplyScalar(.31).add(new THREE.Vector3(0,-.12,0)),
+  forward.clone().multiplyScalar(.27).add(new THREE.Vector3(side.x*.105,-.105,side.z*.105))
+ ]);
+ const mouth=new THREE.Mesh(new THREE.TubeGeometry(mouthCurve,16,.009,6,false),new THREE.MeshStandardMaterial({color:0x39201a,roughness:.8}));
+ headGroup.add(mouth);boardGroup.add(headGroup);
+}
 function buildBishop(color){const g=new THREE.Group(),m=mat(color,.16,.68),bright=mat(0xffe2a0,.13,.82);const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.13,32),bright);base.position.y=.07;g.add(base);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,.32,24),m);stem.position.y=.28;g.add(stem);const body=new THREE.Mesh(new THREE.ConeGeometry(.27,.55,32),m);body.position.y=.68;body.scale.z=.9;g.add(body);const collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,10,28),bright);collar.rotation.x=Math.PI/2;collar.position.y=.47;g.add(collar);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,24,18),m);head.position.y=1.05;head.scale.set(.8,1.22,.8);g.add(head);const slit=new THREE.Mesh(new THREE.BoxGeometry(.055,.26,.045),dark);slit.position.set(.01,1.09,.145);slit.rotation.z=-.35;g.add(slit);const tip=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),bright);tip.position.y=1.29;g.add(tip);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
 function makeDie(){
  const group=new THREE.Group(),cube=new THREE.Mesh(new RoundedBoxGeometry(.78,.78,.78,5,.105),new THREE.MeshStandardMaterial({color:0xfff4df,roughness:.14,metalness:.12}));
