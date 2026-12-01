@@ -237,7 +237,13 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
         failure = Object.assign(new Error("This room no longer exists."), { status: 404 });
         return;
       }
-      if (current.status === "playing" && current.gameState) return;
+      if (current.status === "playing" && current.gameState) {
+        if (current.gameState.authorityVersion !== 1) {
+          failure = Object.assign(new Error("This is an older match without server verification. Finish it or create a new room to use secure multiplayer."), { status: 409 });
+          return;
+        }
+        return;
+      }
       if (current.status !== "waiting") {
         failure = Object.assign(new Error("This room is not waiting to start."), { status: 409 });
         return;
