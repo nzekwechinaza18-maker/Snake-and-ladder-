@@ -224,6 +224,25 @@ body[data-theme="dark"]{background:radial-gradient(ellipse at 50% 0,#273b50,#101
 </section><div class="overlay" id="overlay"><section class="modal" id="modal"><div class="hero-orbit"><span class="hero-bishop">♗</span><span class="hero-die">⚄</span><span class="orbit-star s1">✦</span><span class="orbit-star s2">✧</span></div><div class="sub">THE ULTIMATE BOARD GAME</div><h2>Enter the Adventure</h2><p>Climb the ladders, avoid the snakes and race to square 100 on a fully 3D tabletop.</p><div class="field"><label for="playerCount">NUMBER OF FRESHERS</label><select id="playerCount"><option value="2">2 Freshers</option><option value="3">3 Freshers</option><option value="4">4 Freshers</option></select></div><div class="field"><label for="botCount">SMART AI OPPONENTS</label><select id="botCount"><option value="0">All human freshers</option><option value="1">1 smart bot</option><option value="2">2 smart bots</option><option value="3">3 smart bots</option></select></div><div class="field"><label for="botLevel">BOT INTELLIGENCE</label><select id="botLevel"><option value="easy">Friendly</option><option value="smart" selected>Smart</option><option value="expert">Expert strategist</option></select></div><div class="choice" id="namesChoice"><button class="selected" data-names="classic">Classic names</button><button data-names="fun">Fun names</button><button data-names="custom">Custom names</button></div><button class="primary" id="startBtn">▶ START YOUR GAME</button><div class="small">REAL 3D MODELS • ROTATABLE CAMERA • SMART AI</div></section></div>
 <script>
 (()=>{const flow=document.getElementById('introFlow'),panel=document.getElementById('introPanel'),app=document.querySelector('.app');const wait=ms=>new Promise(r=>setTimeout(r,ms));let currentName='';
+window.__royalAuthModuleState="script-loading";
+window.addEventListener("error",event=>{
+ if(window.__royalCreateAccount&&window.__royalLogin)return;
+ const detail=event.error?.message||event.message||"A script or module resource failed to load";
+ window.__royalAuthModuleError=detail;
+ window.__royalAuthModuleState="runtime-error";
+ console.error("[Royal Arena] Startup script error:",event.error||event);
+ const status=document.getElementById("shAuthStatus");
+ if(status)status.textContent="Royal Arena sign-in startup error: "+detail;
+});
+window.addEventListener("unhandledrejection",event=>{
+ if(window.__royalCreateAccount&&window.__royalLogin)return;
+ const detail=String(event.reason?.message||event.reason||"Unhandled startup rejection");
+ window.__royalAuthModuleError=detail;
+ window.__royalAuthModuleState="runtime-error";
+ console.error("[Royal Arena] Startup promise rejected:",event.reason);
+ const status=document.getElementById("shAuthStatus");
+ if(status)status.textContent="Royal Arena sign-in startup error: "+detail;
+});
 async function waitForAuth(){
  const deadline=Date.now()+20000;
  while(!window.__royalCreateAccount||!window.__royalLogin){
@@ -546,6 +565,7 @@ window.__royalAuthReady=Promise.resolve(false);
 window.__royalCreateAccount=createRoyalAccount;
 window.__royalSaveGuestName=async name=>saveAccountName(auth.currentUser,name);
 window.__royalLogin=loginRoyalAccount;
+window.__royalAuthModuleState="auth-ready";
 window.__royalResetPassword=async email=>{email=String(email||"").trim().toLowerCase();if(!email)throw new Error("Enter your email address first.");const {sendPasswordResetEmail}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");await sendPasswordResetEmail(auth,email);return true;};
 
 function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":(user?.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified?"Super Admin account signed in. Verify your email using the link sent to your inbox, then reload Royal Arena to unlock the Admin dashboard.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account."));}
