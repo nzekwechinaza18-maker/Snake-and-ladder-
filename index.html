@@ -255,8 +255,8 @@ function showHome(name){
   if(action==='leaderboard'){window.__royalOpenSocialPage('leaderboard','home');return}
   if(action==='settings'){window.__royalOpenSocialPage('profile','home');return}
  };
- document.getElementById('lobbyThemeToggle').onclick=()=>theme(document.body.dataset.theme==="dark"?"light":"dark");
- theme(localStorage.getItem("royalTheme")||"dark");
+ document.getElementById('lobbyThemeToggle').onclick=()=>window.__royalSetTheme?.(document.body.dataset.theme==="dark"?"light":"dark");
+ window.__royalSetTheme?.(localStorage.getItem("royalTheme")||"dark");
  document.getElementById('lobbySwitch').onclick=()=>showAuth('login');
  document.getElementById('adminHomeOpen').onclick=async()=>{flow.hidden=true;app.hidden=false;if(window.__royalOpenAdmin)await window.__royalOpenAdmin();else{app.hidden=true;flow.hidden=false;alert('Admin access is still checking. Please wait a moment and try again.')}};
  if(window.__royalCheckAdmin)window.__royalCheckAdmin().then(ok=>{const button=document.getElementById('adminHomeOpen');if(button)button.hidden=!ok}).catch(()=>{});
@@ -521,6 +521,8 @@ $("shLogout").onclick=async()=>{if(!confirm("Log out of this Royal Arena account
 
 const key=s=>safeName(s).toLowerCase().replace(/\s+/g,"_");
 function theme(t){t=t==="light"?"light":"dark";document.documentElement.dataset.theme=t;document.body.dataset.theme=t;localStorage.setItem("royalTheme",t);const toggle=$("lobbyThemeToggle");if(toggle){toggle.textContent=t==="dark"?"☀️":"🌙";toggle.setAttribute("aria-label",t==="dark"?"Switch to light theme":"Switch to dark theme");toggle.title=t==="dark"?"Switch to light theme":"Switch to dark theme";}}
+// Explicit bridge: the lobby is in a classic script; theme() lives in the module script.
+window.__royalSetTheme=theme;
 function setSocialPage(page){const pages={match:"shPageMatch",friends:"shPageFriends",profile:"shPageProfile",leaderboard:"shPageLeaderboard"};Object.entries(pages).forEach(([key,id])=>$(id).hidden=key!==page);document.querySelectorAll("[data-social-page]").forEach(b=>b.classList.toggle("active",b.dataset.socialPage===page));}
 function openSocialPage(page,backContext="home"){
  if(!["match","friends","profile","leaderboard"].includes(page))page="match";
