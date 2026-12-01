@@ -506,7 +506,7 @@ window.__royalOpenSocialPage=openSocialPage;
 function openHub(){openSocialPage("match","game")}
 document.querySelectorAll("[data-social-page]").forEach(b=>b.onclick=()=>openSocialPage(b.dataset.socialPage,"home"));
 $("shOpen").onclick=openHub;$("shClose").onclick=royalGoBack;
-$("shTheme").onclick=$("shThemeMain").onclick=()=>theme(document.body.dataset.theme==="dark"?"light":"dark");
+// Theme switching is bound only to the lobby toggle created by showHome().
 theme(localStorage.getItem("royalTheme")||"dark");
 function item(container,title,sub,button,fn){const el=document.createElement("div");el.className="sh-item";const left=document.createElement("div"),strong=document.createElement("b"),small=document.createElement("small");strong.textContent=title;small.textContent=sub||"";left.append(strong,document.createElement("br"),small);el.append(left);if(button){const b=document.createElement("button");b.className="sh-btn";b.textContent=button;b.onclick=fn;el.append(b)}$(container).append(el)}
 async function loadLeaderboard(){onValue(query(ref(db,"players"),orderByChild("elo"),limitToLast(100)),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{};if(Number(p.gamesPlayed)>0)arr.push(p)});arr.sort((a,b)=>(Number(b.gamesPlayed)||0)-(Number(a.gamesPlayed)||0)||(Number(b.elo)||1000)-(Number(a.elo)||1000));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+(p.name||"Player"),"Games played "+(Number(p.gamesPlayed)||0)+" • ELO "+(p.elo||1000)));if(!arr.length)$("shLeaderboard").textContent="No players have completed a game yet. Rankings will appear automatically after the first completed match.";},e=>say("Leaderboard: "+e.message))}
