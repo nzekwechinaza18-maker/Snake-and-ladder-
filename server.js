@@ -1,0 +1,274 @@
+"use strict";
+
+const express = require("express");
+const admin = require("firebase-admin");
+const { randomInt, randomUUID } = require("node:crypto");
+const {
+  createInitialState,
+  rollTurn,
+  applyPower,
+  finishForDeparture,
+  resetForRematch
+} = require("./game-engine");
+
+const app = express();
+const PORT = Number(process.env.PORT) || 10000;
+const PROJECT_ID = "snakes-3eed9";
+const DATABASE_URL = "https://snakes-3eed9-default-rtdb.firebaseio.com";
+const DEFAULT_ORIGIN = "https://snake-and-ladder-pshr.onrender.com";
+const allowedOrigins = new Set(
+  String(process.env.ALLOWED_ORIGINS || DEFAULT_ORIGIN)
+    .split(",").map((value) => value.trim()).filter(Boolean)
+);
+
+let firebaseReady = false;
+let firebaseConfigError = "Firebase Admin credentials are not configured.";
+try {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (raw) {
+    const serviceAccount = JSON.parse(raw);
+    if (serviceAccount.project_id !== PROJECT_ID) {
+      throw new Error("The configured Firebase service account belongs to the wrong project.");
+    }
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      databaseURL: DATABASE_URL
+    });
+    firebaseReady = true;
+    firebaseConfigError = "";
+  }
+} catch (error) {
+  firebaseConfigError = error.message || "Firebase Admin initialization failed.";
+  console.error("Firebase Admin configuration error:", firebaseConfigError);
+}
+
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(origin && !allowedOrigins.has(origin) ? 403 : 204);
+  next();
+});
+app.use(express.json({ limit: "24kb", strict: true }));
+
+const requestCounts = new Map();
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  const key = req.user.uid;
+  const current = requestCounts.get(key);
+  if (!current || now - current.startedAt >= 60000) {
+    requestCounts.set(key, { startedAt: now, count: 1 });
+    return next();
+  }
+  current.count += 1;
+  if (current.count > 45) return res.status(429).json({ error: "Too many match actions. Please wait a moment." });
+  next();
+}
+
+function requireFirebase(req, res, next) {
+  if (!firebaseReady) return res.status(503).json({ error: "Multiplayer authority is awaiting Firebase Admin configuration." });
+  next();
+}
+
+async function authenticate(req, res, next) {
+  try {
+    const header = String(req.headers.authorization || "");
+    const match = header.match(/^Bearer\s+(.+)$/i);
+    if (!match) return res.status(401).json({ error: "Sign in is required." });
+    req.user = await admin.auth().verifyIdToken(match[1]);
+    next();
+  } catch (_) {
+    res.status(401).json({ error: "Your sign-in session is invalid or expired. Please reconnect." });
+  }
+}
+
+function validateMatchId(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{10,80}$/.test(value);
+}
+
+async function loadRoom(matchId, uid) {
+  if (!validateMatchId(matchId)) {
+    const error = new Error("Invalid match identifier.");
+    error.status = 400;
+    throw error;
+  }
+  const snapshot = await admin.database().ref("matches/" + matchId).once("value");
+  const room = snapshot.val();
+  if (!room) {
+    const error = new Error("This match room no longer exists.");
+    error.status = 404;
+    throw error;
+  }
+  if (!room.players || !room.players[uid]) {
+    const error = new Error("You are not a player in this match.");
+    error.status = 403;
+    throw error;
+  }
+  return room;
+}
+
+function actionId(body) {
+  const id = body && body.actionId;
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{8,100}$/.test(id)) {
+    const error = new Error("A valid action identifier is required.");
+    error.status = 400;
+    throw error;
+  }
+  return id;
+}
+
+async function transactGame(matchId, operation, id) {
+  const gameRef = admin.database().ref("matches/" + matchId + "/gameState");
+  let failure = null;
+  const result = await gameRef.transaction((current) => {
+    if (!current) {
+      failure = new Error("The match has not started.");
+      failure.status = 409;
+      return;
+    }
+    if (current.lastAction && current.lastAction.id === id) return;
+    try {
+      const outcome = operation(current);
+      return outcome.state;
+    } catch (error) {
+      failure = error;
+      return;
+    }
+  }, undefined, false);
+  const state = result.snapshot.val();
+  if (!result.committed) {
+    if (state && state.lastAction && state.lastAction.id === id) return state;
+    throw failure || Object.assign(new Error("The match changed before this action could be applied. Please refresh the board."), { status: 409 });
+  }
+  return state;
+}
+
+app.get("/healthz", (_req, res) => {
+  if (!firebaseReady) return res.status(503).json({ status: "needs_configuration", detail: firebaseConfigError });
+  res.json({ status: "ok", authority: "firebase-admin", project: PROJECT_ID });
+});
+
+app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
+    if (room.status !== "waiting") return res.status(409).json({ error: "This room is not waiting to start." });
+    const capacity = ({ "1v1": 2, "2v1": 3, "2v2": 4, "3p": 3, "4p": 4 })[room.format];
+    const entries = Object.entries(room.players || {}).sort((a, b) => (Number(a[1].joinedAt) || 0) - (Number(b[1].joinedAt) || 0));
+    if (!capacity || entries.length !== capacity) return res.status(409).json({ error: "The room must be full before the match can start." });
+    if (!entries.some(([uid]) => uid === req.user.uid)) return res.status(403).json({ error: "The host is not in this match roster." });
+    const now = Date.now();
+    const players = entries.map(([uid, player]) => ({ uid, name: player.name, team: Number(player.team) || 0 }));
+    const gameState = createInitialState(players, now);
+    const updates = {};
+    updates["matches/" + matchId + "/status"] = "playing";
+    updates["matches/" + matchId + "/gameState"] = gameState;
+    updates["publicRooms/" + matchId + "/status"] = "playing";
+    await admin.database().ref().update(updates);
+    res.json({ state: gameState });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/roll", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    await loadRoom(matchId, req.user.uid);
+    const id = actionId(req.body);
+    const diceValue = randomInt(1, 7);
+    const state = await transactGame(matchId, (current) => rollTurn(current, req.user.uid, diceValue, Date.now(), id), id);
+    res.json({ state, action: state.lastAction, roll: state.lastAction && state.lastAction.roll });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/power", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    await loadRoom(matchId, req.user.uid);
+    const id = actionId(req.body);
+    const index = Number(req.body.powerIndex);
+    if (!Number.isInteger(index) || index < 0 || index > 1) return res.status(400).json({ error: "Invalid power-up selection." });
+    const state = await transactGame(matchId, (current) => applyPower(current, req.user.uid, index, Date.now(), id), id);
+    res.json({ state, action: state.lastAction });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/leave", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    const departedUid = String(req.body.departedUid || req.user.uid);
+    if (!room.players[departedUid]) return res.status(403).json({ error: "The departing player is not in this match." });
+    if (departedUid !== req.user.uid && room.presence?.[departedUid]?.online !== false) {
+      return res.status(403).json({ error: "A player can only be declared disconnected after Firebase confirms they are offline." });
+    }
+    const id = "leave_" + randomUUID().replace(/-/g, "");
+    const gameRef = admin.database().ref("matches/" + matchId + "/gameState");
+    const result = await gameRef.transaction((current) => {
+      if (!current || current.finished) return;
+      try { return finishForDeparture(current, departedUid, Date.now()).state; }
+      catch (_) { return; }
+    }, undefined, false);
+    const state = result.snapshot.val();
+    res.json({ state, changed: result.committed });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/rematch", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    const gameRef = admin.database().ref("matches/" + matchId + "/gameState");
+    const stateSnapshot = await gameRef.once("value");
+    const state = stateSnapshot.val();
+    if (!state || !state.finished) return res.status(409).json({ error: "The current round has not finished." });
+    const round = String(state.startedAt || "0");
+    await admin.database().ref("matches/" + matchId + "/rematchVotes/" + round + "/" + req.user.uid)
+      .set({ accepted: true, at: Date.now() });
+
+    const latestRoom = (await admin.database().ref("matches/" + matchId).once("value")).val() || room;
+    const playerIds = Object.keys(latestRoom.players || {});
+    const votes = latestRoom.rematchVotes?.[round] || {};
+    const everyoneAccepted = playerIds.length >= 2 && playerIds.every((uid) => votes[uid]?.accepted === true);
+    if (everyoneAccepted) {
+      const reset = await gameRef.transaction((current) => {
+        if (!current || !current.finished || String(current.startedAt || "0") !== round) return;
+        return resetForRematch(current, Date.now());
+      }, undefined, false);
+      const nextState = reset.snapshot.val();
+      return res.json({ accepted: true, reset: reset.committed, state: nextState });
+    }
+    res.json({ accepted: true, reset: false });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/close", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can close this room." });
+    if (room.status !== "waiting") return res.status(409).json({ error: "An active match cannot be closed as a waiting room." });
+    const updates = {};
+    updates["matches/" + matchId + "/status"] = "closed";
+    updates["matches/" + matchId + "/closedAt"] = Date.now();
+    updates["publicRooms/" + matchId] = null;
+    if (room.joinCode) updates["roomCodes/" + room.joinCode] = null;
+    await admin.database().ref().update(updates);
+    res.json({ closed: true });
+  } catch (error) { next(error); }
+});
+
+app.use((error, _req, res, _next) => {
+  const status = Number(error.status) || 500;
+  if (status >= 500) console.error("Multiplayer API error:", error.message || "Unknown error");
+  res.status(status).json({ error: status >= 500 ? "The multiplayer service could not complete that action. Please try again." : error.message });
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Royal Arena multiplayer API listening on port " + PORT);
+});
