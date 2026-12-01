@@ -209,6 +209,15 @@
           ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').isString() && newData.child('to').val() === $toUid && newData.child('status').isString() && newData.child('createdAt').isNumber())"
         }
       }
+    },
+    "voiceCallStatus": {
+      "$callerUid": {
+        ".read": "auth != null && auth.uid === $callerUid",
+        "$callId": {
+          ".write": "auth != null && (auth.uid === $callerUid || auth.uid === data.child('to').val())",
+          ".validate": "!newData.exists() || (newData.hasChildren(['from','fromName','to','status','createdAt']) && newData.child('from').val() === $callerUid && newData.child('to').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber())"
+        }
+      }
     }
   }
 }
