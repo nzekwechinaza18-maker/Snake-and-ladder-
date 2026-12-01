@@ -21,10 +21,6 @@
         },
         "$other": {
           ".validate": true
-        },
-        "friendCode": {
-          ".write": "auth != null && auth.uid === $uid && (!data.exists() || data.val() === newData.val())",
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/))"
         }
       },
       ".indexOn": [
@@ -167,6 +163,20 @@
             }
           }
         }
+      }
+    },
+    "friendCodeByUid": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{8}$/)"
+      }
+    },
+    "friendCodes": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['uid','name','createdAt']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('createdAt').isNumber()"
       }
     }
   }
