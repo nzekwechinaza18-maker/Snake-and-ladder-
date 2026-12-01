@@ -41,7 +41,7 @@ jobs:
           const publishers = [...html.matchAll(/window\.__royalPublishOnlineGame=async/g)];
           assert.equal(publishers.length, 1, 'Expected one shared online publishing function');
           assert.match(html.slice(publishers[0].index, publishers[0].index + 1800),
-            /startedAt:old\.startedAt\|\|Date\\.now\(\)/,
+            /startedAt:old\.startedAt\|\|Date\.now\(\)/,
             'The shared publisher must preserve the required startedAt field');
           const claims = [...html.matchAll(/window\.__royalOnlineClaimTurn=async/g)];
           assert.equal(claims.length, 1, 'Expected one shared online turn-claim function');
