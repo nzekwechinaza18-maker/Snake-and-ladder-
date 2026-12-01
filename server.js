@@ -3,6 +3,7 @@
 const express = require("express");
 const admin = require("firebase-admin");
 const { randomInt } = require("node:crypto");
+const { startBoardGame, applyBoardGameAction, publicState } = require("./board-game-engine");
 const {
   createInitialState,
   rollTurn,
@@ -318,6 +319,63 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
     }));
     res.json({ recorded: true, gameId, winnerUid: winner.uid, players: updated });
   } catch (error) { next(error); }
+});
+
+
+function boardGameId(value){return validateMatchId(value)}
+app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateLimit, async (req,res,next)=>{
+ try{
+  const {matchId}=req.params;if(!boardGameId(matchId))return res.status(400).json({error:"Invalid match identifier."});
+  const room=(await admin.database().ref("matches/"+matchId).once("value")).val();
+  if(!room)return res.status(404).json({error:"Room not found."});
+  if(!room.players?.[req.user.uid])return res.status(403).json({error:"You are not a player in this room."});
+  const type=String(room.gameType||"");
+  if(!["chess","uno"].includes(type))return res.status(400).json({error:"This room is not a Chess or UNO room."});
+  const roster=Object.entries(room.players).sort((a,b)=>(a[1].joinedAt||0)-(b[1].joinedAt||0)).map(([uid,p])=>({uid,name:p.name,team:p.team}));
+  if(type==="chess"&&roster.length!==2)return res.status(409).json({error:"Chess starts when exactly two players have joined."});
+  if(type==="uno"&&(roster.length<2||roster.length>4))return res.status(409).json({error:"UNO starts with two to four players."});
+  const sessionRef=admin.database().ref("boardGameSessions/"+matchId);
+  let prepared=null;try{prepared=startBoardGame(type,roster,Date.now())}catch(error){return res.status(error.status||400).json({error:error.message})}
+  const tx=await sessionRef.transaction(current=>current||prepared,undefined,false);
+  const session=tx.snapshot.val()||prepared;
+  if(!tx.committed&&!session)return res.status(409).json({error:"Could not initialise the board game."});
+  const updates={};updates["matches/"+matchId+"/status"]="playing";updates["matches/"+matchId+"/gameState"]=publicState(session);updates["matches/"+matchId+"/boardGameType"]=type;
+  await admin.database().ref().update(updates);
+  res.json({state:publicState(session),hand:session.hands?.[roster.findIndex(p=>p.uid===req.user.uid)]||[],alreadyStarted:!tx.committed});
+ }catch(error){next(error)}
+});
+app.get("/api/board-games/:matchId/state", requireFirebase, authenticate, async(req,res,next)=>{
+ try{
+  const {matchId}=req.params;const room=await loadRoom(matchId,req.user.uid);
+  if(!["chess","uno"].includes(room.gameType))return res.status(400).json({error:"This is not a Chess or UNO room."});
+  const session=(await admin.database().ref("boardGameSessions/"+matchId).once("value")).val();
+  if(!session)return res.status(409).json({error:"The board game has not started."});
+  const index=session.players.findIndex(p=>p.uid===req.user.uid);
+  res.json({state:publicState(session),hand:session.hands?.[index]||[]});
+ }catch(error){next(error)}
+});
+app.post("/api/board-games/:matchId/action", requireFirebase, authenticate, rateLimit, async(req,res,next)=>{
+ try{
+  const {matchId}=req.params;const room=await loadRoom(matchId,req.user.uid);
+  if(!["chess","uno"].includes(room.gameType))return res.status(400).json({error:"This is not a Chess or UNO room."});
+  let failure=null,updated=null;
+  const sessionRef=admin.database().ref("boardGameSessions/"+matchId);
+  const tx=await sessionRef.transaction(current=>{
+   if(!current){failure=Object.assign(new Error("The board game has not started."),{status:409});return}
+   try{updated=applyBoardGameAction(current,req.user.uid,req.body,Date.now());return updated}
+   catch(error){failure=error;return}
+  },undefined,false);
+  const session=tx.snapshot.val();
+  if(!tx.committed){
+   if(session?.state?.lastAction?.id===req.body?.actionId)return res.json({state:publicState(session),hand:session.hands?.[session.players.findIndex(p=>p.uid===req.user.uid)]||[]});
+   throw failure||Object.assign(new Error("The game changed before your action was applied. Refresh and try again."),{status:409});
+  }
+  const state=publicState(session);
+  const publicRef=admin.database().ref("matches/"+matchId+"/gameState");
+  await publicRef.transaction(current=>!current||Number(current.revision||0)<Number(state.revision||0)?state:current,undefined,false);
+  const index=session.players.findIndex(p=>p.uid===req.user.uid);
+  res.json({state,hand:session.hands?.[index]||[]});
+ }catch(error){next(error)}
 });
 
 app.get("/healthz", (_req, res) => {
