@@ -567,6 +567,38 @@ app.post("/api/matches/:matchId/leave", requireFirebase, authenticate, rateLimit
       await admin.database().ref("matches/" + matchId + "/players/" + req.user.uid).remove();
       return res.json({ left: true, closed: false });
     }
+    if (room.status === "playing" && ["chess","uno"].includes(room.gameType)) {
+      const sessionRef = admin.database().ref("boardGameSessions/" + matchId);
+      let departureError = null;
+      const result = await sessionRef.transaction((current) => {
+        if (!current || current.state?.finished) return;
+        const departed = current.players.find((player) => player.uid === departedUid);
+        if (!departed) {
+          departureError = Object.assign(new Error("The departing player is not in this board game."), { status: 403 });
+          return;
+        }
+        const winner = current.players.find((player) => player.uid !== departedUid);
+        if (!winner) {
+          departureError = Object.assign(new Error("There is no remaining opponent."), { status: 409 });
+          return;
+        }
+        current.state.finished = true;
+        current.state.winnerUid = winner.uid;
+        current.state.finishReason = "opponent_left";
+        current.state.revision = (Number(current.state.revision) || 0) + 1;
+        current.state.updatedAt = Date.now();
+        current.state.lastAction = { id: "leave-" + Date.now(), uid: departedUid, kind: "leave" };
+        return current;
+      }, undefined, false);
+      const session = result.snapshot.val();
+      if (departureError) throw departureError;
+      if (session) {
+        const state = publicState(session);
+        await admin.database().ref("matches/" + matchId + "/gameState")
+          .transaction((current) => !current || Number(current.revision || 0) < Number(state.revision || 0) ? state : current, undefined, false);
+        return res.json({ state, changed: result.committed });
+      }
+    }
     if (room.status === "playing" && room.gameState?.finished) {
       const updates = {};
       if (room.host === req.user.uid || departedUid === room.host) {
