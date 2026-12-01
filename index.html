@@ -108,9 +108,28 @@ button:hover:not(:disabled){filter:brightness(1.13);border-color:#f0d18a}
 .game-chat-panel{background:linear-gradient(150deg,#302419,#17130f);border-color:#9c7d49}
 .rules{color:#c4aa7c}
 @media(max-width:650px){.scene-frame{border-width:4px}.roll{min-width:116px}}
-</style></head>
+</style>
+<style>
+#adminDashboard{position:fixed;inset:0;z-index:1200;display:none;overflow:auto;padding:14px;background:radial-gradient(ellipse at top,#304437,#141b16 65%,#090d0a);color:#f4ead7}
+#adminDashboard.open{display:block}
+.admin-wrap{max-width:1100px;margin:auto;display:grid;gap:12px}
+.admin-head,.admin-card{background:linear-gradient(145deg,#302719,#19160f);border:1px solid #b99a60;border-radius:15px;padding:14px;box-shadow:0 10px 28px #0007}
+.admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.admin-title{font:700 clamp(22px,4vw,30px) Georgia,serif;color:#f0d9a5}
+.admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-stat{padding:14px;border:1px solid #665333;border-radius:12px;background:#17170f}
+.admin-stat b{display:block;font-size:25px;color:#f1d28e}
+.admin-stat span,.admin-muted{font-size:12px;color:#c7b995}
+.admin-card h2{font-size:16px;color:#f0d9a5;margin:0 0 10px}
+.admin-list{display:grid;gap:7px}
+.admin-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px;border:1px solid #55462f;border-radius:9px;background:#15130e;font-size:13px;overflow-wrap:anywhere}
+.admin-row small{display:block;color:#c7b995;font-size:11px;margin-top:3px}
+#adminStatus{min-height:18px;color:#e3c27c;font-size:12px}
+@media(max-width:650px){#adminDashboard{padding:8px}.admin-grid{grid-template-columns:1fr}.admin-head,.admin-card{padding:11px}}
+</style>
+</head>
 <body><section id="introFlow"><div class="intro-panel" id="introPanel"><div class="intro-mark"><span class="bishop">♗</span><span class="die">⚄</span></div><div class="intro-brand">ROYAL ARENA</div><div class="intro-kicker">THE ROYAL TABLETOP</div><div class="intro-dots" aria-label="Loading"><i></i><i></i><i></i></div><p>Preparing your royal game…</p></div></section><main class="app" hidden>
-<header class="top"><div class="brand"><div class="mark">♗</div><div><div class="title">SNAKES &amp; LADDERS 3D</div><div class="sub">THE ROYAL TABLETOP • RACE TO 100</div></div></div><div class="actions"><button id="shThemeMain">🌙</button><button id="shOpen">🏆 Arena</button><button id="soundBtn">🔊</button><button id="settingsBtn">⚙</button><button id="newBtn">＋ New</button><button id="leaveGameBtn" hidden>↩ Leave Game</button></div></header>
+<header class="top"><div class="brand"><div class="mark">♗</div><div><div class="title">SNAKES &amp; LADDERS 3D</div><div class="sub">THE ROYAL TABLETOP • RACE TO 100</div></div></div><div class="actions"><button id="shThemeMain">🌙</button><button id="adminOpen" hidden>👑 Admin</button><button id="shOpen">🏆 Arena</button><button id="soundBtn">🔊</button><button id="settingsBtn">⚙</button><button id="newBtn">＋ New</button><button id="leaveGameBtn" hidden>↩ Leave Game</button></div></header>
 <section class="players" id="players"></section>
 <section class="scene-frame"><div id="scene" aria-label="Interactive three dimensional snakes and ladders board"></div><div class="die-readout">LAST ROLL <b id="dieValue">⚀</b></div><div class="scene-hint">Drag to rotate • Pinch or scroll to zoom</div></section>
 <section class="panel turnbar"><div><div class="turn-title" id="turnTitle">Player 1's turn</div><div class="turn-hint" id="turnHint">Roll a total of 6 to begin</div></div><button class="primary roll" id="rollBtn">🎲 ROLL DICE</button></section>
@@ -126,7 +145,16 @@ button:hover:not(:disabled){filter:brightness(1.13);border-color:#f0d18a}
 <section class="sh-card"><h2>🎮 Match room</h2><div class="sh-row"><select id="shFormat"><option value="1v1">1 vs 1</option><option value="2v1">2 vs 1</option><option value="2v2">2 vs 2</option><option value="3p">3 players (free-for-all)</option><option value="4p">4 players (free-for-all)</option></select><select id="shDice" aria-label="Dice count"><option value="1" selected>One die</option></select></div><div class="sh-row"><button class="sh-btn sh-primary" id="shQuick">⚡ Quick match</button><button class="sh-btn" id="shPublic">Public room</button><button class="sh-btn" id="shPrivate">Private room</button></div><div class="sh-row"><input id="shCode" maxlength="6" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC123"><button class="sh-btn" id="shJoin">Join room</button></div><div class="sh-status" id="shMatchStatus">Create or join a room.</div><div class="sh-list" id="shRoomRoster">No room joined yet.</div><div class="sh-row"><button class="sh-btn sh-primary" id="shStartMatch" disabled>▶ Start match (host)</button><button class="sh-btn" id="shLeaveRoom" disabled>Leave room</button></div><h2 style="margin-top:13px">🌐 Open public rooms</h2><div class="sh-list" id="shPublicRooms">Connecting to lobby…</div><div class="sh-muted">Quick match searches for 15 seconds before offering a bot-filled practice room.</div></section>
 <section class="sh-card"><h2>💬 Room chat</h2><div class="sh-row"><select id="shAudience"><option value="all">Everyone</option><option value="team">My team</option><option value="opponents">Opponents</option></select><span class="sh-muted">1v1 routes to the opponent.</span></div><div class="sh-chat" id="shChat">Join a room to chat.</div><div id="shTyping" class="chat-typing" aria-live="polite"></div><div class="sh-row" style="margin-top:8px"><input id="shMessage" maxlength="240" placeholder="Write a message…"><button class="sh-btn sh-primary" id="shSendChat">Send</button></div></section>
 </div><div class="sh-muted">Ranked results must be verified by trusted server code. Never use public database write access for ELO or match outcomes.</div>
-</div></section><div class="overlay" id="overlay"><section class="modal" id="modal"><div class="hero-orbit"><span class="hero-bishop">♗</span><span class="hero-die">⚄</span><span class="orbit-star s1">✦</span><span class="orbit-star s2">✧</span></div><div class="sub">THE ULTIMATE BOARD GAME</div><h2>Enter the Adventure</h2><p>Climb the ladders, avoid the snakes and race to square 100 on a fully 3D tabletop.</p><div class="field"><label for="playerCount">NUMBER OF PLAYERS</label><select id="playerCount"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4">4 Players</option></select></div><div class="field"><label for="botCount">SMART AI OPPONENTS</label><select id="botCount"><option value="0">All human players</option><option value="1">1 smart bot</option><option value="2">2 smart bots</option><option value="3">3 smart bots</option></select></div><div class="field"><label for="botLevel">BOT INTELLIGENCE</label><select id="botLevel"><option value="easy">Friendly</option><option value="smart" selected>Smart</option><option value="expert">Expert strategist</option></select></div><div class="choice" id="namesChoice"><button class="selected" data-names="classic">Classic names</button><button data-names="fun">Fun names</button><button data-names="custom">Custom names</button></div><button class="primary" id="startBtn">▶ START YOUR GAME</button><div class="small">REAL 3D MODELS • ROTATABLE CAMERA • SMART AI</div></section></div>
+</div></section>
+<section id="adminDashboard" aria-label="Royal Arena Super Admin Dashboard">
+ <div class="admin-wrap">
+  <header class="admin-head"><div><div class="admin-title">👑 ROYAL ARENA — SUPER ADMIN</div><div class="admin-muted" id="adminIdentity">Verifying administrator…</div></div><div class="sh-row"><button class="sh-btn" id="adminRefresh">↻ Refresh</button><button class="sh-btn" id="adminClose">✕ Close</button></div></header>
+  <div id="adminStatus" role="status" aria-live="polite">Checking secure administrator access…</div>
+  <div class="admin-grid"><div class="admin-stat"><b id="adminPlayerCount">—</b><span>Registered player profiles</span></div><div class="admin-stat"><b id="adminMatchCount">—</b><span>Recorded matches / rooms</span></div><div class="admin-stat"><b id="adminLiveCount">—</b><span>Rooms marked as playing</span></div></div>
+  <section class="admin-card"><h2>Player directory</h2><div class="admin-muted">Read-only view. Player accounts and records are not changed from this dashboard.</div><div class="admin-list" id="adminPlayers">Not loaded.</div></section>
+  <section class="admin-card"><h2>Recent game rooms</h2><div class="admin-muted">Room status and player count; no game data is modified.</div><div class="admin-list" id="adminMatches">Not loaded.</div></section>
+ </div>
+</section><div class="overlay" id="overlay"><section class="modal" id="modal"><div class="hero-orbit"><span class="hero-bishop">♗</span><span class="hero-die">⚄</span><span class="orbit-star s1">✦</span><span class="orbit-star s2">✧</span></div><div class="sub">THE ULTIMATE BOARD GAME</div><h2>Enter the Adventure</h2><p>Climb the ladders, avoid the snakes and race to square 100 on a fully 3D tabletop.</p><div class="field"><label for="playerCount">NUMBER OF PLAYERS</label><select id="playerCount"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4">4 Players</option></select></div><div class="field"><label for="botCount">SMART AI OPPONENTS</label><select id="botCount"><option value="0">All human players</option><option value="1">1 smart bot</option><option value="2">2 smart bots</option><option value="3">3 smart bots</option></select></div><div class="field"><label for="botLevel">BOT INTELLIGENCE</label><select id="botLevel"><option value="easy">Friendly</option><option value="smart" selected>Smart</option><option value="expert">Expert strategist</option></select></div><div class="choice" id="namesChoice"><button class="selected" data-names="classic">Classic names</button><button data-names="fun">Fun names</button><button data-names="custom">Custom names</button></div><button class="primary" id="startBtn">▶ START YOUR GAME</button><div class="small">REAL 3D MODELS • ROTATABLE CAMERA • SMART AI</div></section></div>
 <script>
 (()=>{const flow=document.getElementById('introFlow'),panel=document.getElementById('introPanel'),app=document.querySelector('.app');const wait=ms=>new Promise(r=>setTimeout(r,ms));let currentName='';
 async function waitForAuth(){const deadline=Date.now()+20000;while(!window.__royalCreateAccount&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200));if(!window.__royalCreateAccount)throw new Error('Royal Arena is taking too long to connect. Please check your connection and refresh.');await window.__royalAuthReady;}
@@ -277,7 +305,7 @@ window.__royalStartGame=startGame;window.__royalShowSetup=showSetup;window.__roy
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getDatabase,ref,set,get,update,push,remove,onValue,query,orderByChild,equalTo,limitToLast,runTransaction,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,signInAnonymously,createUserWithEmailAndPassword,signInWithEmailAndPassword,EmailAuthProvider,linkWithCredential,signOut,sendEmailVerification,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;
@@ -317,7 +345,7 @@ async function createRoyalAccount(name,email,password){
 async function loginRoyalAccount(email,password){
  email=String(email||"").trim().toLowerCase();if(!email||!password)throw new Error("Enter your email and password.");
  const result=await signInWithEmailAndPassword(auth,email,password);const user=result.user;await user.reload();await user.getIdToken(true);if(user.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&!user.emailVerified){await sendEmailVerification(user);}await ensurePlayerProfile(user);
- $("shName").value=profile.name;$("shIdentity").textContent=profile.name+" • ELO "+profile.elo+" • ⭐ "+(profile.starRating||"5.0");showAuthState(user);return {name:profile.name,email:user.email};
+ $("shName").value=profile.name;$("shIdentity").textContent=profile.name+" • ELO "+profile.elo+" • ⭐ "+(profile.starRating||"5.0");showAuthState(user);await updateAdminVisibility();return {name:profile.name,email:user.email};
 }
 window.__royalAuthReady=Promise.resolve(false);
 window.__royalCreateAccount=createRoyalAccount;
@@ -326,6 +354,72 @@ window.__royalLogin=loginRoyalAccount;
 window.__royalResetPassword=async email=>{email=String(email||"").trim().toLowerCase();if(!email)throw new Error("Enter your email address first.");const {sendPasswordResetEmail}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");await sendPasswordResetEmail(auth,email);return true;};
 
 function showAuthState(user){$("shLogout").hidden=!!user?.isAnonymous;setAuthStatus(user?.isAnonymous?"Guest account active. Create an account to preserve this profile across devices.":"Permanent account active: "+(user?.email||"Email account")+". Your progress is linked to this account.");}
+const ADMIN_EMAIL="nzekwechinaza18@gmail.com";
+let adminAuthorized=false;
+async function isVerifiedSuperAdmin(){
+ const user=auth.currentUser;
+ if(!user||user.isAnonymous)return false;
+ try{
+  await user.reload();
+  const fresh=auth.currentUser;
+  if(!fresh||fresh.email?.toLowerCase()!==ADMIN_EMAIL||!fresh.emailVerified)return false;
+  const token=await fresh.getIdTokenResult(true);
+  return token.claims.email===ADMIN_EMAIL&&token.claims.email_verified===true;
+ }catch(error){console.warn("Admin verification check failed:",error);return false}
+}
+async function updateAdminVisibility(){
+ adminAuthorized=await isVerifiedSuperAdmin();
+ $("adminOpen").hidden=!adminAuthorized;
+ if(!adminAuthorized&&$("adminDashboard").classList.contains("open"))closeAdminDashboard();
+ if(adminAuthorized)$("adminIdentity").textContent=ADMIN_EMAIL+" • verified Super Admin";
+}
+function closeAdminDashboard(){$("adminDashboard").classList.remove("open");}
+async function loadAdminDashboard(){
+ if(!await isVerifiedSuperAdmin()){adminAuthorized=false;$("adminOpen").hidden=true;closeAdminDashboard();$("adminStatus").textContent="Access denied. Sign in with the verified Super Admin email.";return}
+ adminAuthorized=true;
+ $("adminIdentity").textContent=ADMIN_EMAIL+" • verified Super Admin";
+ $("adminStatus").textContent="Loading protected Firebase records…";
+ $("adminRefresh").disabled=true;
+ try{
+  const [playersSnap,matchesSnap]=await Promise.all([get(ref(db,"players")),get(ref(db,"matches"))]);
+  if(!await isVerifiedSuperAdmin())throw new Error("Administrator verification expired. Sign in again.");
+  const players=[],matches=[];
+  playersSnap.forEach(child=>players.push({uid:child.key,...(child.val()||{})}));
+  matchesSnap.forEach(child=>matches.push({id:child.key,...(child.val()||{})}));
+  players.sort((a,b)=>(Number(b.elo)||1000)-(Number(a.elo)||1000));
+  matches.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+  $("adminPlayerCount").textContent=String(players.length);
+  $("adminMatchCount").textContent=String(matches.length);
+  $("adminLiveCount").textContent=String(matches.filter(m=>m.status==="playing").length);
+  const playerList=$("adminPlayers");playerList.replaceChildren();
+  players.slice(0,40).forEach(p=>{
+   const row=document.createElement("div");row.className="admin-row";
+   const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),elo=document.createElement("span");
+   name.textContent=String(p.name||"Unnamed player");meta.textContent="ELO "+(Number(p.elo)||1000)+" • Wins "+(Number(p.wins)||0)+" • Losses "+(Number(p.losses)||0);
+   elo.textContent="Player";left.append(name,meta);row.append(left,elo);playerList.append(row);
+  });
+  if(!players.length)playerList.textContent="No player profiles found.";
+  if(players.length>40){const note=document.createElement("div");note.className="admin-muted";note.textContent="Showing the top 40 players by ELO.";playerList.append(note)}
+  const matchList=$("adminMatches");matchList.replaceChildren();
+  matches.slice(0,30).forEach(m=>{
+   const row=document.createElement("div");row.className="admin-row";
+   const left=document.createElement("div"),name=document.createElement("b"),meta=document.createElement("small"),status=document.createElement("span");
+   const roster=m.players&&typeof m.players==="object"?Object.keys(m.players).length:0;
+   name.textContent=String(m.hostName||"Game room");meta.textContent=String(m.format||"Room")+" • "+roster+" player(s) • "+(m.createdAt?new Date(m.createdAt).toLocaleString():"date unavailable");
+   status.textContent=String(m.status||"unknown");left.append(name,meta);row.append(left,status);matchList.append(row);
+  });
+  if(!matches.length)matchList.textContent="No game rooms found.";
+  $("adminStatus").textContent="Protected records loaded successfully. This dashboard is currently read-only.";
+ }catch(error){
+  console.error("Admin dashboard load failed:",error);
+  $("adminStatus").textContent="Could not load admin data: "+(error?.message||"Firebase access failed")+". Check that the published Realtime Database rules match the verified-admin policy.";
+ }finally{$("adminRefresh").disabled=false}
+}
+$("adminOpen").onclick=async()=>{if(!await isVerifiedSuperAdmin()){await updateAdminVisibility();return}$("adminDashboard").classList.add("open");await loadAdminDashboard()};
+$("adminRefresh").onclick=()=>loadAdminDashboard();
+$("adminClose").onclick=closeAdminDashboard;
+onAuthStateChanged(auth,()=>{updateAdminVisibility().catch(error=>console.warn("Admin visibility check:",error))});
+
 $("shRegister").onclick=async()=>{const btn=$("shRegister");btn.disabled=true;try{const{email,password}=validateAuth();const name=safeName($("shName").value)||safeName(profile?.name);await createRoyalAccount(name,email,password);setAuthStatus("Account ready. Your profile is saved.");}catch(e){console.error("Account registration failed:",e);setAuthStatus("Could not create account: "+(e.code==="auth/email-already-in-use"?"This email already has an account. Please use Log in.":e.message))}finally{btn.disabled=false}};
 $("shLogin").onclick=async()=>{const btn=$("shLogin");btn.disabled=true;try{const{email,password}=validateAuth();await loginRoyalAccount(email,password);setAuthStatus("Logged in successfully. Your saved profile is loaded.");}catch(e){console.error("Account login failed:",e);setAuthStatus("Login failed: "+(e.code==="auth/invalid-credential"?"Email or password is incorrect.":e.message))}finally{btn.disabled=false}};
 $("shLogout").onclick=async()=>{if(!confirm("Log out of this Royal Arena account on this device?"))return;try{await signOut(auth);await signInAnonymously(auth);await ensurePlayerProfile(auth.currentUser);location.reload()}catch(e){setAuthStatus("Could not log out: "+e.message)}};
