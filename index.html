@@ -355,6 +355,7 @@ function ensureRoyalGameNav(){
 }
 function showModes(name,game="snake"){
  royalBackContext="modes";setRoyalBackVisible(true);currentName=name||currentName||"Player";
+ document.getElementById("socialHub")?.classList.remove("open");app.hidden=true;flow.hidden=false;
  const selected=["snake","chess","uno"].includes(game)?game:"snake";window.__royalSelectedGame=selected;ensureRoyalGameNav();
  const details={
   snake:{title:"SNAKE & LADDERS",icon:"🐍",copy:"The original fully 3D tabletop. Rotate the board, create rooms or join friends.",actions:'<button type="button" class="intro-primary" data-mode="online">🌐 ONLINE MATCH</button><button type="button" class="intro-choice" data-mode="ai">🤖 PLAY WITH AI</button><button type="button" class="intro-choice" data-mode="local">👥 LOCAL PASS & PLAY</button>'},
