@@ -1,0 +1,29 @@
+name: Multiplayer security tests
+
+on:
+  push:
+    branches:
+      - security/server-authoritative-multiplayer
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Run game-engine regression tests
+        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check game-engine.js
+          node --check test/game-engine.test.js
