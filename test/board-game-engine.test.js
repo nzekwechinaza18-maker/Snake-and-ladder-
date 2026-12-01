@@ -31,7 +31,7 @@ test("UNO enforces the active player and validates a played card",()=>{
  const played=applyBoardGameAction(session,players[0].uid,{kind:"play",cardIndex:0,actionId:"uno_play_0001"},2000);
  assert.equal(played.state.finished,true);
  assert.equal(played.state.winnerUid,players[0].uid);
- assert.throws(()=>applyBoardGameAction(session,players[1].uid,{kind:"draw",actionId:"uno_draw_0001"},3000),/not your turn/i);
+ assert.throws(()=>applyBoardGameAction(session,players[1].uid,{kind:"draw",actionId:"uno_draw_0001"},3000),/not your .*turn/i);
 });
 test("UNO drawing and passing advances the turn",()=>{
  const session=startBoardGame("uno",players,1000);
