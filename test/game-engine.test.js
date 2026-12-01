@@ -126,8 +126,10 @@ test("a player cannot roll out of turn or forge a finished state", () => {
 
 test("previously processed action IDs cannot be replayed", () => {
   const first = rollTurn(stateAt([5, 0]), "uid-0", 2, 2000, "action_replay_01");
+  const second = rollTurn(first.state, "uid-1", 2, 3000, "action_next_001");
+  assert.equal(second.state.current, 0);
   assert.throws(
-    () => rollTurn(first.state, "uid-0", 2, 3000, "action_replay_01"),
+    () => rollTurn(second.state, "uid-0", 2, 4000, "action_replay_01"),
     /already been processed/i
   );
 });
