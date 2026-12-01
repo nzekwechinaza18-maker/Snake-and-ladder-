@@ -361,7 +361,6 @@ async function leaveRoom(){
   const room=snap.val();
   if(room.status==="playing"&&!room.gameState?.finished){
    await finishMatchForDeparture(id,me.uid);
-   await update(ref(db,"matches/"+id+"/departures/"+me.uid),{left:true,at:Date.now(),name:profile?.name||"Player"});
   }else if(room.host===me.uid){
    await set(ref(db,"matches/"+id+"/status"),"closed");
    await set(ref(db,"matches/"+id+"/closedAt"),Date.now());
