@@ -199,7 +199,7 @@ app.post("/api/matches/:matchId/join", requireFirebase, authenticate, rateLimit,
           : count % 2;
       const name = String(accountProfile.name || "Player").replace(/[.#$[\]\/]/g, "").slice(0, 18) || "Player";
       const joinedAt = Date.now();
-      const player = { name, team, joinedAt };
+      const player = { name, team, joinedAt, serverJoinedAt: joinedAt };
       outcome = { joined: true, alreadyJoined: false, player };
       return { ...room, players: { ...players, [req.user.uid]: player } };
     }, undefined, false);
@@ -218,6 +218,16 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
     if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
+    for (const [playerUid, player] of Object.entries(room.players || {})) {
+      if (playerUid === room.host || player.serverJoinedAt) continue;
+      const queueSnapshot = room.format === "1v1"
+        ? await admin.database().ref("matchQueue/1v1/" + playerUid).once("value")
+        : null;
+      const queueEntry = queueSnapshot && queueSnapshot.val();
+      if (!queueEntry || queueEntry.matchedRoomId !== matchId || queueEntry.matchedBy !== room.host || queueEntry.claimed !== room.host) {
+        return res.status(403).json({ error: "A match roster entry could not be verified. Recreate the room and invite players to join normally." });
+      }
+    }
 
     let failure = null;
     let createdState = null;
