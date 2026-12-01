@@ -57,8 +57,15 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "24kb", strict: true }));
 
 const requestCounts = new Map();
+let lastRateLimitSweep = 0;
 function rateLimit(req, res, next) {
   const now = Date.now();
+  if (now - lastRateLimitSweep > 300000) {
+    for (const [uid, entry] of requestCounts) {
+      if (now - entry.startedAt > 120000) requestCounts.delete(uid);
+    }
+    lastRateLimitSweep = now;
+  }
   const key = req.user.uid;
   const current = requestCounts.get(key);
   if (!current || now - current.startedAt >= 60000) {
@@ -191,6 +198,76 @@ app.post("/api/friends/ensure", requireFirebase, authenticate, rateLimit, async 
     updates["outgoingRequests/" + friendUid + "/" + uid] = null;
     await database.ref().update(updates);
     res.json({ friends: true, repaired: !mine.exists() || !theirs.exists(), acceptedRequest: !!matchingRequest });
+  } catch (error) { next(error); }
+});
+
+
+app.post("/api/friends/remove", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const uid = req.user.uid;
+    const friendUid = String(req.body?.friendUid || "");
+    if (!/^[A-Za-z0-9_-]{20,128}$/.test(friendUid) || friendUid === uid) {
+      return res.status(400).json({ error: "A valid friend account is required." });
+    }
+    const database = admin.database();
+    const [mine, theirs] = await Promise.all([
+      database.ref("friends/" + uid + "/" + friendUid).once("value"),
+      database.ref("friends/" + friendUid + "/" + uid).once("value")
+    ]);
+    if (!mine.exists() && !theirs.exists()) return res.status(404).json({ error: "This friendship no longer exists." });
+    const updates = {};
+    updates["friends/" + uid + "/" + friendUid] = null;
+    updates["friends/" + friendUid + "/" + uid] = null;
+    await database.ref().update(updates);
+    res.json({ removed: true });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimit, async (req, res, next) => {
+  try {
+    const { matchId } = req.params;
+    const room = await loadRoom(matchId, req.user.uid);
+    const state = room.gameState;
+    if (!state?.finished || !Array.isArray(state.players) || !state.winnerUid) {
+      return res.status(409).json({ error: "Only a completed match can be recorded." });
+    }
+    const winner = state.players.find((player) => player.uid === state.winnerUid);
+    if (!winner) return res.status(409).json({ error: "The completed match has no valid winner." });
+    const gameId = matchId + ":" + String(state.startedAt || "0");
+    const teamRatings = new Map();
+    for (const player of state.players) {
+      const snapshot = await admin.database().ref("players/" + player.uid + "/elo").once("value");
+      const rating = Math.max(100, Math.min(5000, Number(snapshot.val()) || 1000));
+      teamRatings.set(player.uid, rating);
+    }
+    const updated = await Promise.all(state.players.map(async (player) => {
+      const playerRef = admin.database().ref("players/" + player.uid);
+      const result = await playerRef.transaction((current) => {
+        if (!current || !current.name) return;
+        const processed = Array.isArray(current.processedMatchIds) ? current.processedMatchIds : [];
+        if (processed.includes(gameId)) return;
+        const opposing = state.players.filter((other) => Number(other.team) !== Number(player.team));
+        const opponentAverage = opposing.length
+          ? opposing.reduce((sum, other) => sum + (teamRatings.get(other.uid) || 1000), 0) / opposing.length
+          : 1000;
+        const ownRating = teamRatings.get(player.uid) || 1000;
+        const expected = 1 / (1 + Math.pow(10, (opponentAverage - ownRating) / 400));
+        const won = Number(player.team) === Number(winner.team);
+        const nextElo = Math.max(100, Math.min(5000, Math.round(ownRating + 24 * ((won ? 1 : 0) - expected))));
+        return {
+          ...current,
+          elo: nextElo,
+          gamesPlayed: (Number(current.gamesPlayed) || 0) + 1,
+          wins: (Number(current.wins) || 0) + (won ? 1 : 0),
+          losses: (Number(current.losses) || 0) + (won ? 0 : 1),
+          lastGameId: gameId,
+          lastGameAt: Date.now(),
+          processedMatchIds: [...processed, gameId].slice(-200)
+        };
+      }, undefined, false);
+      return { uid: player.uid, recorded: result.committed };
+    }));
+    res.json({ recorded: true, gameId, winnerUid: winner.uid, players: updated });
   } catch (error) { next(error); }
 });
 
