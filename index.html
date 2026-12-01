@@ -673,7 +673,7 @@ async function refreshSocial(){
  onValue(ref(db,"friendRequests/"+me.uid),s=>{
   $("shIncoming").replaceChildren();
   s.forEach(c=>{const x=c.val();item("shIncoming",x.fromName,"Friend request","Accept",async()=>{
-   try{await set(ref(db,"friends/"+me.uid+"/"+x.from),{name:x.fromName,at:Date.now()});await set(ref(db,"friends/"+x.from+"/"+me.uid),{name:profile.name,at:Date.now()});await remove(ref(db,"friendRequests/"+me.uid+"/"+c.key));await remove(ref(db,"outgoingRequests/"+x.from+"/"+me.uid));say("Friend request accepted.");}
+   try{await ensureFriendship(x.from);say("Friend request accepted.");}
    catch(e){say("Could not accept request: "+e.message)}
   })});
   if(!$("shIncoming").children.length)$("shIncoming").textContent="None yet";
@@ -702,10 +702,27 @@ async function refreshSocial(){
  },e=>say("Friends: "+e.message));
 }
 function stopFriendPresenceListeners(){Object.values(friendPresenceStops).forEach(stop=>{try{stop()}catch{}});friendPresenceStops={};}
+async function ensureFriendship(friendUid){
+ const user=auth.currentUser;
+ if(!user)throw new Error("Sign in before opening a private conversation.");
+ if(!friendUid||friendUid===user.uid)throw new Error("Choose another player.");
+ const token=await user.getIdToken();
+ const response=await fetch("https://royal-arena-multiplayer-api.onrender.com/api/friends/ensure",{
+  method:"POST",
+  headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+  body:JSON.stringify({friendUid})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Could not verify this friendship.");
+ return data;
+}
+window.__royalEnsureFriendship=ensureFriendship;
+
 async function openFriendConversation(uid,name){
  if(!uid||uid===me?.uid)throw new Error("Choose an accepted friend to chat with.");
+ await ensureFriendship(uid);
  const [mine,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
- if(!mine.exists()||!theirs.exists())throw new Error("Private chat is available only between accepted friends.");
+ if(!mine.exists()||!theirs.exists())throw new Error("This friendship could not be verified on both accounts.");
  if(stopFriendChat){stopFriendChat();stopFriendChat=null;}
  const pair=[me.uid,uid].sort(),path="friendChats/"+pair[0]+"/"+pair[1]+"/messages";
  activeFriendChat=path;activeFriendUid=uid;
@@ -733,8 +750,9 @@ async function sendFriendChat(){
  const input=$("shFriendChatInput"),message=String(input.value||"").trim();
  if(!message)return;
  if(message.length>240)throw new Error("Messages must be 240 characters or fewer.");
+ await ensureFriendship(uid);
  const [mine,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
- if(!mine.exists()||!theirs.exists())throw new Error("You can message only an accepted friend.");
+ if(!mine.exists()||!theirs.exists())throw new Error("This friendship could not be verified on both accounts.");
  await set(push(ref(db,path)),{uid:me.uid,name:profile?.name||"Player",text:message,at:Date.now()});
  input.value="";
 }
@@ -1018,7 +1036,7 @@ window.__royalAuthReady=(async()=>{try{try{await setPersistence(auth,browserLoca
 <script type="module" id="royalVoiceModule">
 import{getApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getDatabase,ref,set,get,update,remove,onValue,onChildAdded,push,onDisconnect}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import{getAuth}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const app=getApp(),db=getDatabase(app),auth=getAuth(app),$=id=>document.getElementById(id);
 let rtcConfig={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]};
 let rtcConfigExpiresAt=0,rtcConfigLoading=null;
@@ -1061,8 +1079,8 @@ async function startRoomVoice(){if(!roomId||!uid)throw new Error("Join a multipl
 async function stopRoomVoice(){roomVoiceOn=false;if(roomStop){roomStop();roomStop=null}if(roomId&&uid)await remove(ref(db,"voiceRooms/"+roomId+"/members/"+uid)).catch(()=>{});for(const key of [...peers.keys()])if(key.startsWith(roomId+"::"))closePeer(key);if(localStream&&!activePrivateCall){localStream.getTracks().forEach(t=>t.stop());localStream=null}if($("voiceRoomJoin"))$("voiceRoomJoin").disabled=!roomId;if($("voiceRoomMute"))$("voiceRoomMute").disabled=true;if($("voiceRoomLeave"))$("voiceRoomLeave").disabled=true;status(roomId?"Room voice is off.":"Join a room to enable voice chat.");}
 async function setMute(){muted=!muted;if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=!muted);$("voiceRoomMute").textContent=muted?"Unmute microphone":"Mute microphone";status(muted?"Your microphone is muted.":"Your microphone is live in the room.");}
 async function isFriend(peer){const a=await get(ref(db,"friends/"+uid+"/"+peer));return a.exists()}
-async function callFriend(peer,friendName){unlockVoiceAudio();if(!uid||peer===uid)throw new Error("Select an accepted friend.");if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");if(activePrivateCall)throw new Error("Finish your current private call first.");const callId=push(ref(db,"voiceCalls/"+peer)).key;activePrivateCall={callId,peer,caller:true};$("voicePrivateEnd").disabled=false;const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now()};await set(incomingRef,callData);await set(statusRef,callData);callStop=onValue(statusRef,async snap=>{const v=snap.val();if(!v||v.status==="declined"||v.status==="ended"){await endPrivateCall(false);status(v?.status==="declined"?"Friend declined the call.":"Call ended.");return}if(v.status==="accepted"&&!peers.has("call_"+callId+"::"+peer)){try{await connectPeer(peer,"call_"+callId,"call",true);status("Calling "+friendName+"…")}catch(e){status("Call setup failed: "+e.message)}}});status("Calling "+friendName+"… waiting for them to answer.");}
-async function acceptCall(callId,caller,callerName){unlockVoiceAudio();if(activePrivateCall)throw new Error("Finish your current call first.");if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");activePrivateCall={callId,peer:caller,caller:false};$("voicePrivateEnd").disabled=false;await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"accepted",answeredAt:Date.now()});await update(ref(db,"voiceCallStatus/"+caller+"/"+callId),{status:"accepted",answeredAt:Date.now()});callStop=onValue(ref(db,"voiceCalls/"+uid+"/"+callId),async snap=>{if(snap.val()?.status==="ended"){await endPrivateCall(false);status("Friend ended the call.")}});try{await connectPeer(caller,"call_"+callId,"call",false);status("Private voice call with "+callerName+" is connected.")}catch(e){status("Could not connect call: "+e.message);await endPrivateCall(true)}}
+async function callFriend(peer,friendName){unlockVoiceAudio();if(!uid||peer===uid)throw new Error("Select an accepted friend.");if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(peer);if(!(await isFriend(peer)))throw new Error("Voice calls are only available to accepted friends.");if(activePrivateCall)throw new Error("Finish your current private call first.");const callId=push(ref(db,"voiceCalls/"+peer)).key;activePrivateCall={callId,peer,caller:true};$("voicePrivateEnd").disabled=false;const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now()};await set(incomingRef,callData);await set(statusRef,callData);callStop=onValue(statusRef,async snap=>{const v=snap.val();if(!v||v.status==="declined"||v.status==="ended"){await endPrivateCall(false);status(v?.status==="declined"?"Friend declined the call.":"Call ended.");return}if(v.status==="accepted"&&!peers.has("call_"+callId+"::"+peer)){try{await connectPeer(peer,"call_"+callId,"call",true);status("Calling "+friendName+"…")}catch(e){status("Call setup failed: "+e.message)}}});status("Calling "+friendName+"… waiting for them to answer.");}
+async function acceptCall(callId,caller,callerName){unlockVoiceAudio();if(activePrivateCall)throw new Error("Finish your current call first.");if(window.__royalEnsureFriendship)await window.__royalEnsureFriendship(caller);if(!(await isFriend(caller)))throw new Error("This caller is not an accepted friend.");activePrivateCall={callId,peer:caller,caller:false};$("voicePrivateEnd").disabled=false;await update(ref(db,"voiceCalls/"+uid+"/"+callId),{status:"accepted",answeredAt:Date.now()});await update(ref(db,"voiceCallStatus/"+caller+"/"+callId),{status:"accepted",answeredAt:Date.now()});callStop=onValue(ref(db,"voiceCalls/"+uid+"/"+callId),async snap=>{if(snap.val()?.status==="ended"){await endPrivateCall(false);status("Friend ended the call.")}});try{await connectPeer(caller,"call_"+callId,"call",false);status("Private voice call with "+callerName+" is connected.")}catch(e){status("Could not connect call: "+e.message);await endPrivateCall(true)}}
 async function endPrivateCall(notify=true){const c=activePrivateCall;if(!c)return;if(callStop){callStop();callStop=null}closePeer("call_"+c.callId+"::"+c.peer);if(notify){const path="voiceCalls/"+(c.caller?c.peer:uid)+"/"+c.callId;await update(ref(db,path),{status:"ended",endedAt:Date.now()}).catch(()=>{});await update(ref(db,"voiceCallStatus/"+(c.caller?uid:c.peer)+"/"+c.callId),{status:"ended",endedAt:Date.now()}).catch(()=>{})}activePrivateCall=null;$("voicePrivateEnd").disabled=true;if(localStream&&!roomVoiceOn){localStream.getTracks().forEach(t=>t.stop());localStream=null}status("Private call ended.");}
 function renderIncoming(callId,v){
  const box=$("voiceIncoming");if(!box)return;
@@ -1090,7 +1108,34 @@ function listenIncoming(){
 window.royalVoiceCallFriend=(peer,friendName)=>callFriend(peer,friendName||"Friend").catch(e=>status(e.message));
 window.addEventListener("royal:room",async e=>{const d=e.detail;if(roomId&&roomId!==d?.roomId)await stopRoomVoice();roomId=d?.roomId||null;if(d){uid=d.uid;name=d.name||"Player";$("voiceRoomJoin").disabled=false;status("Room joined. Enable your microphone to talk with everyone here.")}else{roomId=null;$("voiceRoomJoin").disabled=true;status("Join a room to enable voice chat.")}});
 $("voiceRoomJoin").onclick=()=>startRoomVoice().catch(e=>status("Could not start room voice: "+e.message));$("voiceRoomMute").onclick=()=>setMute().catch(e=>status(e.message));$("voiceRoomLeave").onclick=()=>stopRoomVoice().catch(e=>status(e.message));$("voicePrivateEnd").onclick=()=>endPrivateCall(true).catch(e=>status(e.message));
-window.__royalVoiceReady=(async()=>{try{await window.__royalAuthReady;const user=auth.currentUser;if(!user)throw new Error("Player account is not connected.");uid=user.uid;const p=await get(ref(db,"players/"+uid));name=p.val()?.name||"Player";listenIncoming();return true}catch(e){status("Voice services unavailable: "+e.message);console.error("Royal voice startup:",e);return false}})();
+window.__royalVoiceReady=new Promise(resolve=>{
+ let firstAuthEvent=true;
+ onAuthStateChanged(auth,async user=>{
+  if(!user){
+   if(incomingStop){incomingStop();incomingStop=null;}
+   uid=null;
+   if(firstAuthEvent){firstAuthEvent=false;resolve(false);}
+   return;
+  }
+  try{
+   await window.__royalAuthReady;
+   const nextUid=user.uid;
+   if(uid&&uid!==nextUid){
+    if(activePrivateCall)await endPrivateCall(true);
+    if(incomingStop){incomingStop();incomingStop=null;}
+   }
+   uid=nextUid;
+   const p=await get(ref(db,"players/"+uid));
+   name=p.val()?.name||"Player";
+   listenIncoming();
+   if(firstAuthEvent){firstAuthEvent=false;resolve(true);}
+  }catch(e){
+   status("Voice services unavailable: "+e.message);
+   console.error("Royal voice startup:",e);
+   if(firstAuthEvent){firstAuthEvent=false;resolve(false);}
+  }
+ });
+});
 window.addEventListener("beforeunload",()=>{if(localStream)localStream.getTracks().forEach(t=>t.stop());for(const peer of [...peers.keys()])closePeer(peer)});
 </script>
 <script id="personalMusicPlayerScript">
