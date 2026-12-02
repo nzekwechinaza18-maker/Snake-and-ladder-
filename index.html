@@ -930,6 +930,18 @@ async function recordLeaderboardGame(gameId){
  }catch(e){console.warn("Leaderboard update unavailable:",e.message)}
 }
 window.__royalRecordLeaderboardGame=recordLeaderboardGame;
+const boardGameRecordsPending=new Set();
+window.__royalRecordBoardGame=async(roomId,gameType,state)=>{
+ if(!roomId||!["chess","uno"].includes(gameType)||!state?.finished)return;
+ const key=roomId+":"+gameType+":"+String(state.startedAt||"0");
+ if(boardGameRecordsPending.has(key))return;
+ boardGameRecordsPending.add(key);
+ try{
+  const result=await royalApi("/api/board-games/"+encodeURIComponent(roomId)+"/record",{});
+  if(result.recorded)console.info(gameType.toUpperCase()+" leaderboard result recorded.");
+ }catch(error){console.warn(gameType.toUpperCase()+" leaderboard update unavailable:",error.message);}
+ finally{boardGameRecordsPending.delete(key);}
+};
 async function findPlayerByName(n){
  const wanted=String(n||"").trim().toLowerCase();
  if(!wanted)return null;
