@@ -240,6 +240,138 @@ button.primary,.intro-primary,.sh-primary,#startBtn,#rollBtn{color:#fff!importan
 @media(max-width:650px){.app{gap:9px!important}.top{align-items:flex-start!important}.actions{flex-wrap:wrap!important}.actions button{min-height:38px!important}.scene-frame{height:min(60vh,650px)!important;min-height:310px!important;border-width:5px!important}#rollBtn{min-width:130px!important}.modal{padding:20px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="royalDesignDiscipline">
+/* Royal Arena — cohesive mobile-first interface system */
+:root{
+  --ra-ink:#18364f;--ra-muted:#657f94;--ra-blue:#168bd2;--ra-blue-deep:#0874bd;
+  --ra-sky:#eaf7ff;--ra-line:#d9eaf5;--ra-white:#fff;--ra-surface:#f8fcff;
+  --ra-shadow:0 12px 34px rgba(28,91,132,.10);--ra-radius:22px;
+  --ra-safe-top:env(safe-area-inset-top,0px);--ra-safe-bottom:env(safe-area-inset-bottom,0px)
+}
+html{min-height:100%;background:#f4faff}
+body{min-height:100dvh;padding:0!important;color:var(--ra-ink)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+button,select,input,textarea{font:inherit}
+button{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,filter .16s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #71c8f6!important;outline-offset:3px}
+button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+/* App shell and clear content hierarchy */
+.app{width:min(1160px,100%);min-height:100dvh;margin:0 auto;padding:calc(12px + var(--ra-safe-top)) clamp(12px,2.4vw,26px) calc(18px + var(--ra-safe-bottom));gap:14px!important;align-content:start}
+.top{position:sticky;top:calc(8px + var(--ra-safe-top));z-index:20;display:flex;align-items:center;gap:14px;padding:13px 16px!important;border:1px solid var(--ra-line)!important;border-radius:24px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 8px 26px rgba(31,91,130,.10)!important;backdrop-filter:blur(18px)}
+.brand{min-width:0;flex:1}.mark{width:46px;height:46px;flex:0 0 46px;border-radius:15px!important;background:linear-gradient(145deg,#e8f8ff,#9cddff)!important;color:#0878bd!important;font-size:31px!important;box-shadow:0 6px 16px #50b7ed30!important}
+.title{font-size:clamp(15px,2.4vw,21px)!important;font-weight:850!important;letter-spacing:-.45px!important;color:#173b57!important}
+.sub{font-size:9px!important;letter-spacing:1.15px!important;color:#7892a6!important}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:58%;overflow-x:auto;scrollbar-width:none}.actions::-webkit-scrollbar{display:none}
+.actions button{flex:0 0 auto;min-height:38px;padding:8px 11px;border:1px solid #d9e9f3!important;border-radius:12px!important;background:#f5faff!important;color:#31546d!important;box-shadow:none!important;font-size:12px;font-weight:750}
+.actions button#newBtn{background:linear-gradient(135deg,#2aa9ef,#087bc6)!important;color:white!important;border-color:#168bd2!important;box-shadow:0 5px 12px #168bd233!important}
+#royalGraphicsPanel{border:1px solid var(--ra-line)!important;border-radius:18px!important;background:#fff!important;color:var(--ra-ink)!important;box-shadow:var(--ra-shadow)!important}
+#royalGraphicsPanel label,#royalGraphicsPanel .royal-graphics-head b{color:#315b78!important}
+#royalGraphicsPanel select{background:#f7fbff!important;color:#24465f!important;border-color:#d5e7f2!important}
+/* Player status cards */
+.players{gap:10px!important}
+.player{min-height:68px;padding:11px 13px!important;border:1px solid var(--ra-line)!important;border-radius:18px!important;background:linear-gradient(145deg,#fff,#f4faff)!important;box-shadow:0 5px 15px rgba(31,91,130,.07)!important}
+.player.active{border:1.5px solid #36a9e8!important;background:linear-gradient(145deg,#f2fbff,#e2f5ff)!important;box-shadow:0 0 0 3px #8ed8ff35,0 8px 20px #168bd21c!important}
+.pname{font-size:13px!important;color:#244d69!important}.pstat{font-size:10px!important;color:#7891a4!important}
+.piece-icon{filter:drop-shadow(0 3px 3px #1c426333)}
+/* Keep the 3D game artwork untouched; improve only its presentation frame */
+.scene-frame{height:min(66vh,760px)!important;min-height:330px!important;border:1px solid #b9dced!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 42%,#286b49,#102b20 78%)!important;box-shadow:0 16px 38px rgba(22,62,84,.18),inset 0 1px 0 #ffffff70!important}
+.die-readout{border:1px solid #ffffff75!important;border-radius:15px!important;background:rgba(13,35,48,.82)!important;backdrop-filter:blur(12px);box-shadow:0 8px 24px #0003!important}
+.scene-hint{border:1px solid #ffffff40;border-radius:10px!important;background:rgba(13,35,48,.72)!important;backdrop-filter:blur(8px)}
+/* One clear primary action, with secondary controls visually quieter */
+.turnbar{display:flex;align-items:center;gap:14px;padding:15px 17px!important;border:1px solid var(--ra-line)!important;border-radius:20px!important;background:#fff!important;box-shadow:var(--ra-shadow)!important}
+.turn-title{font-size:16px!important;color:#1b4b6c!important}.turn-hint{font-size:11px!important;color:#7891a4!important}
+.turn-actions{gap:8px!important}
+#powerBtn{border:1px solid #d9e9f3!important;border-radius:13px!important;background:#f2f8fc!important;color:#42647a!important;box-shadow:none!important}
+#rollBtn{min-height:52px!important;min-width:148px!important;padding:11px 18px!important;border:1px solid #087bc6!important;border-radius:15px!important;background:linear-gradient(135deg,#31b4f5,#087bc6)!important;color:#fff!important;font-size:14px!important;font-weight:850!important;letter-spacing:.35px;box-shadow:0 6px 0 #0867a6,0 11px 22px #168bd233!important}
+#rollBtn:disabled{filter:grayscale(.35);opacity:.65}
+.bottom{grid-template-columns:minmax(0,1fr) auto!important;gap:9px!important}
+.message{min-height:50px!important;padding:12px 15px!important;border:1px solid var(--ra-line)!important;border-radius:16px!important;background:#fff!important;color:#45647a!important;box-shadow:0 4px 14px #1f5b8210!important}
+#rulesBtn{border:1px solid var(--ra-line)!important;border-radius:14px!important;background:#f3f9fd!important;color:#3a617b!important;box-shadow:none!important}
+.rules{font-size:10px!important;color:#8499aa!important;letter-spacing:.15px}
+/* Consistent surfaces across Arena, dialogs, chat and settings */
+#socialHub{padding:calc(12px + var(--ra-safe-top)) 14px calc(16px + var(--ra-safe-bottom))!important;background:linear-gradient(160deg,#f8fcff,#edf7fd 62%,#f8faff)!important;color:var(--ra-ink)!important}
+.sh-wrap{width:min(1040px,100%);gap:14px!important}
+.sh-head,.sh-card{border:1px solid var(--ra-line)!important;border-radius:20px!important;background:rgba(255,255,255,.96)!important;color:var(--ra-ink)!important;box-shadow:var(--ra-shadow)!important}
+.sh-title,.sh-card h2{color:#204b68!important}.sh-muted,.sh-item small{color:#71899b!important}
+.sh-item{border:1px solid #e0edf5!important;border-radius:14px!important;background:#f7fbfe!important;color:#294e68!important}
+.sh-row input,.sh-row select,.sh-chat,.game-chat-feed{border:1px solid #d8e8f2!important;border-radius:12px!important;background:#f7fbfe!important;color:#24465f!important}
+.sh-btn{border:1px solid #d5e7f2!important;border-radius:12px!important;background:#f2f8fc!important;color:#315a74!important;box-shadow:none!important}
+.sh-primary{border-color:#168bd2!important;background:linear-gradient(135deg,#31b4f5,#087bc6)!important;color:#fff!important}
+.sh-msg,.game-chat-feed p{border:1px solid #dfebf3!important;border-radius:12px!important;background:#edf6fc!important;color:#294d67!important}
+.game-chat-panel{border:1px solid var(--ra-line)!important;border-radius:18px!important;background:#fff!important;color:var(--ra-ink)!important;box-shadow:0 16px 40px #1f5b8220!important}
+.game-chat-toggle{border:1px solid #d7eaf5!important;background:linear-gradient(145deg,#fff,#e4f5ff)!important;color:#087bc6!important;box-shadow:0 8px 24px #168bd233!important}
+/* Clean sign-in, onboarding and game-selection surfaces */
+#introFlow{padding:calc(16px + var(--ra-safe-top)) 14px calc(16px + var(--ra-safe-bottom))!important;background:radial-gradient(ellipse at 8% 0,#d8f3ff 0,transparent 34%),radial-gradient(ellipse at 95% 8%,#f5eaff 0,transparent 29%),linear-gradient(145deg,#fff,#f1f8fd 68%,#edf5ff)!important;color:var(--ra-ink)!important}
+.intro-panel{width:min(900px,100%)!important;max-height:calc(100dvh - 32px - var(--ra-safe-top) - var(--ra-safe-bottom));overflow:auto;padding:clamp(20px,4vw,38px)!important;border:1px solid var(--ra-line)!important;border-radius:26px!important;background:rgba(255,255,255,.96)!important;color:var(--ra-ink)!important;box-shadow:0 22px 70px rgba(31,91,130,.13)!important;backdrop-filter:blur(18px)}
+.intro-brand{color:#174b70!important;text-shadow:none!important}
+.intro-kicker,.lobby-edition{color:#7894a8!important}
+.intro-panel h1,.lobby-welcome h1{color:#1d4967!important}
+.intro-panel p,.lobby-welcome p{color:#6c8497!important}
+.intro-mark{border-color:#d8f1ff!important;background:radial-gradient(circle at 34% 25%,#fff,#bce9ff 52%,#72cafa 100%)!important;box-shadow:inset 0 0 0 6px #ffffff9c,0 10px 28px #168bd226!important}
+.intro-mark .bishop{color:#087bc6!important;text-shadow:0 4px 10px #087bc633!important}
+.intro-input{border:1px solid #d4e7f2!important;border-radius:14px!important;background:#f7fbfe!important;color:#24465f!important}
+.intro-actions{gap:10px!important}
+.intro-choice,.intro-choice.lobby-card,.intro-choice.lobby-feature{min-height:86px;padding:15px!important;border:1px solid #dcebf4!important;border-radius:17px!important;background:linear-gradient(145deg,#fff,#f2f9fe)!important;color:#244b67!important;box-shadow:0 5px 16px #1f5b8210!important;text-align:left}
+.intro-choice b,.intro-choice.lobby-card b,.intro-choice.lobby-feature b{color:#1d4d6c!important}
+.intro-choice span,.intro-choice.lobby-card>span:not(.lobby-card-icon),.intro-choice.lobby-feature>span:not(.lobby-card-icon){color:#71899b!important}
+.lobby-top{border-bottom:1px solid #e4eef5!important}
+.lobby-profile{border:1px solid #dceaf3!important;border-radius:17px!important;background:#f6fbfe!important;box-shadow:none!important}
+.lobby-profile b,.lobby-player-copy b{color:#214d6b!important}
+.lobby-profile span,.lobby-player-copy span{color:#71899b!important}
+.lobby-section-label,.lobby-eyebrow{color:#168bd2!important}
+.lobby-section-heading{color:#315a74!important}
+.lobby-admin{border:1px solid #d7e8f2!important;border-radius:15px!important;background:#f2f8fc!important;color:#315a74!important}
+.royal-lobby-social-nav button{border:1px solid #dcebf4!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#eff8fe)!important;color:#1d4d6c!important;box-shadow:0 5px 16px #1f5b8210!important}
+.royal-lobby-social-nav button b{color:#1e4e6d!important}.royal-lobby-social-nav button small{color:#71899b!important}
+#royalGameNav{border:1px solid #dcebf4!important;border-radius:18px!important;background:rgba(255,255,255,.94)!important;box-shadow:0 12px 32px #1f5b8220!important;backdrop-filter:blur(16px)}
+#royalGameNav button{border:1px solid #dcebf4!important;border-radius:13px!important;background:#f5faff!important;color:#315a74!important;box-shadow:none!important}
+#royalGameNav button.active{border-color:#5bbcf0!important;background:#e5f6ff!important;color:#087bc6!important;box-shadow:0 0 0 3px #83d2ff30!important}
+/* Dialogs: calm, legible, predictable */
+.overlay{background:rgba(17,38,54,.48)!important;backdrop-filter:blur(10px)!important}
+.modal{width:min(480px,100%)!important;padding:clamp(20px,4vw,30px)!important;border:1px solid #dcebf4!important;border-radius:24px!important;background:#fff!important;color:var(--ra-ink)!important;box-shadow:0 26px 90px rgba(17,54,78,.22)!important}
+.modal h2{color:#1c4b6b!important}.modal p,.small{color:#6b8396!important}
+.modal label{color:#42647c!important}.modal select{border:1px solid #d6e7f1!important;border-radius:12px!important;background:#f7fbfe!important;color:#24465f!important}
+.modal button:not(.primary){border:1px solid #d8e8f2!important;border-radius:12px!important;background:#f4f9fd!important;color:#315a74!important;box-shadow:none!important}
+.modal .primary{border:1px solid #168bd2!important;border-radius:14px!important;background:linear-gradient(135deg,#31b4f5,#087bc6)!important;color:#fff!important;box-shadow:0 5px 0 #0867a6!important}
+/* Admin and active-call panels inherit the same system */
+#adminDashboard{background:linear-gradient(160deg,#f8fcff,#eaf5fc)!important;color:var(--ra-ink)!important}
+.admin-head,.admin-card{border:1px solid var(--ra-line)!important;border-radius:18px!important;background:#fff!important;color:var(--ra-ink)!important;box-shadow:var(--ra-shadow)!important}
+.admin-title,.admin-card h2,.admin-stat b{color:#1c4d6d!important}.admin-muted,.admin-stat span,.admin-row small{color:#71899b!important}
+.admin-stat,.admin-row{border:1px solid #e1edf5!important;border-radius:13px!important;background:#f7fbfe!important;color:#31546d!important}
+#royalActiveCall{border:1px solid var(--ra-line)!important;border-radius:20px!important;background:rgba(255,255,255,.97)!important;color:var(--ra-ink)!important;box-shadow:0 18px 55px #1f5b8230!important;backdrop-filter:blur(18px)}
+#royalActiveCall .rac-title,#royalActiveCall .rac-name{color:#214d6b!important}#royalActiveCall .rac-sub{color:#71899b!important}
+#royalActiveCall .rac-avatar{background:linear-gradient(145deg,#e3f6ff,#8ed8ff)!important;color:#087bc6!important}
+#royalActiveCall button{border:1px solid #dcebf4!important;border-radius:12px!important;background:#f3f9fd!important;color:#315a74!important;box-shadow:none!important}
+#royalActiveCall #racEnd{background:linear-gradient(145deg,#f06b75,#c52c43)!important;color:#fff!important}
+@media(max-width:760px){
+ .app{padding-left:10px;padding-right:10px;gap:11px!important}
+ .top{position:relative;top:auto;align-items:flex-start!important;flex-wrap:wrap;padding:11px!important}
+ .brand{width:100%;flex:1 1 100%}.actions{width:100%;max-width:100%;justify-content:flex-start;padding:2px 0 1px}
+ .actions button{font-size:11px!important}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .player{min-height:60px;padding:8px!important}
+ .scene-frame{height:min(58vh,610px)!important;min-height:300px!important;border-radius:21px!important}
+ .turnbar{align-items:flex-start!important;flex-direction:column!important;padding:13px!important}
+ .turn-actions{width:100%;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important}
+ #powerBtn,#rollBtn{width:100%;min-width:0!important}
+ .bottom{grid-template-columns:minmax(0,1fr) auto!important}
+ .message{font-size:11px!important}
+ .intro-panel{padding:20px 16px!important;border-radius:22px!important}
+ .intro-actions{grid-template-columns:1fr!important}
+ .royal-lobby-social-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #royalGameNav{left:50%!important;top:auto!important;bottom:calc(8px + var(--ra-safe-bottom))!important;transform:translateX(-50%)!important;flex-direction:row!important;width:max-content;max-width:calc(100vw - 16px);overflow-x:auto}
+ #royalGameNav button{width:54px!important;min-height:52px!important}
+ .royal-game-lobby{padding-left:0!important;padding-bottom:76px}
+}
+@media(max-width:390px){
+ .title{font-size:14px!important}.sub{font-size:8px!important;letter-spacing:.7px!important}
+ .actions button{padding:7px 9px!important}.scene-frame{min-height:270px!important}
+ .bottom{grid-template-columns:1fr!important}#rulesBtn{justify-self:end}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
 </head>
 <body><button id="royalBackButton" class="royal-back-button" type="button" aria-label="Go back" hidden>← Back</button><section id="introFlow"><div class="intro-panel" id="introPanel"><div class="intro-mark"><span class="bishop">♗</span><span class="die">⚄</span></div><div class="intro-brand">ROYAL ARENA</div><div class="intro-kicker">THE ROYAL TABLETOP</div><div class="intro-dots" aria-label="Loading"><i></i><i></i><i></i></div><p>Preparing your royal game…</p><p class="intro-loading-caption">Calm down, fresher.</p></div></section><main class="app" hidden>
 <header class="top"><div class="brand"><div class="mark">♗</div><div><div class="title">SNAKES &amp; LADDERS 3D</div><div class="sub">THE ROYAL TABLETOP • ARCADE EDITION • RACE TO 100</div></div></div><div class="actions"><button id="shOpen">🏆 Arena</button><button id="soundBtn" title="Mute or unmute game audio">🔊</button><button id="audioSettingsBtn" title="Music and sound settings">♫</button><button id="pmOpen" title="Open your personal music player">🎵 My Music</button><button id="graphicsSettingsBtn" type="button" title="Graphics quality">▧ Graphics</button><button id="settingsBtn">⚙</button><button id="newBtn">＋ New</button><button id="leaveGameBtn" hidden>↩ Leave Game</button></div></header>
