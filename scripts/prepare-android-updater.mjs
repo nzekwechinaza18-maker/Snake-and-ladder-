@@ -3,6 +3,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const android = path.join(root, "android");
+const applicationId = "com.royalarena.game"; // Must match capacitor.config.json and the APK package name.
 if (!fs.existsSync(android)) throw new Error("Capacitor Android project was not generated.");
 
 function findFile(dir, filename) {
