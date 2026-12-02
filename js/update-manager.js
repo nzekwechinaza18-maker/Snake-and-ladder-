@@ -41,18 +41,15 @@
       if (!response.ok) throw new Error("Update service returned " + response.status);
       const latest = await response.json();
       const latestCode = Number(latest.versionCode);
-      const currentCode = Number(window.RoyalArenaAndroidVersionCode || 0);
-      if (!Number.isSafeInteger(latestCode) || !latest.apkUrl || latestCode < 1) throw new Error("Invalid update information.");
-      if (currentCode && latestCode <= currentCode) return;
-      if (!currentCode) {
-        message("A new version is available. Open the update button after the app's native updater is enabled.");
-        return;
-      }
       const plugin = nativePlugin();
+      if (!Number.isSafeInteger(latestCode) || !latest.apkUrl || latestCode < 1) throw new Error("Invalid update information.");
       if (!plugin) {
         message("A new version is available, but this app build does not yet include the secure Android download component.");
         return;
       }
+      const installed = await plugin.getAppVersion();
+      const currentCode = Number(installed.versionCode);
+      if (!Number.isSafeInteger(currentCode) || currentCode < 1 || latestCode <= currentCode) return;
       if (activeDownload) return;
       activeDownload = true;
       message("A new version is available. Downloading it automatically…");
