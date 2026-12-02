@@ -91,4 +91,29 @@ button.primary,.intro-primary,.sh-primary,.rg-btn.primary{background:linear-grad
  if(die){let previous=die.textContent;new MutationObserver(()=>{if(die.textContent!==previous){previous=die.textContent;die.classList.remove('ra-die-pop');void die.offsetWidth;die.classList.add('ra-die-pop');burst(document.querySelector('.scene-frame'),10)}}).observe(die,{childList:true,characterData:true,subtree:true})}
  const message=document.getElementById('message');
  if(message){let previous=message.textContent;new MutationObserver(()=>{const next=message.textContent||'';if(next!==previous){previous=next;if(/win|winner|victory|wins|champion|climb|power.?up|bonus/i.test(next)){message.classList.remove('ra-die-pop');void message.offsetWidth;message.classList.add('ra-die-pop');burst(document.querySelector('.scene-frame'),20)}}}).observe(message,{childList:true,characterData:true,subtree:true})}
+ // Short, soft menu chimes complement the existing game soundtrack and dice effects.
+ let menuAudio=null;
+ function playMenuChime(){
+  try{
+   if(localStorage.getItem('royalSound')==='off')return;
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   if(!menuAudio)menuAudio=new AC();
+   if(menuAudio.state==='suspended')menuAudio.resume().catch(()=>{});
+   const now=menuAudio.currentTime;
+   [659.25,880].forEach((hz,i)=>{
+    const osc=menuAudio.createOscillator(),gain=menuAudio.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(hz,now+i*.045);
+    gain.gain.setValueAtTime(.0001,now+i*.045);
+    gain.gain.exponentialRampToValueAtTime(.035,now+i*.045+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+i*.045+.13);
+    osc.connect(gain);gain.connect(menuAudio.destination);
+    osc.start(now+i*.045);osc.stop(now+i*.045+.15);
+   });
+  }catch(error){/* Audio is optional; never block a game action. */}
+ }
+ document.addEventListener('click',event=>{
+  const target=event.target.closest('#introFlow [data-home],#introFlow #lobbyMusicOpen,#introFlow #lobbyProfileOpen,#socialHub .sh-btn,#royalBoardGame .rg-btn,#settingsBtn,#rulesBtn,#graphicsSettingsBtn,#audioSettingsBtn,#pmOpen');
+  if(target&&!target.disabled&&target.id!=='soundBtn')playMenuChime();
+ },{passive:true});
+
 })();
