@@ -54,8 +54,21 @@ jobs:
       - name: Restore stable debug signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: royal-arena-debug-keystore-${{ runner.os }}-v1
+          path: .github/android-signing/debug.keystore
+          key: royal-arena-debug-keystore-${{ runner.os }}-v2
+
+      - name: Create stable debug signing key when needed
+        run: |
+          mkdir -p .github/android-signing
+          if [ ! -f .github/android-signing/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore .github/android-signing/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Set Android version code
         env:
@@ -67,6 +80,17 @@ jobs:
           gradle = Path("android/app/build.gradle")
           source = gradle.read_text()
           build_number = int(os.environ["BUILD_NUMBER"])
+          signing = """    signingConfigs {
+                  debug {
+                      storeFile file("../../.github/android-signing/debug.keystore")
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+          """
+          if "android-signing/debug.keystore" not in source:
+              source = source.replace("android {", "android {\\n" + signing, 1)
           source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {build_number + 1}", source, count=1)
           source, name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.{build_number}"', source, count=1)
           if code_count != 1 or name_count != 1:
