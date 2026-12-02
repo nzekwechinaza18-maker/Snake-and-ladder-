@@ -45,7 +45,7 @@ assert.ok(code.includes('fetch(ROYAL_API_BASE+"/api/notifications/register"'), "
 assert.ok(code.includes('fetch(ROYAL_API_BASE+"/api/notifications/send"'), "Push delivery must target the multiplayer API");
 assert.ok(code.includes("const registration=await navigator.serviceWorker.ready"), "Push setup must reuse the app service-worker registration");
 assert.ok(code.includes("firebase.messaging().onBackgroundMessage"), "Background push handler is missing from the shared service worker");
-assert.doesNotMatch(code, /firebase-messaging-sw\\.js/, "A second root-scope messaging worker must not replace the app cache worker");
+assert.doesNotMatch(code, /firebase-messaging-sw\.js/, "A second root-scope messaging worker must not replace the app cache worker");
 
 assert.ok(code.includes("function initSocialNotifications("), "Friends inbox listeners are missing");
 assert.ok(code.includes("function markFriendChatRead("), "Private chat read markers are missing");
