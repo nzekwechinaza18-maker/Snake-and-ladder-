@@ -101,3 +101,100 @@ function resolveWild(c){if(c.value==="wild4"){uno.penalty+=4;advanceUno();}else 
 function advanceUno(){uno.current=(uno.current+uno.direction+uno.players.length)%uno.players.length;}
 function endUnoTurn(){if(!uno||uno.players[uno.current].bot||!uno.drawn||(onlineSession&&uno.current!==uno.meIndex))return;if(onlineSession){submitOnlineAction({kind:"pass"}).catch(e=>{const el=root.querySelector(".rg-status");if(el)el.textContent=e.message;});return;}uno.drawn=false;uno.drawnCard=null;advanceUno();renderUno();scheduleUnoBot();}
 function scheduleUnoBot(){clearTimeout(unoBotTimer);if(!uno||uno.finished||!uno.players[uno.current].bot)return;unoBotTimer=setTimeout(()=>{if(!uno||uno.finished)return;const p=uno.players[uno.current];if(uno.unoPending!==null&&uno.unoPending!==uno.current)uno.unoPending=null;if(uno.penalty){drawCards(p,uno.penalty);uno.penalty=0;advanceUno();renderUno();scheduleUnoBot();return;}const candidates=p.hand.map((c,i)=>({c,i})).filter(x=>canPlay(x.c,p.hand));if(candidates.length){candidates.sort((a,b)=>(a.c.value==="wild4"?1:0)-(b.c.value==="wild4"?1:0));applyCard(p,candidates[0].i);}else{const drawn=drawCards(p,1)[0];if(drawn&&canPlay(drawn,p.hand)){applyCard(p,p.hand.indexOf(drawn));}else{advanceUno();renderUno();scheduleUnoBot();}}},700);}
+
+/* Android WebView stability fix:
+   Keep the chessboard in a single, flat compositing layer. The previous
+   perspective/rotateX/preserve-3d stack intermittently lost its painted
+   contents on mobile GPUs while the surrounding page remained visible. */
+const chessWebViewStabilityStyle=document.createElement("style");
+chessWebViewStabilityStyle.id="royal-chess-webview-stability";
+chessWebViewStabilityStyle.textContent=`
+#royalBoardGame .rg-chess-layout>div:first-child{
+  perspective:none!important;
+  perspective-origin:initial!important;
+  transform:none!important;
+  overflow:visible!important;
+  padding:8px 4px 18px!important;
+}
+#royalBoardGame .rg-board{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:repeat(8,minmax(0,1fr))!important;
+  width:min(100%,640px)!important;
+  aspect-ratio:1!important;
+  height:auto!important;
+  overflow:hidden!important;
+  transform:none!important;
+  transform-style:flat!important;
+  perspective:none!important;
+  backface-visibility:visible!important;
+  will-change:auto!important;
+  contain:layout paint style!important;
+  isolation:isolate!important;
+  border:5px solid #ffd36b!important;
+  border-radius:12px!important;
+  background:#a9dafa!important;
+  box-shadow:0 8px 0 #9b633a,0 15px 26px #152d4933,inset 0 0 0 2px #fff8!important;
+  transition:none!important;
+  touch-action:manipulation!important;
+}
+#royalBoardGame .rg-board:before,
+#royalBoardGame .rg-board:after{content:none!important;display:none!important}
+#royalBoardGame .rg-square{
+  display:grid!important;
+  position:relative!important;
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1!important;
+  overflow:hidden!important;
+  transform:none!important;
+  transform-style:flat!important;
+  backface-visibility:visible!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  box-shadow:inset 0 1px 2px #fff7,inset 0 -2px 3px #0002!important;
+}
+#royalBoardGame .rg-square.light{background:#f7fcff!important}
+#royalBoardGame .rg-square.dark{background:#a9dafa!important}
+#royalBoardGame .rg-piece{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  transform:none!important;
+  transform-style:flat!important;
+  backface-visibility:visible!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  background:none!important;
+  pointer-events:none!important;
+}
+#royalBoardGame .rg-piece-model{
+  display:block!important;
+  width:88%!important;
+  height:88%!important;
+  max-width:74px!important;
+  max-height:82px!important;
+  overflow:visible!important;
+  transform:none!important;
+  transform-style:flat!important;
+  backface-visibility:visible!important;
+  filter:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+#royalBoardGame .rg-square.selected{
+  outline:4px solid #ffb7d8!important;
+  outline-offset:-4px!important;
+}
+@media(max-width:760px){
+  #royalBoardGame .rg-chess-layout>div:first-child{padding:4px 0 14px!important}
+  #royalBoardGame .rg-board{width:min(100%,560px)!important;border-width:3px!important}
+}
+`;
+document.head.appendChild(chessWebViewStabilityStyle);
