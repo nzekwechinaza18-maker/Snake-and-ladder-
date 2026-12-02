@@ -1,0 +1,18 @@
+{
+  "name": "royal-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Royal Arena mobile game",
+  "scripts": {
+    "copy:web": "mkdir -p www && cp index.html www/index.html && rm -rf www/games && cp -R games www/games",
+    "build": "npm run copy:web",
+    "android:sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
