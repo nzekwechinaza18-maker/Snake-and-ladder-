@@ -88,8 +88,8 @@ jobs:
           }
           assert.ok(html.includes('id="shNotifToggle"') && html.includes('id="shNotifPanel"'), 'Discreet friends inbox control is missing');
           assert.match(html, /function initSocialNotifications\(/, 'Friends inbox listeners are missing');
-          assert.match(html, /voiceCalls\/\+uid/, 'Received missed-call history must be read for the signed-in player');
-          assert.match(html, /voiceCallStatus\/\+uid/, 'Outgoing missed-call history must be read for the signed-in player');
+          assert.ok(html.includes('"voiceCalls/"+uid'), 'Received missed-call history must be read for the signed-in player');
+          assert.ok(html.includes('"voiceCallStatus/"+uid'), 'Outgoing missed-call history must be read for the signed-in player');
           assert.match(html, /function markFriendChatRead\(/, 'Private chat read markers are missing');
           assert.match(html, /royalFriendChatRead:/, 'Private chat unread state must persist on this device');
           assert.match(html, /window\.royalVoiceCallFriend\?\.\(call\.from/, 'Missed-call callback action is missing');
