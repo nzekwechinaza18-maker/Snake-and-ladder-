@@ -25,7 +25,7 @@ try {
   console.warn("[Royal Arena] Background push notifications are unavailable:", error);
 }
 
-const CACHE_VERSION = 'royal-arena-shell-v5';
+const CACHE_VERSION = 'royal-arena-shell-v6';
 const APP_SHELL = [
   './index.html',
   './js/auth-ui.js',
