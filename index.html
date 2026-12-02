@@ -1593,7 +1593,7 @@ async function callFriend(peer,friendName,adminInitiated=false){
  }
  const callId=push(ref(db,"voiceCalls/"+peer)).key;
  const incomingRef=ref(db,"voiceCalls/"+peer+"/"+callId),statusRef=ref(db,"voiceCallStatus/"+uid+"/"+callId);
- const callData={from:uid,fromName:name,to:peer,status:"ringing",createdAt:Date.now(),...(adminInitiated?{adminInitiated:true}:{})};
+ const callData={from:uid,fromName:name,to:peer,toName:friendName||"Friend",status:"ringing",createdAt:Date.now(),...(adminInitiated?{adminInitiated:true}:{})};
  activePrivateCall={callId,peer,caller:true,adminInitiated};
  showActiveCallPanel(friendName||"Player","Calling…");
  $("voicePrivateEnd").disabled=false;
