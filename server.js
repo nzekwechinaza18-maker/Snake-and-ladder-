@@ -17,10 +17,13 @@ const PORT = Number(process.env.PORT) || 10000;
 const PROJECT_ID = "snakes-3eed9";
 const DATABASE_URL = "https://snakes-3eed9-default-rtdb.firebaseio.com";
 const DEFAULT_ORIGIN = "https://snake-and-ladder-pshr.onrender.com";
-const allowedOrigins = new Set(
-  String(process.env.ALLOWED_ORIGINS || DEFAULT_ORIGIN)
-    .split(",").map((value) => value.trim()).filter(Boolean)
-);
+const allowedOrigins = new Set([
+  ...String(process.env.ALLOWED_ORIGINS || DEFAULT_ORIGIN)
+    .split(",").map((value) => value.trim()).filter(Boolean),
+  // Capacitor's native WebView origins for Android (https) and iOS.
+  "https://localhost",
+  "capacitor://localhost"
+]);
 
 let firebaseReady = false;
 let firebaseConfigError = "Firebase Admin credentials are not configured.";
