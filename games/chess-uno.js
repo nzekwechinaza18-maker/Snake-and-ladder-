@@ -20,6 +20,105 @@ chessPerfStyle.textContent=`#royalBoardGame .rg-board{transition:none!important;
 #royalBoardGame .rg-board-hint{display:none!important}`;
 document.head.appendChild(chessPerfStyle);
 const chessModelStyle=document.createElement("style");chessModelStyle.textContent="#royalBoardGame .rg-piece-model{width:100%;height:100%;max-width:74px;max-height:82px;overflow:visible;display:block;filter:drop-shadow(0 5px 3px #000b);transform:translateZ(13px) rotateX(-42deg);transform-origin:50% 100%;pointer-events:none}#royalBoardGame .rg-piece{width:100%;height:100%;display:grid;place-items:center;transform:translateZ(8px);background:none!important;text-shadow:none!important;-webkit-text-stroke:0!important;filter:none!important}#royalBoardGame .rg-piece:before,#royalBoardGame .rg-piece:after{content:none!important}#royalBoardGame .rg-square{overflow:visible}";document.head.appendChild(chessModelStyle);
+
+/* Royal Arena mobile-first product UI refresh */
+const royalProductUI=document.createElement("style");
+royalProductUI.textContent=`
+#royalBoardGame{
+  --ra-ink:#172b43;--ra-muted:#718198;--ra-blue:#258bd2;--ra-blue-deep:#176da9;
+  --ra-line:#e3ebf3;--ra-surface:#fff;--ra-canvas:#f3f7fb;
+  padding: max(12px,env(safe-area-inset-top)) 14px max(22px,env(safe-area-inset-bottom));
+  overflow-x:hidden;overflow-y:auto;
+  background:linear-gradient(180deg,#f8fbff 0%,#eef4fa 100%);
+  color:var(--ra-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+#royalBoardGame .rg-shell{width:min(100%,920px);margin:0 auto;display:grid;gap:14px}
+#royalBoardGame .rg-top{
+  position:sticky;top:0;z-index:4;margin:0;padding:9px 11px;
+  border:1px solid #e4edf6;border-radius:18px;background:#ffffffed;
+  box-shadow:0 5px 18px #2946650c;backdrop-filter:blur(16px);
+}
+#royalBoardGame .rg-brand{color:#287eb9;font-size:10px;letter-spacing:.13em;font-weight:900}
+#royalBoardGame .rg-btn{
+  min-height:42px;border:1px solid #dce7f1;border-radius:13px;
+  background:#fff;color:#31516e;padding:9px 14px;font-size:12px;font-weight:800;
+  box-shadow:0 2px 5px #2449690b;
+}
+#royalBoardGame .rg-btn.primary{
+  color:#fff;background:linear-gradient(135deg,#36a5e8,#1979bd);
+  border:0;box-shadow:0 5px 12px #238bd22b;
+}
+#royalBoardGame .rg-shell>.rg-card{
+  padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;
+}
+#royalBoardGame .rg-heading{margin:2px 2px 4px;color:#173653;font-size:clamp(24px,6vw,32px);letter-spacing:-.045em;line-height:1.1}
+#royalBoardGame .rg-sub{margin:0 2px 14px;color:#7a8da2;font-size:12px;line-height:1.5}
+#royalBoardGame .rg-chess-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#royalBoardGame .rg-chess-layout>div:first-child{
+  min-width:0;padding:clamp(10px,2.5vw,18px);border:1px solid var(--ra-line);
+  border-radius:22px;background:linear-gradient(180deg,#fff,#fafdff);
+  box-shadow:0 10px 28px #2449690d;perspective:none;overflow:hidden;
+}
+#royalBoardGame .rg-board{
+  width:min(100%,540px);margin:0 auto;aspect-ratio:1;transform:none!important;
+  transform-style:flat;overflow:hidden;border:5px solid #fff;border-radius:13px;
+  background:#d9eaf7;box-shadow:0 8px 22px #315c7b22,0 0 0 1px #dce8f2;
+  touch-action:manipulation;cursor:pointer;
+}
+#royalBoardGame .rg-board:before,#royalBoardGame .rg-board:after{display:none!important}
+#royalBoardGame .rg-square{
+  transform:none!important;aspect-ratio:1;min-width:0;border:0;border-radius:0;
+  box-shadow:none!important;
+}
+#royalBoardGame .rg-square.light{background:#edf5fc}
+#royalBoardGame .rg-square.dark{background:#a9d4f1}
+#royalBoardGame .rg-square.selected{outline:3px solid #238bd2;outline-offset:-3px;background:#c7e7ff}
+#royalBoardGame .rg-square.target:after{background:#218a68aa}
+#royalBoardGame .rg-square.capture:after{border-color:#df6670}
+#royalBoardGame .rg-piece-model{max-width:78%;max-height:82%;transform:none;filter:drop-shadow(0 3px 2px #1d34432b)}
+#royalBoardGame .rg-chess-layout>.rg-side,
+#royalBoardGame .rg-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#royalBoardGame .rg-side>.rg-card{
+  min-width:0;padding:14px;border:1px solid var(--ra-line);border-radius:18px;
+  background:#fff;color:var(--ra-ink);box-shadow:0 5px 18px #2449690a;
+}
+#royalBoardGame .rg-side>.rg-card:first-child{grid-column:1/-1}
+#royalBoardGame .rg-side b{color:#254766;font-size:13px}
+#royalBoardGame .rg-status{color:#147bb9;font-size:15px;line-height:1.35}
+#royalBoardGame .rg-note{color:#7b8da1;font-size:11px;line-height:1.5}
+#royalBoardGame .rg-history{max-height:180px;color:#536a80;font-size:12px;line-height:1.8}
+#royalBoardGame .rg-uno-actions{gap:8px}
+#royalBoardGame .rg-player{border:1px solid var(--ra-line);border-radius:15px;background:#fff;color:#28445f}
+#royalBoardGame .rg-player.active{border-color:#55a9df;background:#eff8ff;box-shadow:0 0 0 3px #4da5dc1c}
+#royalBoardGame .rg-uno-table>.rg-card{background:#fff;border:1px solid var(--ra-line);border-radius:20px;color:var(--ra-ink);box-shadow:0 8px 24px #2449690d}
+#royalBoardGame input,#royalBoardGame select{max-width:100%;font:inherit}
+#royalBoardGame input{
+  min-height:44px;border:1px solid #dce7f1!important;border-radius:12px!important;
+  background:#f8fbfe!important;color:#203b55!important;padding:11px 13px!important;
+}
+#royalBoardGame .rg-cardface{box-shadow:0 5px 12px #1c38502b}
+@media(max-width:520px){
+  #royalBoardGame{padding-left:10px;padding-right:10px}
+  #royalBoardGame .rg-shell{gap:11px}
+  #royalBoardGame .rg-top{border-radius:15px;padding:8px}
+  #royalBoardGame .rg-brand{font-size:9px;letter-spacing:.09em}
+  #royalBoardGame .rg-btn{min-height:40px;padding:8px 11px}
+  #royalBoardGame .rg-chess-layout>div:first-child{padding:8px;border-radius:18px}
+  #royalBoardGame .rg-board{width:100%;border-width:4px;border-radius:10px}
+  #royalBoardGame .rg-side{gap:8px}
+  #royalBoardGame .rg-side>.rg-card{padding:11px;border-radius:15px}
+  #royalBoardGame .rg-side>.rg-card:first-child{padding:13px}
+  #royalBoardGame .rg-side>.rg-card:last-child{grid-column:1/-1}
+}
+@media(min-width:760px){
+  #royalBoardGame .rg-chess-layout{grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr);align-items:start}
+  #royalBoardGame .rg-chess-layout>div:first-child{position:sticky;top:76px}
+  #royalBoardGame .rg-side{grid-template-columns:1fr}
+  #royalBoardGame .rg-side>.rg-card:first-child{grid-column:auto}
+}
+`;
+document.head.appendChild(royalProductUI);
+
 let activeGame=null,chess=null,chessMode="local",selected=null,legalTargets=[],chessBotTimer=null,uno=null,unoBotTimer=null,onlineSession=false,onlineRoomId=null,onlineBusy=false;
 let chessRotation={x:42,z:0},chessDrag=null,chessWasDragged=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
