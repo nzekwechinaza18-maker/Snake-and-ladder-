@@ -113,6 +113,8 @@ jobs:
               json.dump({
                   "versionCode": number + 1,
                   "versionName": f"1.{number}",
+                  "critical": True,
+                  "minSupportedVersionCode": number + 1,
                   "apkUrl": "https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/latest/download/app-debug.apk"
               }, output, separators=(",", ":"))
           PY
