@@ -16,7 +16,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -110,3 +110,14 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish installable APK as the latest GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Royal Arena Android build ${{ github.run_number }}
+          body: Automatically generated Royal Arena Android APK.
+          make_latest: true
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
