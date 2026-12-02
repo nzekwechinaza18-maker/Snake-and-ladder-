@@ -43,13 +43,83 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Configure release signing when credentials are available
+        id: release_signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_KEYSTORE_BASE64}" || -z "${ANDROID_KEYSTORE_PASSWORD}" || -z "${ANDROID_KEY_ALIAS}" || -z "${ANDROID_KEY_PASSWORD}" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are not configured yet; building the debug APK only."
+            exit 0
+          fi
+
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > android/royal-arena-upload.jks
+          python3 - <<'PY'
+          from pathlib import Path
+
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text()
+          if "signingConfigs {" in source and "signingConfig signingConfigs.release" in source:
+              raise SystemExit("Release signing configuration already exists; refusing to insert it twice.")
+
+          build_types = source.find("buildTypes {")
+          if build_types < 0:
+              raise SystemExit("Could not find buildTypes block in generated Android Gradle file.")
+          release_block = source.find("release {", build_types)
+          if release_block < 0:
+              raise SystemExit("Could not find release build type in generated Android Gradle file.")
+
+          signing = """    signingConfigs {
+                  release {
+                      storeFile file("../royal-arena-upload.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          source = source[:build_types] + signing + source[build_types:]
+          build_types = source.find("buildTypes {")
+          release_block = source.find("release {", build_types)
+          opening_brace = source.find("{", release_block)
+          source = source[:opening_brace + 1] + "\n            signingConfig signingConfigs.release" + source[opening_brace + 1:]
+          gradle_file.write_text(source)
+          PY
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
-      - name: Upload installable APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: royal-arena-android-apk
+          name: royal-arena-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build signed release APK
+        if: steps.release_signing.outputs.configured == 'true'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: android
+        run: ./gradlew assembleRelease
+
+      - name: Upload signed release APK
+        if: steps.release_signing.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: royal-arena-android-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
