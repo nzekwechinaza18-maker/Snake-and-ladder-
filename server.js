@@ -600,6 +600,44 @@ app.post("/api/notifications/register", requireFirebase, authenticate, async (re
   res.json({registered:true});
  } catch(error){next(error);}
 });
+app.post("/api/notifications/send", requireFirebase, authenticate, rateLimit, async (req,res,next) => {
+ try {
+  const targetUid=String(req.body?.targetUid||"");
+  const eventType=String(req.body?.eventType||"");
+  const title=String(req.body?.title||"Royal Arena").slice(0,80);
+  const body=String(req.body?.body||"You have a new update.").slice(0,180);
+  const eventId=String(req.body?.eventId||Date.now()).slice(0,100);
+  if(!/^[A-Za-z0-9_-]{8,128}$/.test(targetUid)||targetUid===req.user.uid||!["message","friend_request","challenge","voice_call"].includes(eventType)) return res.status(400).json({error:"Invalid notification recipient or event."});
+  const db=admin.database(),from=req.user.uid;
+  let authorized=false;
+  if(eventType==="message"){
+   const [a,b]=await Promise.all([db.ref("friends/"+from+"/"+targetUid).once("value"),db.ref("friends/"+targetUid+"/"+from).once("value")]);
+   authorized=a.exists()&&b.exists();
+  }else if(eventType==="friend_request"){
+   const requests=await db.ref("friendRequests/"+targetUid).once("value");
+   requests.forEach(child=>{if(child.val()?.from===from)authorized=true;});
+  }else if(eventType==="challenge"){
+   const invitations=await db.ref("challenges/"+targetUid).once("value");
+   invitations.forEach(child=>{if(child.val()?.from===from)authorized=true;});
+  }else if(eventType==="voice_call"){
+   const calls=await db.ref("voiceCalls/"+targetUid).once("value");
+   calls.forEach(child=>{const call=child.val()||{};if(call.from===from&&call.status==="ringing")authorized=true;});
+  }
+  if(!authorized)return res.status(403).json({error:"This notification does not match an authorized Royal Arena activity."});
+  const tokenSnap=await db.ref("fcmTokens/"+targetUid).once("value");
+  const tokens=Object.values(tokenSnap.val()||{}).map(x=>x?.token).filter(Boolean).slice(0,500);
+  if(!tokens.length)return res.json({sent:0,reason:"No registered devices."});
+  const response=await admin.messaging().sendEachForMulticast({tokens,notification:{title,body},data:{title,body,eventType,eventId,url:"/"},webpush:{notification:{icon:"/favicon.ico",badge:"/favicon.ico",tag:"royal-"+eventType+"-"+eventId},fcmOptions:{link:"/"}}});
+  const removals=[];
+  response.responses.forEach((item,index)=>{
+   if(!item.success&&["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(item.error?.code)){
+    const token=tokens[index];removals.push(db.ref("fcmTokens/"+targetUid+"/"+encodeURIComponent(token)).remove());
+   }
+  });
+  await Promise.all(removals);
+  res.json({sent:response.successCount,failed:response.failureCount});
+ }catch(error){next(error);}
+});
 app.post("/api/notifications/unregister", requireFirebase, authenticate, async (req,res,next) => {
  try {
   const token=String(req.body?.token||"").trim();
