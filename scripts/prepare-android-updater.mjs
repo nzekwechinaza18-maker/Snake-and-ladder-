@@ -55,6 +55,25 @@ public class RoyalUpdaterPlugin extends Plugin {
     private static final String DOWNLOAD_ID = "download_id";
 
     @PluginMethod
+    public void getAppVersion(PluginCall call) {
+        try {
+            android.content.pm.PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            }
+            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            JSObject result = new JSObject();
+            result.put("versionCode", code);
+            result.put("versionName", info.versionName);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Could not read the installed app version.", error);
+        }
+    }
+
+    @PluginMethod
     public void downloadApk(PluginCall call) {
         String url = call.getString("url");
         String fileName = call.getString("fileName", "royal-arena-update.apk");
