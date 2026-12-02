@@ -45,6 +45,9 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Prepare native automatic APK updater
+        run: node scripts/prepare-android-updater.mjs
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
