@@ -29,6 +29,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Run automated smoke checks
+        run: npm run check
       - name: Prepare web app
         run: npm run build
       - name: Add Android platform
