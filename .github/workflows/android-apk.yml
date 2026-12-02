@@ -51,6 +51,30 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: royal-arena-debug-keystore-${{ runner.os }}-v1
+
+      - name: Set Android version code
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          build_number = int(os.environ["BUILD_NUMBER"])
+          source, code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {build_number + 1}", source, count=1)
+          source, name_count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "1.{build_number}"', source, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not safely set Android versionCode/versionName.")
+          gradle.write_text(source)
+          print(f"Android versionCode={build_number + 1}, versionName=1.{build_number}")
+          PY
+
       - name: Build installable debug APK
         working-directory: android
         run: ./gradlew assembleDebug
