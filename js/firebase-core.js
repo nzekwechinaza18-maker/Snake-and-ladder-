@@ -51,6 +51,7 @@ try{
 const $=id=>document.getElementById(id);
 let me=null,profile=null,activeRoom=null,stopChat=null,stopRoom=null,stopGameState=null,stopTyping=null,queueTimeout=null,typingTimer=null,chatPrimed=false,chatSeenKeys=new Set(),unreadChatCount=0,rematchResettingRoom=null,rematchPromptedFor=null;let friendPresenceStops={},stopFriendChat=null,activeFriendChat=null,activeFriendUid=null;
 let socialNotifStops=[],friendChatNotifStops={},socialUnreadFriends={},socialFriendNames={},socialMissedCalls=[],socialOutgoingMissedCalls=[],socialPendingChallenges=0,socialPendingRequests=0;
+let stopLeaderboard=null,stopPublicRooms=null,stopSocialData=null;
 const say=t=>{$("shStatus").textContent=t;const friendStatus=$("shFriendStatus");if(friendStatus)friendStatus.textContent=t},msay=t=>$("shMatchStatus").textContent=t;
 const safeName=s=>String(s||"").trim().replace(/[.#$\[\]\/]/g,"").slice(0,18);
 function authFields(){return{email:$("shEmail").value.trim().toLowerCase(),password:$("shPassword").value}}
@@ -428,7 +429,21 @@ function initSocialNotifications(){
 }
 $("shNotifToggle")?.addEventListener("click",()=>{const panel=$("shNotifPanel");panel.hidden=!panel.hidden;$("shNotifToggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)renderSocialNotifications()});
 $("shNotifClose")?.addEventListener("click",()=>{$("shNotifPanel").hidden=true;$("shNotifToggle").setAttribute("aria-expanded","false")});
-async function loadLeaderboard(gameType=window.__royalSocialGameContext||window.__royalSelectedGame||"snake"){gameType=["snake","chess","uno"].includes(gameType)?gameType:"snake";onValue(ref(db,"players"),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{},stats=p.gameStats?.[gameType]||{};if(Number(stats.gamesPlayed)>0)arr.push({name:p.name||"Player",gamesPlayed:Number(stats.gamesPlayed)||0,elo:Number(stats.elo)||1000,wins:Number(stats.wins)||0,losses:Number(stats.losses)||0});});arr.sort((a,b)=>b.gamesPlayed-a.gamesPlayed||b.elo-a.elo||b.wins-a.wins||String(a.name).localeCompare(String(b.name)));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+p.name,"Games "+p.gamesPlayed+" • Wins "+p.wins+" • Losses "+p.losses+" • ELO "+p.elo));if(!arr.length)$("shLeaderboard").textContent="No verified "+({snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[gameType])+" results yet. Rankings will appear after completed online matches.";},e=>say("Leaderboard: "+e.message))}
+let leaderboardGameType=null;
+async function loadLeaderboard(gameType=window.__royalSocialGameContext||window.__royalSelectedGame||"snake"){
+ gameType=["snake","chess","uno"].includes(gameType)?gameType:"snake";
+ leaderboardGameType=gameType;
+ if(stopLeaderboard){stopLeaderboard();stopLeaderboard=null;}
+ stopLeaderboard=onValue(ref(db,"players"),snap=>{
+  if(leaderboardGameType!==gameType)return;
+  const arr=[];
+  snap.forEach(c=>{const p=c.val()||{},stats=p.gameStats?.[gameType]||{};if(Number(stats.gamesPlayed)>0)arr.push({name:p.name||"Player",gamesPlayed:Number(stats.gamesPlayed)||0,elo:Number(stats.elo)||1000,wins:Number(stats.wins)||0,losses:Number(stats.losses)||0});});
+  arr.sort((a,b)=>b.gamesPlayed-a.gamesPlayed||b.elo-a.elo||b.wins-a.wins||String(a.name).localeCompare(String(b.name)));
+  $("shLeaderboard").replaceChildren();
+  arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+p.name,"Games "+p.gamesPlayed+" • Wins "+p.wins+" • Losses "+p.losses+" • ELO "+p.elo));
+  if(!arr.length)$("shLeaderboard").textContent="No verified "+({snake:"Snake & Ladders",chess:"Royal Chess",uno:"Royal UNO"}[gameType])+" results yet. Rankings will appear after completed online matches.";
+ },e=>say("Leaderboard: "+e.message));
+}
 async function recordLeaderboardGame(gameId){
  if(!me?.uid||!gameId)return;
  if(!activeRoom||!window.__royalOnlineGameActive){console.info("Local matches are not included in the verified online leaderboard.");return;}
@@ -513,21 +528,23 @@ async function addFriendByCode(){
  $("shFriendCodeInput").value="";
 }
 async function refreshSocial(){
+ if(stopSocialData){stopSocialData();stopSocialData=null;}
+ const socialStops=[];stopSocialData=()=>socialStops.splice(0).forEach(stop=>{try{stop()}catch{}});
  ensureFriendCode().catch(e=>{const codeBox=$("shMyFriendCode");if(codeBox)codeBox.textContent="Code unavailable — tap Retry";say("Friend code could not be created: "+e.message);});
-  onValue(ref(db,"outgoingRequests/"+me.uid),async snap=>{
+  socialStops.push(onValue(ref(db,"outgoingRequests/"+me.uid),async snap=>{
   const box=$("shOutgoing");box.replaceChildren();const reqs=[];snap.forEach(x=>reqs.push({uid:x.key,...(x.val()||{})}));
   if(!reqs.length){box.textContent="No pending requests";return}
-  for(const req of reqs){let n=req.toName||"Player";try{const p=await get(ref(db,"players/"+req.uid));if(p.exists())n=p.val()?.name||n}catch{}const row=document.createElement("div");row.className="sh-item";const label=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small");b.textContent=n;small.textContent="Waiting for acceptance";label.append(b,document.createElement("br"),small);const cancel=document.createElement("button");cancel.className="sh-btn";cancel.textContent="Cancel";cancel.onclick=()=>cancelOutgoingRequest(req.uid,req.requestId,n,cancel);row.append(label,cancel);box.append(row)}
- },e=>say("Outgoing requests: "+e.message));
- onValue(ref(db,"friendRequests/"+me.uid),s=>{
+  for(const req of reqs){const n=req.toName||"Player";const row=document.createElement("div");row.className="sh-item";const label=document.createElement("div"),b=document.createElement("b"),small=document.createElement("small");b.textContent=n;small.textContent="Waiting for acceptance";label.append(b,document.createElement("br"),small);const cancel=document.createElement("button");cancel.className="sh-btn";cancel.textContent="Cancel";cancel.onclick=()=>cancelOutgoingRequest(req.uid,req.requestId,n,cancel);row.append(label,cancel);box.append(row)}
+ },e=>say("Outgoing requests: "+e.message)));
+ socialStops.push(onValue(ref(db,"friendRequests/"+me.uid),s=>{
   $("shIncoming").replaceChildren();
   s.forEach(c=>{const x=c.val();item("shIncoming",x.fromName,"Friend request","Accept",async()=>{
    try{await ensureFriendship(x.from);say("Friend request accepted.");}
    catch(e){say("Could not accept request: "+e.message)}
   })});
   if(!$("shIncoming").children.length)$("shIncoming").textContent="None yet";
- },e=>say("Friend requests: "+e.message));
- onValue(ref(db,"challenges/"+me.uid),s=>{
+ },e=>say("Friend requests: "+e.message)));
+ socialStops.push(onValue(ref(db,"challenges/"+me.uid),s=>{
   const box=$("shChallenges");box.replaceChildren();
   s.forEach(c=>{
    const x=c.val()||{},row=document.createElement("div");row.className="sh-item";
@@ -543,12 +560,12 @@ async function refreshSocial(){
    actions.append(accept,decline);row.append(left,actions);box.append(row);
   });
   if(!box.children.length)box.textContent="No challenges yet";
- },e=>say("Challenges: "+e.message));
- onValue(ref(db,"friends/"+me.uid),s=>{
+ },e=>say("Challenges: "+e.message)));
+ socialStops.push(onValue(ref(db,"friends/"+me.uid),s=>{
   stopFriendPresenceListeners();$("shFriends").replaceChildren();
   s.forEach(c=>renderFriendCard(c.key,c.val()||{}));
   if(!$("shFriends").children.length)$("shFriends").textContent="No friends yet";
- },e=>say("Friends: "+e.message));
+ },e=>say("Friends: "+e.message)));
 }
 function stopFriendPresenceListeners(){Object.values(friendPresenceStops).forEach(stop=>{try{stop()}catch{}});friendPresenceStops={};}
 async function royalApi(path,body={}){
@@ -946,7 +963,16 @@ async function sendChat(){
  $("shMessage").value="";$("gameChatMessage").value="";clearTyping();
 }
 async function quickMatch(){if(queueTimeout)clearTimeout(queueTimeout);const format=$("shFormat").value;if(format!=="1v1")return msay("Quick Match currently pairs 1v1 players. For 2v1, 2v2 or 3–4 players, create a public lobby so the host can fill the room.");const diceCount=Number($("shDice").value),qref=ref(db,"matchQueue/"+format+"/"+me.uid),now=Date.now();await set(qref,{uid:me.uid,name:profile.name,diceCount,at:now});msay("Searching for an opponent… 15 seconds.");let finished=false,stopQueue=null;const finish=()=>{if(stopQueue)stopQueue();if(queueTimeout)clearTimeout(queueTimeout)};stopQueue=onValue(qref,s=>{const v=s.val();if(!v||!v.matchedRoomId||finished)return;if(v.matchedBy!==me.uid){finished=true;finish();joinRoom(v.matchedRoomId).then(()=>remove(qref)).catch(e=>msay(e.message));}});const snap=await get(ref(db,"matchQueue/"+format));let rival=null;snap.forEach(c=>{const v=c.val();if(c.key!==me.uid&&!rival&&v&&v.diceCount===diceCount&&!v.matchedRoomId&&!v.claimed&&now-(v.at||now)<30000)rival={uid:c.key,...v}});if(rival){const claim=await runTransaction(ref(db,"matchQueue/"+format+"/"+rival.uid),v=>v&&!v.claimed&&!v.matchedRoomId?{...v,claimed:me.uid}:undefined);if(claim.committed){const id=push(ref(db,"matches")).key,created=Date.now(),room={host:me.uid,hostName:profile.name,format,diceCount,visibility:"public",status:"waiting",createdAt:created,players:{[me.uid]:{name:profile.name,team:0,joinedAt:created},[rival.uid]:{name:rival.name,team:1,joinedAt:created}}};await set(ref(db,"matches/"+id),room);await set(ref(db,"publicRooms/"+id),{roomId:id,host:me.uid,hostName:profile.name,format,diceCount,status:"waiting",createdAt:created});await update(ref(db,"matchQueue/"+format+"/"+rival.uid),{matchedRoomId:id,matchedBy:me.uid});await remove(qref);finished=true;finish();activeRoom=id;window.__arenaRoomPlayers=room.players;window.dispatchEvent(new CustomEvent("royal:room",{detail:{roomId:id,uid:me.uid,name:profile.name}}));window.__royalOnlineUid=me.uid;installOnlineGameHandlers();;listenChat(id);listenRoom(id);await startRoomMatch();msay("Opponent found: "+rival.name+". The online match is starting.");return}}queueTimeout=setTimeout(async()=>{if(finished)return;finished=true;finish();await remove(qref);const id=await createRoom(false);msay("No opponent found yet. Your public lobby is open; another player can still join from the lobby list.");},15000)}
-function loadPublicRooms(){onValue(query(ref(db,"publicRooms"),orderByChild("createdAt"),limitToLast(30)),s=>{$("shPublicRooms").replaceChildren();const rooms=[];s.forEach(c=>{const v=c.val();if(v&&v.status==="waiting")rooms.push(v)});rooms.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));rooms.forEach(r=>item("shPublicRooms",r.hostName+" • "+r.format,r.diceCount+" dice • "+new Date(r.createdAt).toLocaleTimeString(),"Join",()=>joinRoom(r.roomId).catch(e=>msay("Join failed: "+e.message))));if(!rooms.length)$("shPublicRooms").textContent="No open public rooms. Create one or use Quick match.";},e=>{$("shPublicRooms").textContent="Lobby unavailable: "+e.message;});}
+function loadPublicRooms(){
+ if(stopPublicRooms){stopPublicRooms();stopPublicRooms=null;}
+ stopPublicRooms=onValue(query(ref(db,"publicRooms"),orderByChild("createdAt"),limitToLast(30)),s=>{
+  $("shPublicRooms").replaceChildren();const rooms=[];
+  s.forEach(c=>{const v=c.val();if(v&&v.status==="waiting")rooms.push(v)});
+  rooms.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  rooms.forEach(r=>item("shPublicRooms",r.hostName+" • "+r.format,r.diceCount+" dice • "+new Date(r.createdAt).toLocaleTimeString(),"Join",()=>joinRoom(r.roomId).catch(e=>msay("Join failed: "+e.message))));
+  if(!rooms.length)$("shPublicRooms").textContent="No open public rooms. Create one or use Quick match.";
+ },e=>{$("shPublicRooms").textContent="Lobby unavailable: "+e.message;});
+}
 $("shCode").addEventListener("input",e=>{const v=e.target.value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,6);e.target.value=v});$("shCode").addEventListener("paste",()=>setTimeout(()=>{$("shCode").value=$("shCode").value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,6)},0));$("shSaveName").onclick=async()=>{const btn=$("shSaveName");const name=safeName($("shName").value);if(!me||!auth.currentUser){say("Still connecting to your player account. Wait a moment and try again.");return}if(name.length<3){say("Choose a name with at least 3 characters.");return}btn.disabled=true;const oldLabel=btn.textContent;btn.textContent="Saving…";try{await saveAccountName(auth.currentUser,name);say("Name saved successfully to your Firebase profile and leaderboard.");}catch(e){console.error("Profile save failed:",e);say("Name was NOT saved: "+(e?.message||"Unknown Firebase error"));}finally{btn.disabled=false;btn.textContent=oldLabel}};
 $("shSearchPlayers").onclick=()=>searchPlayers(false).catch(e=>say("Fresher search failed: "+e.message));$("shOnlinePlayers").onclick=()=>searchPlayers(true).catch(e=>say("Online player search failed: "+e.message));$("shPlayerSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlayers(false).catch(x=>say(x.message))});$("shAddByCode").onclick=()=>addFriendByCode().catch(e=>say("Friend request failed: "+e.message));$("shChallengeByCode").onclick=()=>challengeByCode().catch(e=>say("Challenge failed: "+e.message));$("shRetryFriendCode").onclick=()=>{const box=$("shMyFriendCode");if(box)box.textContent="Creating your code…";ensureFriendCode().catch(e=>{if(box)box.textContent="Code unavailable — tap Retry";say("Friend code: "+e.message)});};$("shCopyFriendCode").onclick=async()=>{const code=$("shMyFriendCode").textContent;if(!/^[A-Z0-9]{8}$/.test(code))return say("Your friend code is not ready. Tap Retry.");try{await navigator.clipboard.writeText(code);say("Friend code copied.");}catch{say("Your friend code is "+code);}};$("shFriendChatSend").onclick=()=>sendFriendChat().catch(e=>say("Message not sent: "+e.message));$("shFriendChatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendFriendChat().catch(x=>say(x.message))});$("shFriendChatClose").onclick=()=>{if(stopFriendChat){stopFriendChat();stopFriendChat=null}activeFriendChat=null;activeFriendUid=null;$("shFriendChatPanel").hidden=true};
 $("shPublic").onclick=()=>createRoom(false).catch(e=>msay(e.message));$("shPrivate").onclick=()=>createRoom(true).catch(e=>msay(e.message));$("shJoin").onclick=async()=>{const code=$("shCode").value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,6);$("shCode").value=code; if(!/^[A-Z]{3}[0-9]{3}$/.test(code))return msay("Enter a room code in the format ABC123.");const codeSnap=await get(ref(db,"roomCodes/"+code));const id=codeSnap.exists()?codeSnap.val().roomId:null;if(!id)return msay("No room matches that code.");joinRoom(id,code).catch(e=>msay(e.message))};$("shQuick").onclick=()=>quickMatch().catch(e=>msay(e.message));$("shStartMatch").onclick=()=>startRoomMatch().catch(e=>msay("Could not start match: "+e.message));$("shLeaveRoom").onclick=()=>{if(confirm("Leave this room? If the match has started, your opponent will win."))leaveRoom().catch(e=>msay("Could not leave room: "+e.message))};$("leaveGameBtn").onclick=()=>{if(confirm("Leave this match? Your opponent will be declared the winner."))leaveRoom().catch(e=>say("Could not leave the match: "+e.message))};$("shSendChat").onclick=()=>sendChat().catch(e=>msay(e.message));$("gameChatToggle").onclick=()=>{const panel=$("gameChatPanel");panel.hidden=!panel.hidden;if(!panel.hidden)markChatRead()};$("gameChatClose").onclick=()=>$("gameChatPanel").hidden=true;$("gameChatSend").onclick=async()=>{try{$("shMessage").value=$("gameChatMessage").value;$("shAudience").value=$("gameAudience").value;await sendChat();$("gameChatMessage").value=""}catch(e){msay("Chat: "+e.message)}};$("gameChatMessage").addEventListener("input",updateTyping);$("shMessage").addEventListener("input",updateTyping);$("gameChatMessage").addEventListener("blur",clearTyping);$("shMessage").addEventListener("blur",clearTyping);$("gameChatMessage").addEventListener("keydown",e=>{if(e.key==="Enter")$("gameChatSend").click()});$("shMessage").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat().catch(x=>msay(x.message))});
