@@ -24,22 +24,22 @@ for (const file of ["package.json", "capacitor.config.json"]) {
 }
 
 const html = read("index.html");
-const scriptPattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi;
+const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 let match, inlineIndex = 0;
 while ((match = scriptPattern.exec(html))) {
   const attrs = match[1];
   const body = match[2].trim();
-  const src = attrs.match(/\\bsrc=["']([^"']+)["']/i)?.[1];
+  const src = attrs.match(/\bsrc=["']([^"']+)["']/i)?.[1];
   if (src) {
     const clean = src.split(/[?#]/)[0];
-    if (/^(https?:)?\\/\\//i.test(clean) || clean.startsWith("data:")) continue;
-    const local = clean.replace(/^\\.\\//, "");
+    if (/^(https?:)?\/\//i.test(clean) || clean.startsWith("data:")) continue;
+    const local = clean.replace(/^\.\//, "");
     if (!exists(local)) failures.push(`index.html references missing script: ${src}`);
     else checked.push(`script reference ${src}`);
     continue;
   }
   if (!body) continue;
-  if (/\\btype=["']importmap["']/i.test(attrs)) {
+  if (/\btype=["']importmap["']/i.test(attrs)) {
     try { JSON.parse(body); checked.push("HTML import map JSON"); }
     catch (error) { failures.push(`HTML import map: ${error.message}`); }
   } else {
@@ -52,16 +52,16 @@ for (const folder of ["js", "games"]) {
   if (!fs.existsSync(dir)) { failures.push(`Missing required directory: ${folder}/`); continue; }
   for (const name of fs.readdirSync(dir)) {
     const file = path.join(folder, name);
-    if (fs.statSync(file).isFile() && /\\.m?js$/i.test(name)) checkSyntax(fs.readFileSync(file, "utf8"), file);
+    if (fs.statSync(file).isFile() && /\.m?js$/i.test(name)) checkSyntax(fs.readFileSync(file, "utf8"), file);
   }
 }
 
 const sw = read("service-worker.js");
-const shell = sw.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
+const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/);
 if (!shell) failures.push("Could not locate service-worker APP_SHELL list.");
 else {
   for (const [, asset] of shell[1].matchAll(/["']([^"']+)["']/g)) {
-    const local = asset.replace(/^\\.\\//, "");
+    const local = asset.replace(/^\.\//, "");
     if (!exists(local)) failures.push(`Service worker precaches missing file: ${asset}`);
     else checked.push(`precache asset ${asset}`);
   }
