@@ -1,3 +1,6 @@
+import { registerPlugin } from "@capacitor/core";
+
+const RoyalUpdaterProxy = registerPlugin("RoyalUpdater");
 /* Royal Arena mandatory APK updater.
    Critical releases block gameplay until the newer APK is installed.
    Android always owns the final installation approval. */
@@ -7,7 +10,7 @@
   let checking = false, activeDownload = false, pollHandle = null;
   let currentManifest = null, isMandatory = false;
 
-  function nativePlugin() { return window.Capacitor?.Plugins?.[PLUGIN_NAME] || null; }
+  function nativePlugin() { return window.Capacitor?.isNativePlatform?.() ? RoyalUpdaterProxy : null; }
 
   function panel() {
     let node = document.getElementById("royalUpdatePanel");
