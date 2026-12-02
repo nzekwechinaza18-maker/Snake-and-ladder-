@@ -1114,7 +1114,7 @@ function openPlayerProfile(uid,name){
 function renderFriendCard(uid,data){
  const row=document.createElement("div");row.className="sh-item";const left=document.createElement("div"),name=document.createElement("button"),status=document.createElement("small"),view=document.createElement("button");
  name.type="button";name.className="sh-profile-link";name.textContent=data.name||"Royal Arena player";name.onclick=()=>openPlayerProfile(uid,data.name);status.className="sh-muted";status.textContent="Checking status…";left.append(name,document.createElement("br"),status);
- view.className="sh-btn";view.textContent="View profile";view.onclick=()=>openPlayerProfile(uid,data.name);const game=window.__royalSocialGameContext||"snake";const challengeBtn=document.createElement("button");challengeBtn.className="sh-btn sh-primary";challengeBtn.textContent="⚔ Challenge";challengeBtn.title="Challenge this friend in "+({snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[game]);challengeBtn.onclick=async()=>{challengeBtn.disabled=true;try{await challenge(uid,game==="snake"?null:game);const label={snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[game];$("shFriendStatus").textContent=label+" challenge sent to "+(data.name||"your friend")+". They will see it in their shared Friends area.";}catch(e){$("shFriendStatus").textContent="Challenge not sent: "+e.message;}finally{challengeBtn.disabled=false;}};const call=document.createElement("button");call.className="sh-btn voice-friend-call";call.textContent="📞 Call";call.title="Call accepted friend";call.onclick=()=>window.royalVoiceCallFriend?.(uid,data.name);row.append(left,view,challengeBtn,call);$("shFriends").append(row);
+ view.className="sh-btn";view.textContent="View profile";view.onclick=()=>openPlayerProfile(uid,data.name);const challengeBtn=document.createElement("button");challengeBtn.className="sh-btn sh-primary";challengeBtn.textContent="⚔ Challenge";challengeBtn.onclick=async()=>{const game=["snake","chess","uno"].includes(window.__royalSocialGameContext)?window.__royalSocialGameContext:"snake";challengeBtn.disabled=true;challengeBtn.textContent="Sending…";try{await challenge(uid,game);const label={snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[game];$("shFriendStatus").textContent=label+" challenge sent to "+(data.name||"your friend")+". They will see it in their shared Friends area.";}catch(e){$("shFriendStatus").textContent="Challenge not sent: "+e.message;}finally{challengeBtn.disabled=false;challengeBtn.textContent="⚔ Challenge";}};const call=document.createElement("button");call.className="sh-btn voice-friend-call";call.textContent="📞 Call";call.title="Call accepted friend";call.onclick=()=>window.royalVoiceCallFriend?.(uid,data.name);row.append(left,view,challengeBtn,call);$("shFriends").append(row);
  friendPresenceStops[uid]=onValue(ref(db,"presence/"+uid),s=>{const online=s.val()?.online===true;status.className=online?"sh-online":"sh-offline";status.textContent=online?"● ONLINE":"● OFFLINE"});
 }
 async function cancelOutgoingRequest(uid,requestId,name,button){if(!uid||!requestId)return;button.disabled=true;try{await remove(ref(db,"friendRequests/"+uid+"/"+requestId));await remove(ref(db,"outgoingRequests/"+me.uid+"/"+uid));say("Friend request to "+(name||"player")+" cancelled.")}catch(e){button.disabled=false;say("Could not cancel request: "+e.message)}}
@@ -1316,13 +1316,14 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
-async function challenge(uid,gameType=null){
+async function challenge(uid,gameType="snake"){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
+ gameType=["snake","chess","uno"].includes(gameType)?gameType:"snake";
  await ensureFriendship(uid);
  const [friend,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
  if(!friend.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
  const id=await createRoom(true,gameType);
- await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),...(gameType?{gameType}: {})});
+ await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),gameType});
  msay("Challenge sent to "+(friend.val()?.name||"your friend")+". "+$("shMatchStatus").textContent);
 }
 function markChatRead(){unreadChatCount=0;const badge=$("gameChatBadge");badge.hidden=true;badge.textContent="0"}
