@@ -56,6 +56,8 @@ for (const folder of ["js", "games"]) {
   }
 }
 
+checkSyntax(read("service-worker.js"), "service-worker.js");
+
 const sw = read("service-worker.js");
 const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/);
 if (!shell) failures.push("Could not locate service-worker APP_SHELL list.");
