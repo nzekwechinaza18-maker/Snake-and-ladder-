@@ -25,7 +25,7 @@ try {
   console.warn("[Royal Arena] Background push notifications are unavailable:", error);
 }
 
-const CACHE_VERSION = 'royal-arena-shell-v7';
+const CACHE_VERSION = 'royal-arena-shell-v8';
 const APP_SHELL = [
   './index.html',
   './js/auth-ui.js',
@@ -37,6 +37,7 @@ const APP_SHELL = [
   './js/graphics-manager.js',
   './js/royal-delight.js',
   './js/royal-sparkle.js',
+  './js/update-manager.js',
   './games/chess-uno.js'
 ];
 const SCOPE_URL = new URL(self.registration.scope);
