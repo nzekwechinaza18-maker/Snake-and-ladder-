@@ -1187,6 +1187,13 @@ async function openFriendConversation(uid,name){
   box.scrollTop=box.scrollHeight;
  },error=>{box.textContent="Chat unavailable: "+error.message;say("Private chat connection failed: "+error.message);});
 }
+async function royalSendPush(targetUid,eventType,title,body,eventId){
+ try{
+  const user=auth.currentUser;if(!user||!targetUid||targetUid===user.uid)return;
+  const idToken=await user.getIdToken();
+  await fetch("https://snake-and-ladder-pshr.onrender.com/api/notifications/send",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({targetUid,eventType,title,body,eventId:String(eventId||Date.now())})});
+ }catch(error){console.warn("Phone push delivery could not be requested:",error.message)}
+}
 async function sendFriendChat(){
  const path=activeFriendChat,uid=activeFriendUid;
  if(!path||!uid)throw new Error("Open an accepted friend’s private chat first.");
@@ -1436,6 +1443,7 @@ async function challenge(uid,gameType="snake"){
   id=await createRoom(true,gameType);
   try{
    await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),gameType});
+    royalSendPush(uid,"challenge","New "+({snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[gameType])+" challenge",profile.name+" challenged you to a game.",id);
   }catch(error){
    await remove(ref(db,"challenges/"+uid+"/"+id)).catch(()=>{});
    await royalApi("/api/matches/"+encodeURIComponent(id)+"/close",{}).catch(()=>{});
