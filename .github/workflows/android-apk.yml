@@ -99,6 +99,21 @@ jobs:
           print(f"Android versionCode={build_number + 1}, versionName=1.{build_number}")
           PY
 
+      - name: Create latest update manifest
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          number = int(os.environ["BUILD_NUMBER"])
+          with open("latest.json", "w", encoding="utf-8") as output:
+              json.dump({
+                  "versionCode": number + 1,
+                  "versionName": f"1.{number}",
+                  "apkUrl": "https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/latest/download/app-debug.apk"
+              }, output, separators=(",", ":"))
+          PY
+
       - name: Build installable debug APK
         working-directory: android
         run: ./gradlew assembleDebug
@@ -120,4 +135,5 @@ jobs:
           make_latest: true
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
+            latest.json
           overwrite_files: true
