@@ -29,6 +29,16 @@ jobs:
           done
           echo "Multiplayer API did not become healthy in time."
           exit 1
+      - name: Verify native-app API CORS
+        run: |
+          curl --silent --show-error --max-time 20 -X OPTIONS https://royal-arena-multiplayer-api.onrender.com/api/notifications/register \
+            -H "Origin: https://localhost" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: authorization,content-type" \
+            -D /tmp/royal-arena-cors-headers.txt -o /dev/null
+          grep -qi "Access-Control-Allow-Origin: https://localhost" /tmp/royal-arena-cors-headers.txt
+          grep -qi "Access-Control-Allow-Methods: GET, POST, OPTIONS" /tmp/royal-arena-cors-headers.txt
+          echo "Capacitor WebView origin is allowed by the multiplayer API."
       - name: Verify live frontend hosting
         run: |
           curl --fail --silent --show-error --max-time 30 https://snake-and-ladder-pshr.onrender.com/ -o /tmp/royal-arena-live.html
