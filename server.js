@@ -322,12 +322,26 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
         const expected = 1 / (1 + Math.pow(10, (opponentAverage - ownRating) / 400));
         const won = Number(player.team) === Number(winner.team);
         const nextElo = Math.max(100, Math.min(5000, Math.round(ownRating + 24 * ((won ? 1 : 0) - expected))));
+        const priorGameStats = current.gameStats || {};
+        const priorSnake = priorGameStats.snake || {};
+        const snakeProcessed = Array.isArray(priorSnake.processedMatchIds) ? priorSnake.processedMatchIds : [];
         return {
           ...current,
           elo: nextElo,
           gamesPlayed: (Number(current.gamesPlayed) || 0) + 1,
           wins: (Number(current.wins) || 0) + (won ? 1 : 0),
           losses: (Number(current.losses) || 0) + (won ? 0 : 1),
+          gameStats: {
+            ...priorGameStats,
+            snake: {
+              ...priorSnake,
+              elo: nextElo,
+              gamesPlayed: (Number(priorSnake.gamesPlayed) || 0) + 1,
+              wins: (Number(priorSnake.wins) || 0) + (won ? 1 : 0),
+              losses: (Number(priorSnake.losses) || 0) + (won ? 0 : 1),
+              processedMatchIds: [...snakeProcessed, gameId].slice(-200)
+            }
+          },
           lastGameId: gameId,
           lastGameAt: Date.now(),
           processedMatchIds: [...processed, gameId].slice(-200)
@@ -339,6 +353,47 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
   } catch (error) { next(error); }
 });
 
+
+app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rateLimit, async (req,res,next)=>{
+ try{
+  const {matchId}=req.params;
+  const room=await loadRoom(matchId,req.user.uid);
+  const gameType=String(room.gameType||"");
+  if(!["chess","uno"].includes(gameType))return res.status(400).json({error:"This room is not a Chess or UNO match."});
+  const session=(await admin.database().ref("boardGameSessions/"+matchId).once("value")).val();
+  const state=session?.state;
+  if(!state?.finished||!Array.isArray(session.players)||!session.players.length)return res.status(409).json({error:"Only a completed board game can be recorded."});
+  const winnerUid=state.winnerUid||null;
+  if(winnerUid&&!session.players.some(player=>player.uid===winnerUid))return res.status(409).json({error:"The completed board game has an invalid winner."});
+  const gameId=matchId+":"+String(state.startedAt||"0");
+  const updated=await Promise.all(session.players.map(async player=>{
+   const playerRef=admin.database().ref("players/"+player.uid);
+   const result=await playerRef.transaction(current=>{
+    if(!current||!current.name)return;
+    const allStats=current.gameStats||{},prior=allStats[gameType]||{};
+    const processed=Array.isArray(prior.processedMatchIds)?prior.processedMatchIds:[];
+    if(processed.includes(gameId))return;
+    const draw=!winnerUid||state.draw===true;
+    const won=!draw&&player.uid===winnerUid;
+    const lost=!draw&&!won;
+    const ownElo=Math.max(100,Math.min(5000,Number(prior.elo)||1000));
+    const opponents=session.players.filter(other=>other.uid!==player.uid);
+    const opponentRatings=opponents.map(other=>Math.max(100,Math.min(5000,Number(allStats[gameType]?.elo)||1000)));
+    const opponentAverage=opponentRatings.length?opponentRatings.reduce((sum,value)=>sum+value,0)/opponentRatings.length:1000;
+    const expected=1/(1+Math.pow(10,(opponentAverage-ownElo)/400));
+    const nextElo=draw?ownElo:Math.max(100,Math.min(5000,Math.round(ownElo+24*((won?1:0)-expected))));
+    return {...current,gameStats:{...allStats,[gameType]:{
+     ...prior,elo:nextElo,gamesPlayed:(Number(prior.gamesPlayed)||0)+1,
+     wins:(Number(prior.wins)||0)+(won?1:0),losses:(Number(prior.losses)||0)+(lost?1:0),
+     draws:(Number(prior.draws)||0)+(draw?1:0),lastGameId:gameId,lastGameAt:Date.now(),
+     processedMatchIds:[...processed,gameId].slice(-200)
+    }}};
+   },undefined,false);
+   return {uid:player.uid,recorded:result.committed};
+  }));
+  res.json({recorded:true,gameType,gameId,winnerUid,players:updated});
+ }catch(error){next(error)}
+});
 
 function boardGameId(value){return validateMatchId(value)}
 app.post("/api/board-games/:matchId/start", requireFirebase, authenticate, rateLimit, async (req,res,next)=>{
