@@ -1,9 +1,8 @@
 /* Royal Arena service worker.
    Cache only the app shell and same-origin static assets.
    Firebase, WebRTC, calls, chat, presence and multiplayer data remain network-only. */
-const CACHE_VERSION = 'royal-arena-shell-v1';
+const CACHE_VERSION = 'royal-arena-shell-v2';
 const APP_SHELL = [
-  './',
   './index.html',
   './js/auth-ui.js',
   './js/3d-board.js',
@@ -15,8 +14,8 @@ const APP_SHELL = [
 ];
 const SCOPE_URL = new URL(self.registration.scope);
 const isAppUrl = url => url.origin === SCOPE_URL.origin && url.pathname.startsWith(SCOPE_URL.pathname);
-const isScript = url => /\\.(?:js|mjs)$/i.test(url.pathname);
-const isStaticAsset = url => /\\.(?:css|png|jpe?g|webp|svg|woff2?|ttf|ico)$/i.test(url.pathname);
+const isScript = url => /\.(?:js|mjs)$/i.test(url.pathname);
+const isStaticAsset = url => /\.(?:css|png|jpe?g|webp|svg|woff2?|ttf|ico)$/i.test(url.pathname);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
