@@ -58,6 +58,19 @@ for (const folder of ["js", "games"]) {
 
 checkSyntax(read("service-worker.js"), "service-worker.js");
 
+
+// Verify that the shipped native page contains the visual refresh, not just a source file.
+const visualTheme = html.match(/<style\s+id=["']royalArcadeTheme["'][^>]*>([\s\S]*?)<\/style>/i);
+if (!visualTheme) failures.push("Missing embedded Royal Arcade visual theme.");
+else {
+  for (const selector of ["#rollBtn", ".scene-frame", ".modal", "#socialHub", "#royalBoardGame"]) {
+    if (!visualTheme[1].includes(selector)) failures.push(`Royal Arcade theme is missing required styling: ${selector}`);
+    else checked.push(`visual theme selector ${selector}`);
+  }
+}
+if (!/<script\s+src=["']\.\/js\/royal-sparkle\.js["']/.test(html)) failures.push("index.html does not load the Royal Sparkle visual effects script.");
+else checked.push("Royal Sparkle visual effects script is loaded");
+
 const sw = read("service-worker.js");
 const shell = sw.match(/const APP_SHELL = \[([\s\S]*?)\];/);
 if (!shell) failures.push("Could not locate service-worker APP_SHELL list.");
