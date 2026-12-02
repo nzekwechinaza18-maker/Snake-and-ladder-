@@ -910,7 +910,7 @@ function openSocialPage(page,backContext="home",gameContext=window.__royalSelect
  if(gameShell)gameShell.hidden=false;
  if(intro)intro.hidden=true;
  const back=document.getElementById("royalBackButton");if(back)back.hidden=false;
- hub.classList.add("open");setSocialPage(page);hub.scrollTop=0;
+ hub.classList.add("open");setSocialPage(page);if(page==="leaderboard")loadLeaderboard(window.__royalSocialGameContext);hub.scrollTop=0;
 }
 // Expose the social navigation function to the separate lobby script.
 window.__royalOpenSocialPage=openSocialPage;
@@ -920,7 +920,7 @@ $("shOpen").onclick=openHub;$("shClose").onclick=()=>window.__royalGoBack?.();
 // Theme switching is bound only to the lobby toggle created by showHome().
 theme(localStorage.getItem("royalTheme")||"dark");
 function item(container,title,sub,button,fn){const el=document.createElement("div");el.className="sh-item";const left=document.createElement("div"),strong=document.createElement("b"),small=document.createElement("small");strong.textContent=title;small.textContent=sub||"";left.append(strong,document.createElement("br"),small);el.append(left);if(button){const b=document.createElement("button");b.className="sh-btn";b.textContent=button;b.onclick=fn;el.append(b)}$(container).append(el)}
-async function loadLeaderboard(){onValue(query(ref(db,"players"),orderByChild("gamesPlayed"),limitToLast(100)),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{};if(Number(p.gamesPlayed)>0)arr.push(p)});arr.sort((a,b)=>(Number(b.gamesPlayed)||0)-(Number(a.gamesPlayed)||0)||(Number(b.elo)||1000)-(Number(a.elo)||1000)||String(a.name||"").localeCompare(String(b.name||"")));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+(p.name||"Player"),"Games played "+(Number(p.gamesPlayed)||0)+" • ELO "+(p.elo||1000)));if(!arr.length)$("shLeaderboard").textContent="No players have completed a game yet. Rankings will appear automatically after the first completed match.";},e=>say("Leaderboard: "+e.message))}
+async function loadLeaderboard(gameType=window.__royalSocialGameContext||window.__royalSelectedGame||"snake"){gameType=["snake","chess","uno"].includes(gameType)?gameType:"snake";onValue(ref(db,"players"),snap=>{const arr=[];snap.forEach(c=>{const p=c.val()||{},stats=p.gameStats?.[gameType]||{};if(Number(stats.gamesPlayed)>0)arr.push({name:p.name||"Player",gamesPlayed:Number(stats.gamesPlayed)||0,elo:Number(stats.elo)||1000,wins:Number(stats.wins)||0,losses:Number(stats.losses)||0});});arr.sort((a,b)=>b.gamesPlayed-a.gamesPlayed||b.elo-a.elo||b.wins-a.wins||String(a.name).localeCompare(String(b.name)));$("shLeaderboard").replaceChildren();arr.forEach((p,i)=>item("shLeaderboard",(i+1)+". "+p.name,"Games "+p.gamesPlayed+" • Wins "+p.wins+" • Losses "+p.losses+" • ELO "+p.elo));if(!arr.length)$("shLeaderboard").textContent="No verified "+({snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[gameType])+" results yet. Rankings will appear after completed online matches.";},e=>say("Leaderboard: "+e.message))}
 async function recordLeaderboardGame(gameId){
  if(!me?.uid||!gameId)return;
  if(!activeRoom||!window.__royalOnlineGameActive){console.info("Local matches are not included in the verified online leaderboard.");return;}
@@ -1013,11 +1013,11 @@ async function refreshSocial(){
    const x=c.val()||{},row=document.createElement("div");row.className="sh-item";
    const left=document.createElement("div"),name=document.createElement("b"),detail=document.createElement("small");
    name.textContent=(x.fromName||"A player")+" challenged you";
-   detail.textContent=x.gameType==="chess"?"Royal Chess invitation":x.gameType==="uno"?"Royal UNO invitation":"Private game invitation";
+   const invitationGame=["snake","chess","uno"].includes(x.gameType)?x.gameType:"snake";detail.textContent=({snake:"Snake & Ladders invitation",chess:"Royal Chess invitation",uno:"Royal UNO invitation"})[invitationGame];
    left.append(name,document.createElement("br"),detail);
    const actions=document.createElement("div"),accept=document.createElement("button"),decline=document.createElement("button");
    accept.className="sh-btn sh-primary";accept.textContent="Accept";
-   accept.onclick=async()=>{accept.disabled=true;try{await joinRoom(x.roomId);await remove(ref(db,"challenges/"+me.uid+"/"+c.key));if(["chess","uno"].includes(x.gameType)){const started=await royalApi("/api/board-games/"+encodeURIComponent(x.roomId)+"/start",{});window.__royalOpenBoardGame?.(x.gameType,"online");window.__royalBoardGameSetOnline?.(x.gameType,x.roomId,started);msay("Challenge accepted. "+x.gameType.toUpperCase()+" is live.");}else{openSocialPage("match","home");msay("Challenge accepted. You joined "+(x.fromName||"your friend")+"'s room.");}}catch(e){accept.disabled=false;say("Could not join challenge: "+e.message)}};
+   accept.onclick=async()=>{accept.disabled=true;accept.textContent="Joining…";try{const gameType=["snake","chess","uno"].includes(x.gameType)?x.gameType:"snake";await joinRoom(x.roomId);if(gameType==="chess"||gameType==="uno"){const started=await royalApi("/api/board-games/"+encodeURIComponent(x.roomId)+"/start",{});window.__royalOpenBoardGame?.(gameType,"online");window.__royalBoardGameSetOnline?.(gameType,x.roomId,started);msay("Challenge accepted. "+({chess:"Royal Chess",uno:"Royal UNO"}[gameType])+" is live.");}else{openSocialPage("match","home");msay("Challenge accepted. You joined "+(x.fromName||"your friend")+"'s Snake & Ladders room.");}await remove(ref(db,"challenges/"+me.uid+"/"+c.key));}catch(e){accept.disabled=false;accept.textContent="Accept";say("Could not complete challenge: "+e.message)}};
    decline.className="sh-btn";decline.textContent="Decline";
    decline.onclick=async()=>{decline.disabled=true;try{await remove(ref(db,"challenges/"+me.uid+"/"+c.key));}catch(e){decline.disabled=false;say("Could not decline challenge: "+e.message)}};
    actions.append(accept,decline);row.append(left,actions);box.append(row);
@@ -1316,15 +1316,37 @@ async function leaveRoom(){
  msay("You left the room.");
  $("socialHub").classList.add("open");
 }
+const challengePending=new Set();
 async function challenge(uid,gameType="snake"){
  if(!uid||uid===me.uid)throw new Error("Choose another fresher to challenge.");
  gameType=["snake","chess","uno"].includes(gameType)?gameType:"snake";
- await ensureFriendship(uid);
- const [friend,theirs]=await Promise.all([get(ref(db,"friends/"+me.uid+"/"+uid)),get(ref(db,"friends/"+uid+"/"+me.uid))]);
- if(!friend.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
- const id=await createRoom(true,gameType);
- await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),gameType});
- msay("Challenge sent to "+(friend.val()?.name||"your friend")+". "+$("shMatchStatus").textContent);
+ const pendingKey=uid+":"+gameType;
+ if(challengePending.has(pendingKey))throw new Error("Your challenge is already being sent. Please wait.");
+ challengePending.add(pendingKey);
+ let id=null;
+ try{
+  await ensureFriendship(uid);
+  const [friend,theirs,existing]=await Promise.all([
+   get(ref(db,"friends/"+me.uid+"/"+uid)),
+   get(ref(db,"friends/"+uid+"/"+me.uid)),
+   get(ref(db,"challenges/"+uid))
+  ]);
+  if(!friend.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
+  let duplicate=false;
+  existing.forEach(child=>{const item=child.val()||{};if(item.from===me.uid&&(["snake","chess","uno"].includes(item.gameType)?item.gameType:"snake")===gameType)duplicate=true;});
+  if(duplicate)throw new Error("You already have a pending "+({snake:"Snake & Ladders",chess:"Chess",uno:"UNO"}[gameType])+" challenge with this friend.");
+  id=await createRoom(true,gameType);
+  try{
+   await set(ref(db,"challenges/"+uid+"/"+id),{from:me.uid,fromName:profile.name,roomId:id,at:Date.now(),gameType});
+  }catch(error){
+   await remove(ref(db,"challenges/"+uid+"/"+id)).catch(()=>{});
+   await royalApi("/api/matches/"+encodeURIComponent(id)+"/close",{}).catch(()=>{});
+   if(activeRoom===id)clearLocalRoom();
+   throw new Error("The invitation could not be saved. The unused room was closed. "+error.message);
+  }
+  msay("Challenge sent to "+(friend.val()?.name||"your friend")+". "+$("shMatchStatus").textContent);
+  return id;
+ }finally{challengePending.delete(pendingKey);}
 }
 function markChatRead(){unreadChatCount=0;const badge=$("gameChatBadge");badge.hidden=true;badge.textContent="0"}
 function clearTyping(){if(typingTimer)clearTimeout(typingTimer);typingTimer=null;if(activeRoom&&me)remove(ref(db,"matches/"+activeRoom+"/typing/"+me.uid)).catch(()=>{})}
