@@ -5,7 +5,7 @@
   "description": "Royal Arena mobile game",
   "scripts": {
     "copy:web": "mkdir -p www && cp index.html www/index.html && cp service-worker.js www/service-worker.js && rm -rf www/games www/js www/assets && cp -R games www/games && cp -R js www/js && cp -R assets www/assets",
-    "build": "npm run copy:web",
+    "build": "npm run copy:web && npx esbuild js/update-manager.js --bundle --platform=browser --format=iife --outfile=www/js/update-manager.bundle.js",
     "android:sync": "npm run build && cap sync android",
     "check": "node scripts/smoke-check.mjs"
   },
@@ -14,6 +14,7 @@
     "@capacitor/core": "^7.4.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.4.3"
+    "@capacitor/cli": "^7.4.3",
+    "esbuild": "^0.25.12"
   }
 }
