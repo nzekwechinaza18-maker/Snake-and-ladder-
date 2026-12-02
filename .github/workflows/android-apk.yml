@@ -5,7 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "index.html"\n      - "service-worker.js"
+      - "index.html"
+      - "service-worker.js"
       - "games/**"
       - "js/**"
       - "package.json"
