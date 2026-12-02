@@ -94,8 +94,8 @@ jobs:
           for (const server of ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:stun3.l.google.com:19302', 'stun:stun4.l.google.com:19302']) {
             assert.ok(voiceModule.includes(server), 'Missing free STUN endpoint: ' + server);
           }
-          assert.match(voiceModule, /iceTransportPolicy:\\s*["']all["']/, 'Voice must allow all browser-supported ICE paths');
-          assert.match(voiceModule, /iceCandidatePoolSize:\\s*4/, 'Voice ICE candidate pre-gathering is missing');
+          assert.match(voiceModule, /iceTransportPolicy:\s*["']all["']/, 'Voice must allow all browser-supported ICE paths');
+          assert.match(voiceModule, /iceCandidatePoolSize:\s*4/, 'Voice ICE candidate pre-gathering is missing');
           assert.match(voiceModule, /onicecandidateerror/, 'Voice ICE diagnostics are missing');
           assert.doesNotMatch(voiceModule, /turns?:/i, 'Free-only voice configuration must not introduce TURN endpoints or paid relay credentials');
           console.log('Checked ' + checked + ' embedded scripts, free-only WebRTC/STUN configuration, server-authoritative online turn flow, chat UI, and Firebase rules.');
