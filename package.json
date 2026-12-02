@@ -4,7 +4,7 @@
   "private": true,
   "description": "Royal Arena mobile game",
   "scripts": {
-    "copy:web": "mkdir -p www && cp index.html www/index.html && rm -rf www/games www/js && cp -R games www/games && cp -R js www/js",
+    "copy:web": "mkdir -p www && cp index.html www/index.html && cp service-worker.js www/service-worker.js && rm -rf www/games www/js && cp -R games www/games && cp -R js www/js",
     "build": "npm run copy:web",
     "android:sync": "npm run build && cap sync android"
   },
@@ -15,4 +15,4 @@
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"
   }
-}
+}\n
