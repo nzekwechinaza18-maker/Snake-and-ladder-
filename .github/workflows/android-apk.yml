@@ -90,7 +90,7 @@ jobs:
               }
           """
           if "android-signing/debug.keystore" not in source:
-              source = source.replace("android {", "android {\\n" + signing, 1)
+              source = source.replace("android {", "android {\n" + signing, 1)
           source, code_count = re.subn(r"versionCode\s+\d+", f"versionCode {build_number + 1}", source, count=1)
           source, name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "1.{build_number}"', source, count=1)
           if code_count != 1 or name_count != 1:
