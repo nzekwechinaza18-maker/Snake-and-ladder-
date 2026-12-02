@@ -2,6 +2,12 @@ name: Build installable Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      critical_release:
+        description: "Require all older app versions to update before playing"
+        required: true
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -105,16 +111,18 @@ jobs:
       - name: Create latest update manifest
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+          CRITICAL_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.critical_release || false }}
         run: |
           python3 - <<'PY'
           import json, os
           number = int(os.environ["BUILD_NUMBER"])
+          critical = os.environ["CRITICAL_RELEASE"].lower() == "true"
           with open("latest.json", "w", encoding="utf-8") as output:
               json.dump({
                   "versionCode": number + 1,
                   "versionName": f"1.{number}",
-                  "critical": True,
-                  "minSupportedVersionCode": number + 1,
+                  "critical": critical,
+                  "minSupportedVersionCode": number + 1 if critical else 0,
                   "apkUrl": "https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/latest/download/app-debug.apk"
               }, output, separators=(",", ":"))
           PY
