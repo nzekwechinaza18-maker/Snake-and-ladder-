@@ -591,6 +591,23 @@ app.post("/api/admin/roles", requireFirebase, authenticate, requireSuperAdmin, a
   }
 });
 
+// Register a device's FCM token against the authenticated player. Tokens are never accepted for another UID.
+app.post("/api/notifications/register", requireFirebase, authenticate, async (req,res,next) => {
+ try {
+  const token=String(req.body?.token||"").trim();
+  if(token.length<80||token.length>4096) return res.status(400).json({error:"Invalid notification token."});
+  await admin.database().ref("fcmTokens/"+req.user.uid+"/"+encodeURIComponent(token)).set({token,updatedAt:Date.now(),platform:"web"});
+  res.json({registered:true});
+ } catch(error){next(error);}
+});
+app.post("/api/notifications/unregister", requireFirebase, authenticate, async (req,res,next) => {
+ try {
+  const token=String(req.body?.token||"").trim();
+  if(!token) return res.status(400).json({error:"A device token is required."});
+  await admin.database().ref("fcmTokens/"+req.user.uid+"/"+encodeURIComponent(token)).remove();
+  res.json({removed:true});
+ } catch(error){next(error);}
+});
 app.get("/healthz", (_req, res) => {
   if (!firebaseReady) return res.status(503).json({ status: "needs_configuration", detail: firebaseConfigError });
   res.json({ status: "ok", authority: "firebase-admin", project: PROJECT_ID });
