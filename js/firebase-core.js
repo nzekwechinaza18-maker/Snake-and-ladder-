@@ -28,7 +28,6 @@ try{
  throw importError;
 }
 const ROYAL_API_BASE="https://royal-arena-multiplayer-api.onrender.com";
-const ROYAL_API_BASE="https://royal-arena-multiplayer-api.onrender.com";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 let app,db,auth;
 try{
