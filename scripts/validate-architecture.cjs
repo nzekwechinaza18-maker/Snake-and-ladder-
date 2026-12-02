@@ -12,7 +12,8 @@ const files = [
   "js/3d-board.js",
   "js/voice-calls.js",
   "js/music-player.js",
-  "games/chess-uno.js"
+  "games/chess-uno.js",
+  "service-worker.js"
 ];
 for (const file of files) assert.ok(fs.existsSync(file), "Missing required app file: " + file);
 
@@ -39,6 +40,13 @@ for (const src of ["./js/auth-ui.js", "./js/3d-board.js", "./js/firebase-core.js
 assert.ok(code.includes("window.__royalFirebaseReady"), "Shared Firebase startup promise is missing");
 assert.ok(code.includes("window.__royalCreateAccount") && code.includes("window.__royalLogin"), "Account entry points are missing");
 assert.ok(code.includes("window.__royalAuthReady"), "Initial player authentication readiness is missing");
+assert.ok(code.includes('const ROYAL_API_BASE="https://royal-arena-multiplayer-api.onrender.com"'), "Shared multiplayer API base URL is missing");
+assert.ok(code.includes('fetch(ROYAL_API_BASE+"/api/notifications/register"'), "Push registration must target the multiplayer API");
+assert.ok(code.includes('fetch(ROYAL_API_BASE+"/api/notifications/send"'), "Push delivery must target the multiplayer API");
+assert.ok(code.includes("const registration=await navigator.serviceWorker.ready"), "Push setup must reuse the app service-worker registration");
+assert.ok(code.includes("firebase.messaging().onBackgroundMessage"), "Background push handler is missing from the shared service worker");
+assert.doesNotMatch(code, /firebase-messaging-sw\\.js/, "A second root-scope messaging worker must not replace the app cache worker");
+
 assert.ok(code.includes("function initSocialNotifications("), "Friends inbox listeners are missing");
 assert.ok(code.includes("function markFriendChatRead("), "Private chat read markers are missing");
 assert.ok(code.includes('"voiceCalls/"+uid') && code.includes('"voiceCallStatus/"+uid'), "Incoming and outgoing missed-call histories are missing");
