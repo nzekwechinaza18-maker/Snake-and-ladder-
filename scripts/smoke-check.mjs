@@ -66,7 +66,7 @@ else {
     else checked.push(`precache asset ${asset}`);
   }
 }
-if (/firebase|webrtc|voiceSignals|chatMessages/i.test(shell?.[1] || "")) {
+if (/(?:voiceCalls|voiceCallStatus|friendChats|chatMessages|presence|gameState|roomCodes)(?:\/|["'])/i.test(shell?.[1] || "")) {
   failures.push("Live Firebase/WebRTC data must not be added to the static precache list.");
 }
 
