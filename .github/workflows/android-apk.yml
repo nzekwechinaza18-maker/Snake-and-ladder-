@@ -9,6 +9,7 @@ on:
       - "service-worker.js"
       - "games/**"
       - "js/**"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
