@@ -51,6 +51,11 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Generate Royal Arena Android launcher icons
+        run: |
+          python3 -m pip install --quiet cairosvg
+          python3 scripts/prepare-android-icons.py
+
       - name: Prepare native automatic APK updater
         run: node scripts/prepare-android-updater.mjs
 
