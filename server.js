@@ -366,6 +366,11 @@ app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rate
   const winnerUid=state.winnerUid||null;
   if(winnerUid&&!session.players.some(player=>player.uid===winnerUid))return res.status(409).json({error:"The completed board game has an invalid winner."});
   const gameId=matchId+":"+String(state.startedAt||"0");
+  const priorRatings=new Map();
+  await Promise.all(session.players.map(async player=>{
+   const ratingSnapshot=await admin.database().ref("players/"+player.uid+"/gameStats/"+gameType+"/elo").once("value");
+   priorRatings.set(player.uid,Math.max(100,Math.min(5000,Number(ratingSnapshot.val())||1000)));
+  }));
   const updated=await Promise.all(session.players.map(async player=>{
    const playerRef=admin.database().ref("players/"+player.uid);
    const result=await playerRef.transaction(current=>{
@@ -378,7 +383,7 @@ app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rate
     const lost=!draw&&!won;
     const ownElo=Math.max(100,Math.min(5000,Number(prior.elo)||1000));
     const opponents=session.players.filter(other=>other.uid!==player.uid);
-    const opponentRatings=opponents.map(other=>Math.max(100,Math.min(5000,Number(allStats[gameType]?.elo)||1000)));
+    const opponentRatings=opponents.map(other=>priorRatings.get(other.uid)||1000);
     const opponentAverage=opponentRatings.length?opponentRatings.reduce((sum,value)=>sum+value,0)/opponentRatings.length:1000;
     const expected=1/(1+Math.pow(10,(opponentAverage-ownElo)/400));
     const nextElo=draw?ownElo:Math.max(100,Math.min(5000,Math.round(ownElo+24*((won?1:0)-expected))));
