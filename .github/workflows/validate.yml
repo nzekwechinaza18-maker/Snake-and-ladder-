@@ -86,6 +86,14 @@ jobs:
           for (const id of ['gameChatBadge', 'gameChatTyping', 'shTyping']) {
             assert.ok(html.includes('id="' + id + '"'), 'Missing chat UI element: ' + id);
           }
+          assert.ok(html.includes('id="shNotifToggle"') && html.includes('id="shNotifPanel"'), 'Discreet friends inbox control is missing');
+          assert.match(html, /function initSocialNotifications\(/, 'Friends inbox listeners are missing');
+          assert.match(html, /voiceCalls\/\+uid/, 'Received missed-call history must be read for the signed-in player');
+          assert.match(html, /voiceCallStatus\/\+uid/, 'Outgoing missed-call history must be read for the signed-in player');
+          assert.match(html, /function markFriendChatRead\(/, 'Private chat read markers are missing');
+          assert.match(html, /royalFriendChatRead:/, 'Private chat unread state must persist on this device');
+          assert.match(html, /window\.royalVoiceCallFriend\?\.\(call\.from/, 'Missed-call callback action is missing');
+          assert.match(html, /30\*86400000/, 'Missed-call history must remain available for 30 days');
           const voiceModuleStart = html.indexOf('<script type="module" id="royalVoiceModule">');
           assert.ok(voiceModuleStart >= 0, 'Royal Arena voice module is missing');
           const voiceModuleEnd = html.indexOf('</script>', voiceModuleStart);
