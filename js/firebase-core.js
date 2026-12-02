@@ -27,6 +27,7 @@ try{
  rejectRoyalFirebaseReady(importError);
  throw importError;
 }
+const ROYAL_API_BASE="https://royal-arena-multiplayer-api.onrender.com";
 const cfg={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
 let app,db,auth;
 try{
@@ -375,11 +376,11 @@ async function setupRoyalPush({askPermission=false}={}){
  }
  const [messagingModule]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")]);
  if(!royalMessaging)royalMessaging=messagingModule.getMessaging(app);
- const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js",{scope:"/"});
+ const registration=await navigator.serviceWorker.ready;
  const token=await messagingModule.getToken(royalMessaging,{vapidKey:ROYAL_VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
  if(!token)throw new Error("Firebase did not return a device notification token. Please try again.");
  const idToken=await user.getIdToken();
- const response=await fetch("https://snake-and-ladder-pshr.onrender.com/api/notifications/register",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token})});
+ const response=await fetch(ROYAL_API_BASE+"/api/notifications/register",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||"Could not register this device for notifications.");
  if(!royalPushReady){
@@ -572,7 +573,7 @@ async function royalApi(path,body={}){
  const user=auth.currentUser;
  if(!user)throw new Error("Sign in before performing this action.");
  const token=await user.getIdToken();
- const response=await fetch("https://royal-arena-multiplayer-api.onrender.com"+path,{
+ const response=await fetch(ROYAL_API_BASE+path,{
   method:"POST",
   headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
   body:JSON.stringify(body),
@@ -584,7 +585,7 @@ async function royalApi(path,body={}){
 }
 async function royalApiGet(path){
  const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
- const token=await user.getIdToken();const response=await fetch("https://royal-arena-multiplayer-api.onrender.com"+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const token=await user.getIdToken();const response=await fetch(ROYAL_API_BASE+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));return data;
 }
 window.__royalApiGet=royalApiGet;
@@ -631,7 +632,7 @@ async function royalSendPush(targetUid,eventType,title,body,eventId){
  try{
   const user=auth.currentUser;if(!user||!targetUid||targetUid===user.uid)return;
   const idToken=await user.getIdToken();
-  await fetch("https://snake-and-ladder-pshr.onrender.com/api/notifications/send",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({targetUid,eventType,title,body,eventId:String(eventId||Date.now())})});
+  await fetch(ROYAL_API_BASE+"/api/notifications/send",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({targetUid,eventType,title,body,eventId:String(eventId||Date.now())})});
  }catch(error){console.warn("Phone push delivery could not be requested:",error.message)}
 }
 async function sendFriendChat(){
