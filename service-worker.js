@@ -1,6 +1,30 @@
 /* Royal Arena service worker.
    Cache only the app shell and same-origin static assets.
    Firebase, WebRTC, calls, chat, presence and multiplayer data remain network-only. */
+/* Firebase Messaging shares this worker with the app-shell cache worker. */
+try {
+  importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+  importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+  firebase.initializeApp({
+    apiKey: "AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",
+    authDomain: "snakes-3eed9.firebaseapp.com",
+    projectId: "snakes-3eed9",
+    messagingSenderId: "981267337532",
+    appId: "1:981267337532:web:b35f20b35f6326c9a70e39"
+  });
+  firebase.messaging().onBackgroundMessage(payload => {
+    const title = payload.notification?.title || payload.data?.title || "Royal Arena";
+    const body = payload.notification?.body || payload.data?.body || "You have a new update.";
+    self.registration.showNotification(title, {
+      body, icon: "./favicon.ico",
+      tag: payload.data?.eventId || "royal-arena",
+      data: payload.data || {}
+    });
+  });
+} catch (error) {
+  console.warn("[Royal Arena] Background push notifications are unavailable:", error);
+}
+
 const CACHE_VERSION = 'royal-arena-shell-v2';
 const APP_SHELL = [
   './index.html',
