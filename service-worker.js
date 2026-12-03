@@ -25,7 +25,7 @@ try {
   console.warn("[Royal Arena] Background push notifications are unavailable:", error);
 }
 
-const CACHE_VERSION = 'royal-arena-shell-v9';
+const CACHE_VERSION = 'royal-arena-shell-v10';
 const APP_SHELL = [
   './index.html',
   './assets/royal-arena-worlds.css',
