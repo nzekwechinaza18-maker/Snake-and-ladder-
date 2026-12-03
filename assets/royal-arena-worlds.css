@@ -114,3 +114,53 @@ input,select,textarea{font-size:16px!important}
  .turnbar{position:relative}
 }
 @media(display-mode:standalone){body{user-select:none;-webkit-user-select:none}}
+
+
+/* Full-screen coverage: all six Royal Arena screen families. */
+#introFlow,.lobby-shell,.royal-game-lobby{width:100%;max-width:none;box-sizing:border-box}
+.lobby-shell{min-height:calc(100dvh - var(--ra-safe-top,0px) - var(--ra-safe-bottom,0px))}
+.royal-game-lobby-actions,.lobby-actions{display:flex;flex-wrap:wrap;gap:10px}
+#scene canvas{display:block;width:100%;height:100%;touch-action:pan-y}#scene{overflow:hidden;isolation:isolate}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px}.player{min-width:0}
+.turnbar,.turn-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#powerBtn,.roll,.turn-actions button{min-height:46px;min-width:46px;touch-action:manipulation}
+#socialHub{box-sizing:border-box;width:100%;min-height:100dvh;padding:calc(12px + var(--ra-safe-top,0px)) 12px calc(16px + var(--ra-safe-bottom,0px))}
+#socialHub .sh-wrap{width:100%;max-width:100%;box-sizing:border-box}
+#socialHub .sh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+#socialHub .sh-head{position:sticky;top:var(--ra-safe-top,0px);z-index:5}
+#socialHub .sh-row{display:flex;flex-wrap:wrap;gap:8px}#socialHub .sh-row>*{min-width:0;max-width:100%}#socialHub .sh-btn{min-height:44px}
+#adminDashboard{box-sizing:border-box;width:100%;min-height:100dvh;padding:calc(12px + var(--ra-safe-top,0px)) 12px calc(18px + var(--ra-safe-bottom,0px))}
+#adminDashboard .admin-head{position:sticky;top:var(--ra-safe-top,0px);z-index:5}
+#adminDashboard .admin-card{min-width:0;overflow-wrap:anywhere}
+#personalMusicPanel{box-sizing:border-box;max-width:min(94vw,520px);max-height:calc(100dvh - 28px - var(--ra-safe-top,0px) - var(--ra-safe-bottom,0px));overflow:auto;overscroll-behavior:contain}
+#personalMusicPanel button{min-height:44px}
+#royalBoardGame{box-sizing:border-box;width:100%;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#royalBoardGame .rg-shell{width:100%;max-width:1120px;margin-inline:auto;box-sizing:border-box}
+#royalBoardGame .rg-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#royalBoardGame .rg-chess-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:14px;align-items:start}
+#royalBoardGame .rg-board{width:min(100%,min(72vw,620px));aspect-ratio:1/1;margin-inline:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));overflow:hidden}
+#royalBoardGame .rg-square{min-width:0;aspect-ratio:1/1;display:grid;place-items:center}
+#royalBoardGame .rg-piece{font-size:clamp(22px,5.2vw,54px);line-height:1}
+#royalBoardGame .rg-side{min-width:0}
+#royalBoardGame .rg-uno-table{display:grid;grid-template-columns:1fr;gap:14px}
+#royalBoardGame .rg-opponents{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#royalBoardGame .rg-hand{display:flex;justify-content:center;align-items:center;gap:clamp(4px,1vw,12px);flex-wrap:wrap}
+#royalBoardGame .rg-cardface{width:clamp(58px,11vw,100px);aspect-ratio:2/3;min-width:0}
+#royalBoardGame .rg-player{min-width:0;max-width:100%}
+#royalBoardGame .rg-uno-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#royalBoardGame .rg-btn{min-height:44px;touch-action:manipulation}
+@media(max-width:760px){
+ #royalBoardGame .rg-chess-layout{grid-template-columns:minmax(0,1fr)}
+ #royalBoardGame .rg-board{width:min(100%,94vw)}
+ #royalBoardGame .rg-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+ #royalBoardGame .rg-cardface{width:clamp(54px,15vw,82px)}
+ #royalBoardGame .rg-top{align-items:flex-start}
+ #royalBoardGame .rg-top .rg-btn{min-height:42px}
+}
+@media(max-width:420px){
+ .players{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .turnbar{align-items:stretch}
+ .turn-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ #royalBoardGame .rg-cardface{width:clamp(48px,14vw,66px)}
+ #socialHub .sh-grid{grid-template-columns:minmax(0,1fr)}
+}
