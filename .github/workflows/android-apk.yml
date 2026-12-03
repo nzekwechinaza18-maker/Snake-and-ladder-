@@ -128,7 +128,7 @@ jobs:
                   "versionName": f"1.{number}",
                   "critical": critical,
                   "minSupportedVersionCode": number + 1 if critical else 0,
-                  "apkUrl": "https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/latest/download/app-debug.apk"
+                  "apkUrl": f"https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/download/build-{number}/app-debug.apk"
               }, output, separators=(",", ":"))
           PY
 
