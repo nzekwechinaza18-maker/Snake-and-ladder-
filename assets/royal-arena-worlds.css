@@ -1,0 +1,86 @@
+/* Royal Arena visual rebuild — reference-led jungle, candy and premium chess worlds.
+   Presentation only: game rules, state, matchmaking, Firebase and controls are untouched. */
+:root{color-scheme:light;--ra-forest:#174d37;--ra-leaf:#26764f;--ra-cream:#fff8e8;--ra-wood:#75401f;--ra-gold:#f4c45e;--ra-pink:#f18bbd;--ra-teal:#31c8c3;--ra-ink:#26333b}
+html,body{background:#eaf2e8!important;color:var(--ra-ink)!important}
+body{background:radial-gradient(ellipse at 50% -10%,#dff6df 0,#b6d8bb 45%,#e9dfc6 100%)!important}
+button,.sh-btn,.rg-btn{border:1px solid #e8c36d!important;border-radius:14px!important;background:linear-gradient(180deg,#fffdf3,#f4dfb4)!important;color:#49311d!important;box-shadow:0 4px 0 #b27a3e,0 8px 18px #53381d20!important;font-weight:900!important}
+button.primary,.sh-primary,.rg-btn.primary,.intro-primary{background:linear-gradient(180deg,#ffdf7e,#f2a83f)!important;color:#432812!important;border-color:#fff0b8!important;box-shadow:0 5px 0 #a95b28,0 10px 20px #b86c2c35!important}
+button:disabled{filter:saturate(.45);opacity:.55}
+button:not(:disabled):active,.sh-btn:not(:disabled):active,.rg-btn:not(:disabled):active{transform:translateY(2px)!important;box-shadow:0 2px 0 #a95b28!important}
+.top,.panel,.player{background:linear-gradient(145deg,#fff9e9,#e9d5a9)!important;border:1px solid #c99b52!important;color:#3b2a1c!important;box-shadow:0 6px 0 #a66c37,0 12px 24px #3a2a1b20!important}
+.title,.turn-title,.pname{color:#244a35!important;text-shadow:none!important}
+.sub,.pstat,.turn-hint,.message,.rules{color:#55745b!important}
+.mark{background:linear-gradient(145deg,#ffe9a2,#e99a39)!important;border:2px solid #fff0b4!important;color:#543016!important}
+.player{background:linear-gradient(145deg,#fffdf4,#f0e1bd)!important}
+.player.active{border:2px solid #e8a72f!important;box-shadow:0 0 0 3px #ffdf8b88,0 8px 18px #c58a3a33!important}
+.scene-frame{border:7px solid #a86632!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% 38%,#7dbb73,#2b7048 72%,#17452f)!important;box-shadow:0 7px 0 #62351c,0 18px 35px #153b2a44,inset 0 2px 5px #fff8!important}
+.scene-hint,.die-readout{background:#173f2cdd!important;border:1px solid #f0c36c!important;color:#fff2d2!important}
+.turnbar{background:linear-gradient(120deg,#fff8e8,#ead4a5)!important;border:1px solid #c99b52!important;border-radius:16px!important;box-shadow:0 5px 0 #a66c37!important}
+#powerBtn{background:linear-gradient(180deg,#e8fff1,#a8dfb7)!important;color:#174d37!important;border-color:#6cb985!important}
+#introFlow{background:radial-gradient(ellipse at 50% 0,#9ed8a2 0,#367b51 48%,#143d2c 100%)!important;color:#fff8e8!important}
+#introFlow:before{background:radial-gradient(circle,#f5d98b 0,transparent 68%)!important;opacity:.25!important}
+#introFlow:after{background:radial-gradient(circle,#7fe0c4 0,transparent 68%)!important;opacity:.2!important}
+.intro-panel:has(.lobby-shell){background:linear-gradient(155deg,#174b35,#246b47 58%,#103c2d)!important;border:3px solid #e9c66d!important;border-radius:28px!important;box-shadow:0 24px 70px #08271999,inset 0 1px #fff7!important}
+.intro-panel:has(.lobby-shell):before{background:linear-gradient(90deg,#f3c65e,#f18bbd,#61d6c5,#a8d779,#f3c65e)!important}
+.lobby-top{border-color:#ffffff3b!important}
+.lobby-top .intro-brand{background:linear-gradient(90deg,#fff3bb,#f6ce72,#fff8df)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.lobby-edition,.lobby-eyebrow{color:#bff4d2!important}
+.lobby-welcome h1{color:#fff4d4!important;text-shadow:0 3px 14px #092b1c99!important}
+.lobby-welcome p,.lobby-footer{color:#e0f1d9!important}
+.lobby-crown{color:#ffdb7c!important;filter:drop-shadow(0 5px 8px #e8a83b88)!important}
+.lobby-profile{background:linear-gradient(100deg,#fff8e7,#ead5a8)!important;border:1px solid #e5bd66!important;box-shadow:0 8px 20px #092b1c55!important}
+.lobby-avatar{background:linear-gradient(145deg,#ffe8a1,#ef9b4c)!important;color:#513018!important}
+.lobby-player-copy b{color:#2d4d37!important}.lobby-player-copy span{color:#71806a!important}
+.lobby-profile-link{background:linear-gradient(145deg,#fffdf5,#e9d8b6)!important;color:#31553c!important;border-color:#d4aa5e!important}
+.lobby-section-heading span{color:#fff1c8!important}.lobby-section-heading i{color:#b8e6c2!important}
+.intro-choice.lobby-feature,.intro-choice.lobby-card{border:2px solid #fff1c4!important;border-radius:20px!important;box-shadow:0 7px 0 #9a5c32,0 14px 25px #09271966!important}
+.intro-choice.lobby-feature{background:linear-gradient(120deg,#f18bbd,#d86e9e 48%,#8b75c9)!important}
+.intro-choice.lobby-leaderboard{background:linear-gradient(140deg,#f8db80,#e6a848 55%,#c7773d)!important;border-color:#fff0b8!important}
+.intro-choice.lobby-friends{background:linear-gradient(140deg,#8bd7a5,#43a979 55%,#247452)!important;border-color:#d4ffe0!important}
+.intro-choice.lobby-card{background:linear-gradient(145deg,#fff8e7,#e9d6ad)!important;color:#3e2b1b!important}
+.intro-choice.lobby-card b{color:#31533a!important}.intro-choice.lobby-card span{color:#64745e!important}
+.modal{background:linear-gradient(150deg,#fffdf4,#f0dfbb)!important;border:2px solid #e6bd65!important;color:#3d2c1e!important;box-shadow:0 24px 70px #153a2855!important}
+.modal h2{color:#31563b!important}.modal p,.modal label,.small{color:#64745d!important}
+.modal select,.intro-input{background:#fffdf5!important;color:#344a37!important;border:1px solid #d7b66d!important}
+.hero-orbit{background:radial-gradient(circle at 38% 28%,#fff4c9,#e4a447 50%,#8a4d28 78%)!important;border-color:#ffe6a2!important}
+#socialHub{background:radial-gradient(ellipse at top,#d8f0d8,#eaf0e0 60%,#e7d8b5)!important;color:#253c2d!important}
+.sh-head,.sh-card{background:linear-gradient(145deg,#fffdf4,#f0e2c5)!important;border:1px solid #d4b16b!important;color:#2d4935!important;box-shadow:0 8px 22px #274b3420!important}
+.sh-card h2,.sh-title{color:#31563b!important}.sh-muted{color:#71806b!important}
+.sh-row input,.sh-row select{background:#fff!important;color:#2c4434!important;border:1px solid #d2b779!important}
+.sh-item,.sh-chat,.game-chat-feed{background:#f8f3e5!important;border:1px solid #d9c99e!important;color:#334c37!important}
+.sh-msg,.game-chat-feed p{background:#e5f2e2!important;color:#2c4936!important}
+.sh-notif-panel{background:#fffaf0!important;border-color:#d3b36f!important;color:#344c37!important}
+.sh-notif-row{background:#edf5e8!important;color:#344c37!important;border-color:#c8d9bd!important}
+#adminDashboard{background:radial-gradient(ellipse at top,#d8ecd4,#edf0e2 70%,#e2d4b3)!important;color:#284332!important}
+.admin-head,.admin-card{background:linear-gradient(145deg,#fffdf4,#efe0bf)!important;border:1px solid #d2b06a!important;color:#2e4b36!important;box-shadow:0 8px 22px #25452e22!important}
+.admin-title,.admin-card h2,.admin-stat b{color:#31583d!important}.admin-muted,.admin-stat span{color:#71816a!important}
+.admin-stat,.admin-row{background:#f7f3e6!important;border-color:#d4c49b!important;color:#314b37!important}
+#personalMusicPanel{background:linear-gradient(145deg,#fffdf4,#eddfbd)!important;border:1px solid #d3ad62!important;color:#344b37!important;box-shadow:0 14px 40px #29452c44!important}
+#personalMusicPanel h3{color:#31563b!important}#personalMusicPanel button{background:#fff4d9!important;color:#4a321d!important;border-color:#d4ae65!important}
+#personalMusicPanel .pm-track{background:#f8f1df!important;border-color:#d5c49a!important;color:#344b37!important}
+/* Chess world: deep teal arena, ivory/obsidian squares, polished silver pieces. */
+#royalBoardGame:has(.rg-chess-layout){background:radial-gradient(ellipse at 50% 0,#176b69,#073b40 56%,#062b35)!important;color:#f7f1df!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-brand{color:#ffe0a0!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-card{background:linear-gradient(145deg,#164f54,#0b343d)!important;border:1px solid #6ed4c4!important;box-shadow:0 14px 35px #001c25aa!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-heading{color:#fff2d4!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-sub,#royalBoardGame:has(.rg-chess-layout) .rg-history{color:#c4e5dc!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-board{border:6px solid #b77c42!important;box-shadow:0 0 0 3px #f1c875,0 14px 30px #001e27aa!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-square.light{background:linear-gradient(145deg,#fff6dc,#d9c7a1)!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-square.dark{background:linear-gradient(145deg,#202a32,#0e171e)!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-square.selected{outline-color:#4de1c4!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-piece.white{color:#fff!important;text-shadow:0 2px 2px #59636a,0 5px 8px #0009!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-piece.black{color:#7d8b94!important;text-shadow:0 2px 2px #050a0e,0 4px 7px #000!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-btn{background:linear-gradient(180deg,#e8f4e9,#b8d6c2)!important;color:#183f3e!important;border-color:#7dc9b7!important}
+#royalBoardGame:has(.rg-chess-layout) .rg-btn.primary{background:linear-gradient(180deg,#ffe39a,#e7a84c)!important;color:#442a15!important}
+/* UNO world: soft fantasy river palette with bright, oversized collectible cards. */
+#royalBoardGame:has(.rg-uno-table){background:radial-gradient(ellipse at 50% 10%,#f7d7e5,#f4e5d2 48%,#b8d9d4 100%)!important;color:#402d3b!important}
+#royalBoardGame:has(.rg-uno-table) .rg-brand{color:#8c4268!important}
+#royalBoardGame:has(.rg-uno-table) .rg-card{background:linear-gradient(145deg,#fff9f0,#f4e3d5)!important;border:2px solid #e7a5be!important;color:#493449!important;box-shadow:0 12px 30px #9b648533!important}
+#royalBoardGame:has(.rg-uno-table) .rg-heading{color:#7d3f68!important}
+#royalBoardGame:has(.rg-uno-table) .rg-sub,#royalBoardGame:has(.rg-uno-table) .rg-history{color:#795d70!important}
+#royalBoardGame:has(.rg-uno-table) .rg-player{background:linear-gradient(145deg,#fffdf7,#f4dce6)!important;border:1px solid #e4a0b8!important;color:#50354a!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface{box-shadow:0 9px 18px #4a253d55!important;border:3px solid #fff!important;border-radius:14px!important}
+#royalBoardGame:has(.rg-uno-table) .rg-btn{background:linear-gradient(180deg,#fff6fc,#f0c8dc)!important;color:#633c59!important;border-color:#df9dbb!important}
+#royalBoardGame:has(.rg-uno-table) .rg-btn.primary{background:linear-gradient(180deg,#ffb8dc,#e75c9f)!important;color:#fff!important;border-color:#ffe4f0!important}
+@media(max-width:650px){.top{background:linear-gradient(145deg,#fff9e9,#ead7ad)!important}.scene-frame{border-width:4px!important}.turnbar{gap:8px}.intro-panel:has(.lobby-shell){border-radius:22px!important}}
+@media(prefers-reduced-motion:no-preference){button,.intro-choice,.sh-btn,.rg-btn{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}}
