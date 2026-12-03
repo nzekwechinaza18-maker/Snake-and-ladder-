@@ -78,8 +78,16 @@ public class RoyalUpdaterPlugin extends Plugin {
     public void downloadApk(PluginCall call) {
         String url = call.getString("url");
         String fileName = call.getString("fileName", "royal-arena-update.apk");
-        if (url == null || !url.startsWith("https://github.com/")) {
-            call.reject("Only the official Royal Arena HTTPS release URL is accepted.");
+        Uri parsed;
+        try { parsed = Uri.parse(url); } catch (Exception invalid) { parsed = null; }
+        if (parsed == null || !"https".equals(parsed.getScheme()) ||
+            !"github.com".equals(parsed.getHost()) ||
+            parsed.getUserInfo() != null || parsed.getPort() != -1 ||
+            parsed.getQuery() != null || parsed.getFragment() != null ||
+            parsed.getPath() == null ||
+            !parsed.getPath().startsWith("/nzekwechinaza18-maker/Snake-and-ladder-/releases/download/") ||
+            fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,80}\\.apk")) {
+            call.reject("Only a versioned Royal Arena APK release URL and a safe APK filename are accepted.");
             return;
         }
         try {
@@ -162,9 +170,15 @@ public class RoyalUpdaterPlugin extends Plugin {
             return;
         }
         try {
-            File apk = new File(filePath);
-            if (!apk.isFile()) {
-                call.reject("Downloaded APK file was not found.");
+            File apk = new File(filePath).getCanonicalFile();
+            File downloadDir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (downloadDir == null) {
+                call.reject("The app download folder is unavailable.");
+                return;
+            }
+            String allowedRoot = downloadDir.getCanonicalPath() + File.separator;
+            if (!apk.getPath().startsWith(allowedRoot) || !apk.getName().endsWith(".apk") || !apk.isFile()) {
+                call.reject("The APK is missing or outside Royal Arena's private download folder.");
                 return;
             }
             Uri contentUri = FileProvider.getUriForFile(getContext(),
