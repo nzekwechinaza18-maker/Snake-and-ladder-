@@ -1,44 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
- <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#1689e8"/><stop offset=".55" stop-color="#0750b8"/><stop offset="1" stop-color="#071b54"/></linearGradient>
- <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff4ad"/><stop offset=".38" stop-color="#ffc83d"/><stop offset="1" stop-color="#b86b08"/></linearGradient>
- <linearGradient id="green" x2="0" y2="1"><stop stop-color="#a7f34b"/><stop offset="1" stop-color="#087d42"/></linearGradient>
+ <linearGradient id="forest" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9e7a7"/><stop offset=".48" stop-color="#36895c"/><stop offset="1" stop-color="#123e31"/></linearGradient>
+ <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff5bf"/><stop offset=".45" stop-color="#f6c765"/><stop offset="1" stop-color="#b86c31"/></linearGradient>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#a9ef8e"/><stop offset="1" stop-color="#1e7549"/></linearGradient>
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="246" r="204" fill="none" stroke="#6bcaff" stroke-width="8" opacity=".38"/>
-<circle cx="256" cy="246" r="185" fill="none" stroke="#ffe08a" stroke-width="5" opacity=".8"/>
-<ellipse cx="256" cy="431" rx="156" ry="22" fill="#00153c" opacity=".6" filter="url(#shadow)"/>
-<!-- ladder -->
-<g stroke="url(#gold)" stroke-width="15" stroke-linecap="round" fill="none">
- <path d="M355 365 L423 115 M415 380 L482 130"/>
- <path d="M374 296 L440 314 M386 247 L453 265 M400 197 L466 214 M413 151 L477 167"/>
-</g>
-<!-- chess knight -->
-<path d="M150 381 Q164 346 182 320 L170 274 Q151 230 177 187 L206 137 Q219 113 249 117 L283 128 L304 105 L333 130 L326 166 Q355 187 360 228 L348 279 Q341 313 365 348 L379 381Z" fill="url(#gold)" stroke="#7b430b" stroke-width="12" stroke-linejoin="round"/>
-<path d="M204 177 Q228 152 268 158 L288 184 L267 205 L229 202 L218 229 Q248 224 273 241 L290 272 L252 292 L211 273 L190 245Z" fill="#fff0a2" opacity=".9"/>
-<path d="M286 158 L311 137 L318 169 L297 190Z" fill="#143d79"/>
-<circle cx="280" cy="211" r="9" fill="#102c57"/>
-<path d="M170 376 Q256 353 373 376 L397 407 Q266 430 133 407Z" fill="#092e70" stroke="url(#gold)" stroke-width="10"/>
-<!-- snake wrapping base -->
-<path d="M93 320 C115 253 177 265 215 306 C257 351 312 355 351 316 C382 285 420 295 427 329 C435 366 385 389 341 377 C286 362 255 409 197 409 C141 409 95 382 93 320Z" fill="none" stroke="#075d35" stroke-width="40" stroke-linecap="round"/>
-<path d="M93 320 C115 253 177 265 215 306 C257 351 312 355 351 316 C382 285 420 295 427 329 C435 366 385 389 341 377 C286 362 255 409 197 409 C141 409 95 382 93 320Z" fill="none" stroke="url(#green)" stroke-width="29" stroke-linecap="round"/>
-<path d="M96 315 Q102 286 128 279" fill="none" stroke="#d5ff8b" stroke-width="7" stroke-linecap="round"/>
-<!-- snake head -->
-<path d="M82 312 Q56 283 70 257 Q85 231 118 244 Q145 254 143 284 Q140 315 111 326Z" fill="url(#green)" stroke="#075d35" stroke-width="8"/>
-<ellipse cx="91" cy="267" rx="8" ry="12" fill="#fff"/><ellipse cx="121" cy="271" rx="8" ry="12" fill="#fff"/>
-<circle cx="93" cy="270" r="4" fill="#102b45"/><circle cx="123" cy="274" r="4" fill="#102b45"/>
-<path d="M99 302 Q115 309 131 297" fill="none" stroke="#b82036" stroke-width="7" stroke-linecap="round"/>
+<rect width="512" height="512" rx="112" fill="url(#forest)"/>
+<circle cx="256" cy="256" r="205" fill="none" stroke="#f6d889" stroke-width="8" opacity=".9"/>
+<circle cx="256" cy="256" r="187" fill="none" stroke="#d5f1bd" stroke-width="4" opacity=".55"/>
+<ellipse cx="256" cy="430" rx="150" ry="22" fill="#092a1d" opacity=".55" filter="url(#shadow)"/>
 <!-- crown -->
-<path d="M185 112 L169 65 L214 89 L256 40 L294 89 L343 64 L326 118Z" fill="url(#gold)" stroke="#8c5109" stroke-width="9" stroke-linejoin="round"/>
-<path d="M186 111 L326 111 L316 137 L197 137Z" fill="#ffdb67" stroke="#8c5109" stroke-width="8"/>
-<circle cx="169" cy="63" r="12" fill="#fff1a0"/><circle cx="256" cy="38" r="13" fill="#fff1a0"/><circle cx="344" cy="62" r="12" fill="#fff1a0"/>
-<path d="M238 91 L256 72 L274 91 L256 108Z" fill="#1478dc" stroke="#fff0aa" stroke-width="5"/>
-<!-- tabletop game tiles -->
-<g stroke="#fff3c4" stroke-width="7" stroke-linejoin="round">
- <rect x="353" y="390" width="57" height="73" rx="10" fill="#e9434b" transform="rotate(-13 381 426)"/>
- <rect x="411" y="383" width="57" height="73" rx="10" fill="#f8c43e" transform="rotate(10 439 419)"/>
+<path d="M170 130 L153 77 L211 105 L256 48 L301 105 L359 77 L342 130Z" fill="url(#gold)" stroke="#74421f" stroke-width="9" stroke-linejoin="round"/>
+<path d="M177 128H335L321 157H191Z" fill="#ffe6a0" stroke="#74421f" stroke-width="8"/>
+<circle cx="153" cy="75" r="12" fill="#fff4c5"/><circle cx="256" cy="46" r="13" fill="#fff4c5"/><circle cx="359" cy="75" r="12" fill="#fff4c5"/>
+<!-- knight -->
+<path d="M155 374 Q171 337 193 311 L176 264 Q155 220 184 178 L217 137 Q239 115 270 132 L311 154 L335 190 Q361 220 348 267 L334 306 Q327 337 363 374Z" fill="url(#gold)" stroke="#78431f" stroke-width="12" stroke-linejoin="round"/>
+<path d="M208 182 Q241 151 284 177 L305 208 L276 224 L238 210 L220 244 Q255 235 282 257 L296 283 L258 303 L215 281 L190 246Z" fill="#fff2bf"/>
+<circle cx="281" cy="220" r="8" fill="#214c3a"/>
+<path d="M169 371 Q257 349 367 372 L390 406 Q260 430 126 406Z" fill="#174c38" stroke="url(#gold)" stroke-width="10"/>
+<!-- winding snake -->
+<path d="M84 324 C106 255 170 266 211 307 C251 348 307 354 350 316 C385 284 424 298 427 332 C431 368 384 388 339 376 C286 361 253 409 196 409 C139 409 89 383 84 324Z" fill="none" stroke="#0b5738" stroke-width="39" stroke-linecap="round"/>
+<path d="M84 324 C106 255 170 266 211 307 C251 348 307 354 350 316 C385 284 424 298 427 332 C431 368 384 388 339 376 C286 361 253 409 196 409 C139 409 89 383 84 324Z" fill="none" stroke="url(#leaf)" stroke-width="28" stroke-linecap="round"/>
+<path d="M85 320 Q94 285 124 278" fill="none" stroke="#d9ffb3" stroke-width="7" stroke-linecap="round"/>
+<path d="M76 311 Q52 282 68 256 Q84 230 116 245 Q145 257 141 286 Q137 315 108 327Z" fill="url(#leaf)" stroke="#0b5738" stroke-width="8"/>
+<ellipse cx="91" cy="268" rx="8" ry="12" fill="#fff"/><ellipse cx="120" cy="271" rx="8" ry="12" fill="#fff"/>
+<circle cx="93" cy="271" r="4" fill="#143d32"/><circle cx="122" cy="274" r="4" fill="#143d32"/>
+<path d="M98 302 Q115 309 131 297" fill="none" stroke="#d54b5b" stroke-width="7" stroke-linecap="round"/>
+<!-- game cards -->
+<g stroke="#fff4d1" stroke-width="7" stroke-linejoin="round">
+ <rect x="354" y="389" width="57" height="73" rx="10" fill="#e96b91" transform="rotate(-13 382 425)"/>
+ <rect x="411" y="383" width="57" height="73" rx="10" fill="#f4c45e" transform="rotate(10 439 419)"/>
 </g>
-<path d="M378 410 L389 430 L366 430Z" fill="#fff"/>
-<circle cx="432" cy="406" r="5" fill="#8b3b11"/><circle cx="449" cy="424" r="5" fill="#8b3b11"/><circle cx="432" cy="441" r="5" fill="#8b3b11"/>
+<path d="M378 409 L390 431 L365 431Z" fill="#fff"/>
+<circle cx="432" cy="406" r="5" fill="#8b4a25"/><circle cx="449" cy="424" r="5" fill="#8b4a25"/><circle cx="432" cy="441" r="5" fill="#8b4a25"/>
 </svg>
