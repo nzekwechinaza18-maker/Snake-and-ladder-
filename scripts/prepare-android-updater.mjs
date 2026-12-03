@@ -86,7 +86,7 @@ public class RoyalUpdaterPlugin extends Plugin {
             parsed.getQuery() != null || parsed.getFragment() != null ||
             parsed.getPath() == null ||
             !parsed.getPath().startsWith("/nzekwechinaza18-maker/Snake-and-ladder-/releases/download/") ||
-            fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,80}\\.apk")) {
+            fileName == null || !fileName.matches("[A-Za-z0-9._-]{1,80}[.]apk")) {
             call.reject("Only a versioned Royal Arena APK release URL and a safe APK filename are accepted.");
             return;
         }
