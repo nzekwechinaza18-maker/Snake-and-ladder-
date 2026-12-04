@@ -97,6 +97,25 @@ input,select,textarea{font-size:16px!important;max-width:100%;min-width:0}
 #royalBoardGame .rg-uno-actions{gap:7px}
 #royalBoardGame .rg-uno-actions button{flex:1 1 42%;min-width:0}
 
+
+/* The game switcher is a bottom tab bar on phones, never a desktop side rail. */
+#introFlow .royal-game-lobby{padding-left:0!important;padding-bottom:calc(82px + var(--ra-mobile-safe-bottom))!important}
+#introFlow .royal-game-lobby .royal-game-lobby-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:14px 0}
+#introFlow .royal-game-lobby .royal-game-lobby-actions>button{min-height:58px;padding:13px 15px!important;text-align:left;border-radius:16px!important}
+#introFlow .royal-game-lobby .royal-lobby-social-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+#introFlow .royal-game-lobby .royal-lobby-social-nav button{min-width:0;min-height:78px;padding:10px!important}
+#royalGameNav{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(9px + var(--ra-mobile-safe-bottom))!important;transform:translateX(-50%)!important;z-index:12000!important;display:flex!important;flex-direction:row!important;justify-content:center;gap:7px!important;width:min(320px,calc(100vw - 28px));padding:7px!important;border:1px solid #cde7f7!important;border-radius:22px!important;background:#ffffffed!important;box-shadow:0 9px 28px #264b672c!important;backdrop-filter:blur(14px)}
+#royalGameNav button{flex:1 1 0;width:auto!important;min-width:0;min-height:54px!important;padding:5px 4px!important;display:grid;place-items:center;gap:1px;border:1px solid #d7e9f4!important;border-radius:15px!important;background:linear-gradient(180deg,#fff,#edf7fd)!important;color:#315b78!important;box-shadow:none!important}
+#royalGameNav button span{font-size:21px!important;line-height:1.1}
+#royalGameNav button small{font-size:8px!important;letter-spacing:.06em}
+#royalGameNav button.active{border:2px solid #f2c15c!important;background:linear-gradient(180deg,#fff8e5,#ffe9b6)!important;color:#76501d!important;box-shadow:0 3px 10px #dfb75a44!important}
+body:has(#royalBoardGame:not([hidden])) #royalGameNav{display:none!important}
+body:has(#socialHub.open) #royalGameNav{display:none!important}
+@media(min-width:700px){
+ #royalGameNav{width:min(360px,calc(100vw - 40px))}
+ #introFlow .royal-game-lobby{padding-bottom:calc(90px + var(--ra-mobile-safe-bottom))!important}
+}
+
 /* Reduce visual work on phones while retaining the reference-led art direction. */
 @media(max-width:390px){
   .app{padding-left:7px!important;padding-right:7px!important}
