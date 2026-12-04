@@ -1,11 +1,11 @@
 # Royal Arena — independent mobile application
 
-This is the ground-up, phone-first Android application in its own `mobile/` directory. It is not a stylesheet overlay on the previous website.
+This is the ground-up, phone-first Android application in its own `mobile/` directory. It is not a stylesheet overlay on the previous website. The original Royal Arena logo is packaged into the new mobile shell.
 
 ## Implemented in this development phase
 - Independent mobile shell, routing, responsive screens and navigation.
-- Playable local Snake & Ladders engine and board.
-- Playable local UNO rules engine, deck, cards and match interface.
+- Playable local Snake & Ladders engine and board, with 2–4 player practice setup.
+- Playable local UNO rules engine, deck, cards and match interface, with 2–4 player practice setup.
 - Chess interface backed by chess.js legal-move validation.
 - Firebase email/password registration and sign-in, initial player profiles, player search, friend requests and shared friends list.
 - Private friend challenge rooms and authenticated server-side multiplayer actions/state for Chess, UNO and Snake.
@@ -21,6 +21,6 @@ This is the ground-up, phone-first Android application in its own `mobile/` dire
 - Build and install the final Android APK and verify it on a real phone.
 
 ## Build and checks
-- `npm run build` copies this mobile application into Capacitor's `www` web directory.
+- `npm run build` copies this mobile application and the original logo/assets into Capacitor's `www` web directory.
 - `npm run check` runs ESM syntax checks, mobile architecture checks, local game-engine tests, packaging and shared smoke checks.
 - Online match state is written by the authenticated multiplayer API; the client must not write protected match state directly to Firebase.
