@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const html=readFileSync("mobile/index.html","utf8");
+const app=readFileSync("mobile/src/main.js","utf8");
+const css=readFileSync("mobile/src/styles.css","utf8");
+for(const value of ['id="screen"','data-tab="home"','data-tab="games"','data-tab="friends"','data-tab="profile"']) assert.ok(html.includes(value),`Missing app-shell element: ${value}`);
+for(const value of ['function home()','function gamesPage()','function gamePage(id)','function matchPage(id,mode)','function friendsPage()','function profilePage()','data-game','data-mode']) assert.ok(app.includes(value),`Missing mobile screen or interaction: ${value}`);
+for(const value of ['env(safe-area-inset-bottom','100dvh','grid-template-columns:repeat(4,1fr)','@media(min-width:560px)','prefers-reduced-motion']) assert.ok(css.includes(value),`Missing mobile layout requirement: ${value}`);
+assert.ok(app.includes('integration pending')||app.includes('not yet connected'),"Development build must accurately disclose pending service integration");
+console.log("Mobile app checks passed: shell, navigation, six screens, game selection, responsive safe areas and honest integration status.");
