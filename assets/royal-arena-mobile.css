@@ -1,0 +1,187 @@
+/* Royal Arena — mobile-first screen system
+   Layered after the legacy theme so phone layouts are intentional, not desktop breakpoints.
+   Game rules, Firebase contracts and input handlers remain in their existing modules. */
+:root{
+  color-scheme:light;
+  --ra-mobile-ink:#19344d;
+  --ra-mobile-muted:#6f8294;
+  --ra-mobile-surface:#fff;
+  --ra-mobile-canvas:#f2f8fd;
+  --ra-mobile-line:#dceaf4;
+  --ra-mobile-blue:#2699e8;
+  --ra-mobile-gold:#f4bf55;
+  --ra-mobile-safe-top:env(safe-area-inset-top,0px);
+  --ra-mobile-safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{width:100%;min-width:0;min-height:100%;margin:0;overflow-x:hidden;overscroll-behavior-y:contain}
+body{padding:0!important;background:linear-gradient(180deg,#f7fbff,#edf6fc)!important;color:var(--ra-mobile-ink)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,.sh-btn,.rg-btn{min-height:46px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.sh-btn:focus-visible,.rg-btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #65bdf4;outline-offset:2px}
+input,select,textarea{font-size:16px!important;max-width:100%;min-width:0}
+[hidden]{display:none!important}
+
+/* Home and game lobby: single-column phone canvas with thumb-friendly cards. */
+#introFlow{padding:calc(14px + var(--ra-mobile-safe-top)) 14px calc(18px + var(--ra-mobile-safe-bottom))!important;overflow-y:auto;overscroll-behavior:contain}
+#introFlow .intro-panel{width:min(100%,560px)!important;max-height:none;min-height:0;margin:auto;padding:clamp(18px,5vw,28px)!important;border-radius:26px!important}
+#introFlow .lobby-shell{width:100%;max-width:100%;min-width:0}
+#introFlow .lobby-top{gap:10px;align-items:center}
+#introFlow .lobby-top .intro-brand{font-size:clamp(25px,7vw,38px);letter-spacing:.04em}
+#introFlow .lobby-profile{gap:10px;padding:12px;min-width:0}
+#introFlow .lobby-section-heading{margin:18px 0 9px}
+#introFlow .lobby-actions,#introFlow .royal-game-lobby-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#introFlow .intro-choice,#introFlow .intro-choice.lobby-card,#introFlow .intro-choice.lobby-feature{min-width:0;min-height:104px;padding:13px!important;border-radius:18px!important}
+#introFlow .intro-choice.lobby-feature{grid-column:1/-1;min-height:116px!important}
+#introFlow .intro-choice b,#introFlow .intro-choice span{overflow-wrap:anywhere}
+#introFlow .lobby-footer{padding-bottom:4px}
+
+/* Main match shell. The board owns the available width; controls remain below it. */
+.app{width:100%!important;max-width:none!important;min-height:100dvh;margin:0!important;padding:calc(7px + var(--ra-mobile-safe-top)) 10px calc(14px + var(--ra-mobile-safe-bottom))!important;gap:10px!important}
+.app .top{position:relative;top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 10px!important;border-radius:18px!important}
+.app .brand{flex:1 1 180px;min-width:0}
+.app .mark{flex:0 0 42px;width:42px;height:42px}
+.app .brand>div:last-child{min-width:0}
+.app .title{font-size:clamp(13px,3.8vw,18px);line-height:1.15;letter-spacing:.01em}
+.app .sub{font-size:8px;line-height:1.35;letter-spacing:.06em}
+.app .actions{display:flex;flex:1 1 100%;width:100%;max-width:none;gap:6px;overflow:visible;flex-wrap:wrap;justify-content:flex-start}
+.app .actions button{flex:1 1 auto;min-width:42px;min-height:42px;padding:7px 9px;font-size:11px;white-space:nowrap}
+.app .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.app .player{min-width:0;padding:8px;border-radius:14px}
+.app .scene-frame{width:100%;height:min(54dvh,600px);min-height:270px;margin:0;border-width:5px!important;border-radius:20px!important}
+.app #scene{inset:0}
+.app .scene-frame canvas{width:100%!important;height:100%!important}
+.app .turnbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;border-radius:16px}
+.app .turn-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,1.25fr);width:100%;gap:8px}
+.app #powerBtn,.app .roll{width:100%;min-width:0;min-height:50px;font-size:12px}
+.app .bottom{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.app .message{min-width:0;overflow-wrap:anywhere}
+.app .rules{line-height:1.45;margin:0 4px}
+
+/* Friends, rooms, profile and administration become stacked mobile pages. */
+#socialHub{position:fixed;inset:0;width:100%;height:100dvh;min-height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:calc(9px + var(--ra-mobile-safe-top)) 10px calc(18px + var(--ra-mobile-safe-bottom))!important}
+#socialHub .sh-wrap{width:100%;max-width:720px;gap:10px}
+#socialHub .sh-head{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px!important}
+#socialHub .sh-head>.sh-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#socialHub .sh-head>.sh-row button{min-width:0;padding:8px 5px;font-size:11px}
+#socialHub .sh-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+#socialHub .sh-card{min-width:0;padding:13px!important;border-radius:18px!important}
+#socialHub .sh-card h2{font-size:17px;line-height:1.25}
+#socialHub .sh-row{align-items:stretch;gap:7px}
+#socialHub .sh-row input,#socialHub .sh-row select{width:100%;min-height:46px;flex:1 1 100%;padding:10px 12px}
+#socialHub .sh-row button{flex:1 1 auto;min-width:0}
+#socialHub .sh-item{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+#socialHub .sh-chat{height:min(32dvh,280px);min-height:130px}
+#socialHub .sh-code-panel{flex-wrap:wrap}
+#socialHub #adminDashboard{width:100%;max-width:100%;padding:10px}
+#socialHub .admin-grid{grid-template-columns:minmax(0,1fr)!important}
+
+/* Chess: board stays square and legible; side controls flow underneath. */
+#royalBoardGame{position:fixed;inset:0;width:100%;height:100dvh;min-height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding:calc(9px + var(--ra-mobile-safe-top)) 10px calc(18px + var(--ra-mobile-safe-bottom))!important}
+#royalBoardGame .rg-shell{width:100%;max-width:620px;margin:0 auto;display:grid;gap:10px}
+#royalBoardGame .rg-top{position:sticky;top:0;z-index:6;margin:0;padding:8px 0;gap:8px}
+#royalBoardGame .rg-card{min-width:0;padding:12px!important;border-radius:18px!important}
+#royalBoardGame .rg-heading{font-size:clamp(23px,6vw,30px);line-height:1.1}
+#royalBoardGame .rg-sub{font-size:12px;line-height:1.45;margin-bottom:10px}
+#royalBoardGame .rg-chess-layout{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+#royalBoardGame .rg-chess-layout>div:first-child{min-width:0;padding:8px 2px 16px!important;perspective:none}
+#royalBoardGame .rg-board{width:min(100%,calc(100vw - 42px));max-width:540px;aspect-ratio:1;transform:rotateX(7deg)!important;transform-style:preserve-3d}
+#royalBoardGame .rg-square{min-width:0;min-height:0}
+#royalBoardGame .rg-piece{font-size:clamp(25px,7.4vw,48px)}
+#royalBoardGame .rg-side{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#royalBoardGame .rg-side .rg-card:first-child{grid-column:1/-1}
+#royalBoardGame .rg-board-hint{display:flex!important}
+#royalBoardGame .rg-hand{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:6px;overflow-x:auto;padding:8px 3px 12px;margin:8px 0;scrollbar-width:thin;overscroll-behavior-x:contain}
+#royalBoardGame .rg-cardface{flex:0 0 clamp(48px,13vw,66px);width:clamp(48px,13vw,66px);height:clamp(72px,19vw,98px);font-size:21px}
+#royalBoardGame .rg-uno-table{gap:10px}
+#royalBoardGame .rg-opponents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#royalBoardGame .rg-player{min-width:0;padding:9px 6px;overflow-wrap:anywhere}
+#royalBoardGame .rg-uno-actions{gap:7px}
+#royalBoardGame .rg-uno-actions button{flex:1 1 42%;min-width:0}
+
+
+/* The game switcher is a bottom tab bar on phones, never a desktop side rail. */
+#introFlow .royal-game-lobby{padding-left:0!important;padding-bottom:calc(82px + var(--ra-mobile-safe-bottom))!important}
+#introFlow .royal-game-lobby .royal-game-lobby-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:14px 0}
+#introFlow .royal-game-lobby .royal-game-lobby-actions>button{min-height:58px;padding:13px 15px!important;text-align:left;border-radius:16px!important}
+#introFlow .royal-game-lobby .royal-lobby-social-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+#introFlow .royal-game-lobby .royal-lobby-social-nav button{min-width:0;min-height:78px;padding:10px!important}
+#royalGameNav{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(9px + var(--ra-mobile-safe-bottom))!important;transform:translateX(-50%)!important;z-index:12000!important;display:flex!important;flex-direction:row!important;justify-content:center;gap:7px!important;width:min(320px,calc(100vw - 28px));padding:7px!important;border:1px solid #cde7f7!important;border-radius:22px!important;background:#ffffffed!important;box-shadow:0 9px 28px #264b672c!important;backdrop-filter:blur(14px)}
+#royalGameNav button{flex:1 1 0;width:auto!important;min-width:0;min-height:54px!important;padding:5px 4px!important;display:grid;place-items:center;gap:1px;border:1px solid #d7e9f4!important;border-radius:15px!important;background:linear-gradient(180deg,#fff,#edf7fd)!important;color:#315b78!important;box-shadow:none!important}
+#royalGameNav button span{font-size:21px!important;line-height:1.1}
+#royalGameNav button small{font-size:8px!important;letter-spacing:.06em}
+#royalGameNav button.active{border:2px solid #f2c15c!important;background:linear-gradient(180deg,#fff8e5,#ffe9b6)!important;color:#76501d!important;box-shadow:0 3px 10px #dfb75a44!important}
+body:has(#royalBoardGame:not([hidden])) #royalGameNav{display:none!important}
+body:has(#socialHub.open) #royalGameNav{display:none!important}
+@media(min-width:700px){
+ #royalGameNav{width:min(360px,calc(100vw - 40px))}
+ #introFlow .royal-game-lobby{padding-bottom:calc(90px + var(--ra-mobile-safe-bottom))!important}
+}
+
+
+/* UNO match world: storm-blue ocean stage, bright readable cards and clear player seats. */
+#royalBoardGame:has(.rg-uno-table){
+ background:
+  radial-gradient(ellipse at 50% 34%,#2f9cc7 0%,#14618f 35%,transparent 67%),
+  radial-gradient(ellipse at 12% 5%,#3c8fc1 0%,transparent 38%),
+  linear-gradient(180deg,#092e57 0%,#075078 48%,#0b3157 100%)!important;
+ color:#f8fbff!important;
+}
+#royalBoardGame:has(.rg-uno-table) .rg-shell{position:relative}
+#royalBoardGame:has(.rg-uno-table) .rg-brand,
+#royalBoardGame:has(.rg-uno-table) .rg-heading{color:#fff!important;text-shadow:0 2px 10px #03274388}
+#royalBoardGame:has(.rg-uno-table) .rg-sub,
+#royalBoardGame:has(.rg-uno-table) .rg-note{color:#d3f2ff!important}
+#royalBoardGame:has(.rg-uno-table) .rg-card{
+ background:linear-gradient(145deg,#0d5279ed,#083453f2)!important;
+ border:1px solid #75d8e6!important;
+ box-shadow:0 10px 24px #031d3b66,inset 0 1px #ffffff26!important;
+ color:#fff!important;
+}
+#royalBoardGame:has(.rg-uno-table) .rg-player{
+ background:linear-gradient(145deg,#124f79,#092e55)!important;
+ border:1px solid #6bc9e6!important;color:#fff!important;
+}
+#royalBoardGame:has(.rg-uno-table) .rg-player.active{
+ border:2px solid #ffe27a!important;box-shadow:0 0 0 3px #ffe27a33!important
+}
+#royalBoardGame:has(.rg-uno-table) .rg-status{color:#fff0a9!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface{
+ border:3px solid #fff!important;border-radius:13px!important;
+ box-shadow:0 8px 16px #031b3c88!important;
+}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface.red{background:linear-gradient(145deg,#ff5e70,#c91f44)!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface.blue{background:linear-gradient(145deg,#42b9ff,#1768c5)!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface.green{background:linear-gradient(145deg,#4de2a0,#078d69)!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface.yellow{background:linear-gradient(145deg,#ffe56b,#e9a91b)!important;color:#30264b!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardface.wild{background:conic-gradient(#ff536f 0 25%,#258bea 0 50%,#16b981 0 75%,#ffd43b 0)!important}
+#royalBoardGame:has(.rg-uno-table) .rg-cardback{
+ background:linear-gradient(145deg,#071f44,#132e63)!important;border-color:#ffdc79!important
+}
+#royalBoardGame:has(.rg-uno-table) .rg-btn{
+ background:linear-gradient(180deg,#e7faff,#a9e8f1)!important;color:#104568!important;border-color:#8de4ed!important
+}
+#royalBoardGame:has(.rg-uno-table) .rg-btn.primary{
+ background:linear-gradient(115deg,#ffe879,#ffb83e)!important;color:#513018!important;border-color:#fff1a8!important
+}
+
+/* Reduce visual work on phones while retaining the reference-led art direction. */
+@media(max-width:390px){
+  .app{padding-left:7px!important;padding-right:7px!important}
+  .app .top{padding:8px!important}
+  .app .actions button{font-size:10px;padding:6px 7px}
+  .app .scene-frame{height:min(50dvh,500px);min-height:250px}
+  #introFlow .intro-panel{padding:16px!important}
+  #introFlow .lobby-actions,#introFlow .royal-game-lobby-actions{gap:7px}
+  #socialHub .sh-head>.sh-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #royalBoardGame .rg-side{grid-template-columns:minmax(0,1fr)}
+  #royalBoardGame .rg-side .rg-card:first-child{grid-column:auto}
+}
+@media(min-width:700px){
+  #introFlow .intro-panel{width:min(100%,760px)!important}
+  .app{max-width:760px!important;margin:0 auto!important;padding-left:16px!important;padding-right:16px!important}
+  .app .actions{flex:0 1 auto;width:auto;margin-left:auto}
+  .app .scene-frame{height:min(58dvh,680px)}
+  #socialHub .sh-wrap{max-width:900px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
