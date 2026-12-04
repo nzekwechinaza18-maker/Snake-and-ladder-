@@ -34,6 +34,11 @@ for (const file of [...files.filter(file => file.endsWith(".js")), "scripts/smok
   assert.equal(result.status, 0, file + " syntax error:\n" + (result.stderr || result.stdout));
 }
 
+assert.ok(markup.includes("./assets/royal-arena-mobile.css"), "Mobile-first screen stylesheet is missing from index.html");
+assert.ok(fs.readFileSync("service-worker.js", "utf8").includes("./assets/royal-arena-mobile.css"), "Mobile-first stylesheet is missing from the app-shell cache");
+const mobileCss = fs.readFileSync("assets/royal-arena-mobile.css", "utf8");
+for (const rule of ["#introFlow", ".app .scene-frame", "#socialHub", "#royalBoardGame", "safe-area-inset-bottom", "@media(max-width:390px)"]) assert.ok(mobileCss.includes(rule), "Missing mobile screen rule: " + rule);
+
 for (const src of ["./js/auth-ui.js", "./js/3d-board.js", "./js/firebase-core.js", "./js/voice-calls.js", "./js/music-player.js", "./games/chess-uno.js", "./js/cache-manager.js"]) {
   assert.ok(markup.includes(src), "index.html is missing script reference " + src);
 }
