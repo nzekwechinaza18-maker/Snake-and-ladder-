@@ -40,6 +40,10 @@ export async function acceptFriendRequest(request){
  await dbSdk.remove(dbSdk.ref(db,`friendRequests/${auth.currentUser.uid}/${request.id}`));
  return true;
 }
+export function watchChallenges(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`challenges/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value}))));
+}
 export function watchFriends(callback){
  const user=auth.currentUser;if(!user)return()=>{};
  return dbSdk.onValue(dbSdk.ref(db,`friends/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([uid,value])=>({uid,...value}))));
@@ -74,7 +78,7 @@ export async function acceptBoardGameChallenge(roomId,gameType){
  const invitation=challengeSnap.val(),codeSnap=await dbSdk.get(dbSdk.ref(db,"matches/"+roomId+"/joinCode")),code=codeSnap.val()||"";
  await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/join",{code});
  let started=null;
- if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});
+ if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});else started=await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/start",{});
  await dbSdk.remove(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
  return {roomId,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
 }
