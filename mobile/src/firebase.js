@@ -15,6 +15,74 @@ export async function register(email,password,displayName){
  await authSdk.sendEmailVerification(r.user);
  return r.user;
 }
+
+const API="https://royal-arena-multiplayer-api.onrender.com";
+async function apiPost(path,body={}){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
+ const token=await user.getIdToken();
+ const response=await fetch(API+path,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));
+ return data;
+}
+async function apiGet(path){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
+ const token=await user.getIdToken();
+ const response=await fetch(API+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));
+ return data;
+}
+export async function ensureFriendship(friendUid){return apiPost("/api/friends/ensure",{friendUid});}
+export async function acceptFriendRequest(request){
+ if(!request?.from||!request?.id)throw new Error("This friend request is incomplete.");
+ await ensureFriendship(request.from);
+ await dbSdk.remove(dbSdk.ref(db,`friendRequests/${auth.currentUser.uid}/${request.id}`));
+ return true;
+}
+export function watchFriends(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`friends/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([uid,value])=>({uid,...value}))));
+}
+export async function sendBoardGameChallenge(targetUid,gameType){
+ if(!["chess","uno","snake"].includes(gameType))throw new Error("Choose a supported Royal Arena game.");
+ const user=auth.currentUser;if(!user||!targetUid||targetUid===user.uid)throw new Error("Choose an accepted friend.");
+ await ensureFriendship(targetUid);
+ const [mine,theirs]=await Promise.all([dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${targetUid}`)),dbSdk.get(dbSdk.ref(db,`friends/${targetUid}/${user.uid}`))]);
+ if(!mine.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
+ const roomId=dbSdk.push(dbSdk.ref(db,"matches")).key,now=Date.now(),profile=(await dbSdk.get(dbSdk.ref(db,"players/"+user.uid))).val()||{};
+ let code=null;
+ for(let attempt=0;attempt<25;attempt++){
+  const letters="ABCDEFGHJKLMNPQRSTUVWXYZ",digits="0123456789";
+  const candidate=Array.from({length:3},()=>letters[Math.floor(Math.random()*letters.length)]).join("")+Array.from({length:3},()=>digits[Math.floor(Math.random()*10)]).join("");
+  const reservation=await dbSdk.runTransaction(dbSdk.ref(db,"roomCodes/"+candidate),current=>current===null?{roomId,host:user.uid,at:now}:undefined,{applyLocally:false});
+  if(reservation.committed){code=candidate;break;}
+ }
+ if(!code)throw new Error("Could not reserve a private room code. Please retry.");
+ const name=String(profile.name||user.displayName||"Player").slice(0,18),format=gameType==="chess"?"1v1":gameType==="uno"?"4p":"1v1";
+ const room={host:user.uid,hostName:name,format,diceCount:1,visibility:"private",joinCode:code,status:"waiting",createdAt:now,players:{[user.uid]:{name,team:0,joinedAt:now}},gameType};
+ try{
+  await dbSdk.update(dbSdk.ref(db),{["matches/"+roomId]:room});
+  await dbSdk.set(dbSdk.ref(db,`challenges/${targetUid}/${roomId}`),{from:user.uid,fromName:name,roomId,at:now,gameType});
+ }catch(error){await dbSdk.remove(dbSdk.ref(db,"roomCodes/"+code)).catch(()=>{});throw error;}
+ return {roomId,code,name:mine.val()?.name||"your friend"};
+}
+export async function acceptBoardGameChallenge(roomId,gameType){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to accept this challenge.");
+ const challengeSnap=await dbSdk.get(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
+ if(!challengeSnap.exists())throw new Error("This challenge is no longer available.");
+ const invitation=challengeSnap.val(),codeSnap=await dbSdk.get(dbSdk.ref(db,"matches/"+roomId+"/joinCode")),code=codeSnap.val()||"";
+ await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/join",{code});
+ let started=null;
+ if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});
+ await dbSdk.remove(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
+ return {roomId,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
+}
+export async function boardGameAction(roomId,action){return apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);}
+export async function getBoardGameState(roomId){return apiGet("/api/board-games/"+encodeURIComponent(roomId)+"/state");}
+export function watchBoardGameState(roomId,callback){
+ return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),async snap=>{if(!snap.exists())return;try{callback(await getBoardGameState(roomId));}catch(error){callback({error:error.message});}});
+}
 export async function signOut(){return authSdk.signOut(auth);}
 export async function searchPlayers(term){
  const value=String(term||"").trim().toLowerCase();if(value.length<3)throw new Error("Enter at least 3 characters.");
