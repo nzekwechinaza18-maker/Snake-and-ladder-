@@ -4,7 +4,7 @@
   "private": true,
   "description": "Royal Arena mobile game",
   "scripts": {
-    "copy:web": "mkdir -p www && cp mobile/index.html www/index.html && rm -rf www/src && cp -R mobile/src www/src",
+    "copy:web": "mkdir -p www && cp mobile/index.html www/index.html && rm -rf www/src www/assets && cp -R mobile/src www/src && cp -R assets www/assets",
     "build": "npm run copy:web",
     "android:sync": "npm run build && cap sync android",
     "check": "node --input-type=module --check < mobile/src/main.js && node --input-type=module --check < mobile/src/firebase.js && node --input-type=module --check < mobile/src/engines.js && node scripts/check-mobile-app.mjs && node scripts/check-game-engines.mjs && npm run build && node scripts/smoke-check.mjs"
