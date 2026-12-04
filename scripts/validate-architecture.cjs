@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const files = [
   "index.html",
   "assets/royal-arena-mobile.css",
+  "js/mobile-screen-templates.js",
   "js/auth-ui.js",
   "js/firebase-core.js",
   "js/3d-board.js",
@@ -38,6 +39,9 @@ assert.ok(markup.includes("./assets/royal-arena-mobile.css"), "Mobile-first scre
 assert.ok(fs.readFileSync("service-worker.js", "utf8").includes("./assets/royal-arena-mobile.css"), "Mobile-first stylesheet is missing from the app-shell cache");
 const mobileCss = fs.readFileSync("assets/royal-arena-mobile.css", "utf8");
 for (const rule of ["#introFlow", ".app .scene-frame", "#socialHub", "#royalBoardGame", "safe-area-inset-bottom", "@media(max-width:390px)"]) assert.ok(mobileCss.includes(rule), "Missing mobile screen rule: " + rule);
+
+assert.ok(markup.indexOf("./js/mobile-screen-templates.js") >= 0 && markup.indexOf("./js/mobile-screen-templates.js") < markup.indexOf("./js/auth-ui.js"), "Mobile screen templates must load before auth navigation");
+assert.ok(code.includes("RoyalMobileScreens.home") && code.includes("RoyalMobileScreens.gameLobby"), "Auth navigation must render the extracted mobile lobby templates");
 
 for (const src of ["./js/auth-ui.js", "./js/3d-board.js", "./js/firebase-core.js", "./js/voice-calls.js", "./js/music-player.js", "./games/chess-uno.js", "./js/cache-manager.js"]) {
   assert.ok(markup.includes(src), "index.html is missing script reference " + src);
