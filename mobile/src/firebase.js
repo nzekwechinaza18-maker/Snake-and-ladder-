@@ -92,6 +92,19 @@ export async function getBoardGameState(roomId){return apiGet("/api/board-games/
 export function watchBoardGameState(roomId,callback){
  return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),async snap=>{if(!snap.exists())return;try{callback(await getBoardGameState(roomId));}catch(error){callback({error:error.message});}});
 }
+
+export async function getAdminOverview(){
+ const user=auth.currentUser;if(!user||user.isAnonymous)throw new Error("Sign in with an administrator account.");
+ await user.reload();const fresh=auth.currentUser;if(!fresh?.emailVerified)throw new Error("Verify your email before using administration.");
+ const token=await fresh.getIdTokenResult(true),role=fresh.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&token.claims.email_verified===true?"super":token.claims.email_verified===true&&token.claims.admin===true?"admin":"none";
+ if(role==="none")throw new Error("This account does not have administrator permission.");
+ return {role,data:await apiGet("/api/admin/overview")};
+}
+export async function setAdminRole(email,action){
+ const access=await getAdminOverview();if(access.role!=="super")throw new Error("Only the verified super administrator can change admin roles.");
+ if(!["grant","revoke"].includes(action))throw new Error("Unsupported admin action.");
+ return apiPost("/api/admin/roles",{email:String(email||"").trim(),action});
+}
 export async function signOut(){return authSdk.signOut(auth);}
 export async function searchPlayers(term){
  const value=String(term||"").trim().toLowerCase();if(value.length<3)throw new Error("Enter at least 3 characters.");
