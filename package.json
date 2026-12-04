@@ -7,7 +7,7 @@
     "copy:web": "mkdir -p www && cp mobile/index.html www/index.html && rm -rf www/src && cp -R mobile/src www/src",
     "build": "npm run copy:web",
     "android:sync": "npm run build && cap sync android",
-    "check": "node scripts/check-mobile-app.mjs && node scripts/check-game-engines.mjs && node scripts/smoke-check.mjs"
+    "check": "node --input-type=module --check < mobile/src/main.js && node --input-type=module --check < mobile/src/firebase.js && node --input-type=module --check < mobile/src/engines.js && node scripts/check-mobile-app.mjs && node scripts/check-game-engines.mjs && node scripts/smoke-check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
