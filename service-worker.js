@@ -30,6 +30,7 @@ const APP_SHELL = [
   './index.html',
   './assets/royal-arena-worlds.css',
   './assets/royal-arena-mobile.css',
+  './js/mobile-screen-templates.js',
   './js/auth-ui.js',
   './js/3d-board.js',
   './js/firebase-core.js',
