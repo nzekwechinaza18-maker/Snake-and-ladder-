@@ -85,6 +85,22 @@ if (/(?:voiceCalls|voiceCallStatus|friendChats|chatMessages|presence|gameState|r
   failures.push("Live Firebase/WebRTC data must not be added to the static precache list.");
 }
 
+
+// Verify the dedicated phone-first layer is shipped and cached with the app shell.
+const mobileCssPath = "assets/royal-arena-mobile.css";
+if (!exists(mobileCssPath)) failures.push("Missing dedicated mobile-first screen stylesheet.");
+else {
+  const mobileCss = read(mobileCssPath);
+  for (const token of ["#introFlow", ".app .scene-frame", "#socialHub", "#royalBoardGame", "safe-area-inset-bottom", "@media(max-width:390px)"]) {
+    if (!mobileCss.includes(token)) failures.push(`Mobile screen system is missing required rule: ${token}`);
+    else checked.push(`mobile screen rule ${token}`);
+  }
+  if (!html.includes('./assets/royal-arena-mobile.css')) failures.push("index.html does not load the mobile-first stylesheet.");
+  else checked.push("mobile-first stylesheet is linked");
+  if (!sw.includes("./assets/royal-arena-mobile.css")) failures.push("Service worker does not precache the mobile-first stylesheet.");
+  else checked.push("mobile-first stylesheet is precached");
+}
+
 console.log(`Royal Arena smoke checks: ${checked.length} passed, ${failures.length} failed.`);
 for (const item of checked) console.log(`PASS  ${item}`);
 for (const item of failures) console.error(`FAIL  ${item}`);
