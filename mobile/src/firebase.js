@@ -5,7 +5,16 @@ export const auth=authSdk.getAuth(app);
 export const db=dbSdk.getDatabase(app);
 export const authChanges=callback=>authSdk.onAuthStateChanged(auth,callback);
 export async function signIn(email,password){const r=await authSdk.signInWithEmailAndPassword(auth,email,password);return r.user;}
-export async function register(email,password){const r=await authSdk.createUserWithEmailAndPassword(auth,email,password);await authSdk.sendEmailVerification(r.user);return r.user;}
+export async function register(email,password,displayName){
+ const name=String(displayName||email.split("@")[0]).trim().slice(0,18);
+ if(name.length<3)throw new Error("Choose a player name with at least 3 characters.");
+ const r=await authSdk.createUserWithEmailAndPassword(auth,email,password);
+ await authSdk.updateProfile(r.user,{displayName:name});
+ const code="RA"+Math.random().toString(36).slice(2,8).toUpperCase();
+ await dbSdk.set(dbSdk.ref(db,"players/"+r.user.uid),{name,nameKey:name.toLowerCase(),elo:1000,starRating:"5.0",wins:0,losses:0,gamesPlayed:0,friendCode:code,createdAt:Date.now()});
+ await authSdk.sendEmailVerification(r.user);
+ return r.user;
+}
 export async function signOut(){return authSdk.signOut(auth);}
 export async function searchPlayers(term){
  const value=String(term||"").trim().toLowerCase();if(value.length<3)throw new Error("Enter at least 3 characters.");
