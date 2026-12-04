@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=await readFile(new URL("../mobile/src/engines.js",import.meta.url),"utf8");
+const engine=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+let s=engine.createSnakeMatch(["A","B"]);
+assert.equal(s.players.length,2);
+s.players[0].position=15;s=engine.rollSnake(s,1);assert.equal(s.players[0].position,6,"snake square sends player down");
+s=engine.createSnakeMatch(["A","B"]);s.players[0].position=1;s=engine.rollSnake(s,1);assert.equal(s.players[0].position,23,"ladder square sends player up");
+s=engine.createSnakeMatch(["A","B"]);s.players[0].position=97;s=engine.rollSnake(s,3);assert.equal(s.finished,true);assert.equal(s.winner,"p0");
+assert.throws(()=>engine.createSnakeMatch(["A"]),/2–4/);
+let u=engine.createUnoMatch(["A","B"]);assert.equal(u.players[0].hand.length,7);assert.equal(u.players[1].hand.length,7);assert.equal(u.deck.length,93);
+assert.ok(u.players[0].hand.some(c=>engine.unoCanPlay(c,u,u.players[0].hand)),"at least one playable UNO card should be available for this test deck");
+u=engine.unoDraw(u);assert.ok(u.drawnCard);u=engine.unoPass(u);assert.equal(u.current,1,"pass advances to next player");
+console.log("Gameplay engine tests passed: Snake movement, ladders, exact finish, roster validation, UNO deck/deal, draw and pass.");
