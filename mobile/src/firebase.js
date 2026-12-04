@@ -83,6 +83,11 @@ export async function acceptBoardGameChallenge(roomId,gameType){
  return {roomId,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
 }
 export async function boardGameAction(roomId,action){return apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);}
+export async function rollSnakeOnline(roomId){return apiPost("/api/matches/"+encodeURIComponent(roomId)+"/roll",{actionId:auth.currentUser.uid+"-"+crypto.randomUUID()});}
+export async function useSnakePower(roomId,powerIndex){return apiPost("/api/matches/"+encodeURIComponent(roomId)+"/power",{actionId:auth.currentUser.uid+"-"+crypto.randomUUID(),powerIndex});}
+export function watchSnakeMatch(roomId,callback){
+ return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),snap=>{if(snap.exists())callback(snap.val());});
+}
 export async function getBoardGameState(roomId){return apiGet("/api/board-games/"+encodeURIComponent(roomId)+"/state");}
 export function watchBoardGameState(roomId,callback){
  return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),async snap=>{if(!snap.exists())return;try{callback(await getBoardGameState(roomId));}catch(error){callback({error:error.message});}});
