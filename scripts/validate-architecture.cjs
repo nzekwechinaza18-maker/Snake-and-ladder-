@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 
 const files = [
   "index.html",
+  "assets/royal-arena-mobile.css",
   "js/auth-ui.js",
   "js/firebase-core.js",
   "js/3d-board.js",
