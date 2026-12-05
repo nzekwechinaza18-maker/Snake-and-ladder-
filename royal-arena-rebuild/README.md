@@ -29,7 +29,7 @@ This is a new application workspace, separate from the existing game and separat
 6. Run automated checks, build the Android APK, and document real-device checks.
 
 ## Current state
-The eight uploaded reference files are present in the rewrite branch. A reference-led visual pass now adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The mobile shell and local practice foundation are in place. The isolated workspace now includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. No successful Android build or device installation has been verified yet. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
+The eight uploaded reference files are present in the rewrite branch. A reference-led visual pass now adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The mobile shell and local practice foundation are in place. The isolated workspace now includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
 
 ## Implemented in the first development pass
 - A standalone local Snake & Ladders engine with overshoot handling, snake/ladder transitions, turn rotation and win detection.
@@ -45,6 +45,11 @@ The eight uploaded reference files are present in the rewrite branch. A referenc
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
 - Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
 - AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, signed release packaging and real-device verification remain future phases.
-- The Android debug workflow has not yet produced a verified artifact; do not treat its existence as proof of a working APK.
-\n\n### Additional local functionality
-- Snake & Ladders board now defines 15 snake routes, 15 ladder routes and five one-use power-ups. The serpentine board marks route starts; collected power-ups disappear and move the player forward three squares.\n- Snake player-count selection now creates a 2-, 3-, or 4-player local practice match with CPU opponents taking consecutive turns.\n- Sound, music, graphics-profile and light/dark preferences are saved locally on the device. Music playback and sound effects remain unimplemented and are clearly labelled as such.\n- The light theme and lightweight graphics preference are available in Settings.\n
+- The Android debug workflow has produced a successful debug-test artifact on commit `84c3139513990f6fa9f8c00187e45096d6d19fd9`. This confirms compilation and artifact upload, not installation or release readiness.
+
+
+### Additional local functionality
+- Snake & Ladders board now defines 15 snake routes, 15 ladder routes and five one-use power-ups. The serpentine board marks route starts; collected power-ups disappear and move the player forward three squares.
+- Snake player-count selection now creates a 2-, 3-, or 4-player local practice match with CPU opponents taking consecutive turns.
+- Sound, music, graphics-profile and light/dark preferences are saved locally on the device. Music playback and sound effects remain unimplemented and are clearly labelled as such.
+- The light theme and lightweight graphics preference are available in Settings.\n
