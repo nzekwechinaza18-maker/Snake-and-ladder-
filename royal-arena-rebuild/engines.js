@@ -1,6 +1,6 @@
 // Royal Arena local practice engines. No network or account state is implied here.
-export const SNAKES={17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78};
-export const LADDERS={4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91};
+export const SNAKES={17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78,16:6,47:26,49:11,56:53,61:18,89:68,92:51};
+export const LADDERS={4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91,8:30,21:42,36:44,43:62,50:69,66:87,80:99};
 export function createSnakeGame(names=["You","Player 2"]){return {positions:names.map(()=>0),names:[...names],turn:0,finished:false,winner:null,lastRoll:null,history:[]};}
 export function rollSnake(state,value=Math.floor(Math.random()*6)+1){
  if(state.finished) return state;
