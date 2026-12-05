@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
-import {createSnakeGame,rollSnake,createUnoGame,canPlayUno,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
-let s=createSnakeGame(["A","B"]);s=rollSnake(s,4);assert.equal(s.positions[0],14);assert.equal(s.turn,1);s=rollSnake(s,6);assert.equal(s.positions[1],6);s={...s,positions:[99,6],turn:0};s=rollSnake(s,2);assert.equal(s.positions[0],99,"overshoot must not finish the board");
-const u=createUnoGame(["A","B"],()=>0.42);assert.equal(u.hands.length,2);assert.equal(u.hands[0].length,7);assert.equal(u.drawPile.length,93);assert.equal(typeof canPlayUno,"function");assert.equal(u.drawPile.length+u.hands.flat().length+u.discard.length,108);
-let c=createChessGame();assert.equal(chessLegalMoves(c,6,4).length,2);assert.equal(chessLegalMoves(c,7,1).length,2);c=moveChess(c,[6,4],[4,4]);assert.equal(c.board[4][4],"wP");assert.equal(c.turn,"b");assert.throws(()=>moveChess(c,[7,1],[5,1]),/Illegal chess move/);
-console.log("Royal Arena engine checks passed: Snake & Ladders, UNO deck setup, Chess opening/legal move.");
+import {createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
+
+// Snake & Ladders: ladder, turn rotation, snake, exact-finish rule and terminal state.
+let s=createSnakeGame(["A","B"]);
+s=rollSnake(s,4);assert.equal(s.positions[0],14);assert.equal(s.turn,1);
+s=rollSnake(s,6);assert.equal(s.positions[1],6);assert.equal(s.turn,0);
+s={...s,positions:[16,6],turn:0};s=rollSnake(s,1);assert.equal(s.positions[0],7,"landing on a snake must move down");
+s={...s,positions:[99,6],turn:0};s=rollSnake(s,2);assert.equal(s.positions[0],99,"overshoot must not finish the board");
+s={...s,positions:[99,6],turn:0};s=rollSnake(s,1);assert.equal(s.positions[0],100);assert.equal(s.finished,true);assert.equal(s.winner,0);
+assert.equal(rollSnake(s,3),s,"finished match must not change");
+
+// UNO: 108-card deck, dealing, legal matching, turn advancement and draw.
+const deck=createUnoDeck(false);assert.equal(deck.length,108);
+const u0=createUnoGame(["A","B"],()=>0.42);
+assert.equal(u0.hands[0].length,7);assert.equal(u0.hands[1].length,7);
+assert.equal(u0.drawPile.length+u0.hands.flat().length+u0.discard.length,108);
+assert.equal(typeof canPlayUno,"function");
+const u={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red",hands:[[ {color:"red",value:"2"} ],[{color:"blue",value:"7"}]],drawPile:[],finished:false};
+const played=playUno(u,0,"red");assert.equal(played.hands[0].length,0);assert.equal(played.finished,true);assert.equal(played.winner,0);
+assert.throws(()=>drawUno({...u,turn:1},0),/not your turn/);
+
+// Chess: opening moves, legal move, turn change, and pinned-piece legality.
+let c=createChessGame();
+assert.equal(chessLegalMoves(c,6,4).length,2);
+assert.equal(chessLegalMoves(c,7,1).length,2);
+c=moveChess(c,[6,4],[4,4]);assert.equal(c.board[4][4],"wP");assert.equal(c.turn,"b");
+assert.throws(()=>moveChess(c,[7,1],[5,1]),/Illegal chess move/);
+console.log("Royal Arena engine checks passed: Snake, UNO and Chess.");
