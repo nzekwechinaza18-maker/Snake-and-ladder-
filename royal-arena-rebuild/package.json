@@ -1,0 +1,19 @@
+{
+  "name": "royal-arena-ground-up-rebuild",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node ./check-engines.mjs",
+    "check": "node --check ./app.js && node --check ./engines.js && node --check ./check-engines.mjs && npm test",
+    "build:web": "rm -rf www && mkdir -p www/assets/references && cp index.html app.js engines.js styles.css www/ && cp -R assets/references/. www/assets/references/",
+    "android:debug": "npm run build:web && npx cap add android && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

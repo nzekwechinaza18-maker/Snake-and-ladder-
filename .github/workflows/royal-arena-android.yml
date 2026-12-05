@@ -1,0 +1,50 @@
+name: Royal Arena Android test APK
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - royal-arena-ground-up-rewrite
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-android.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-android.yml"
+permissions:
+  contents: read
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: royal-arena-rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install required Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check game engines and JavaScript syntax
+        run: npm run check
+      - name: Build Android debug APK
+        run: npm run android:debug
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: royal-arena-debug-test-not-for-release
+          path: royal-arena-rebuild/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

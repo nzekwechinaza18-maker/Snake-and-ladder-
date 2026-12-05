@@ -1,0 +1,29 @@
+name: Royal Arena rebuild checks
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-rebuild-checks.yml"
+  push:
+    branches:
+      - royal-arena-ground-up-rewrite
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-rebuild-checks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine-and-syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: royal-arena-rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check
