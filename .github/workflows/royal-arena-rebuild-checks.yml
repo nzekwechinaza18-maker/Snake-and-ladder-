@@ -1,5 +1,11 @@
 name: Royal Arena rebuild checks
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-rebuild-checks.yml"
   push:
     branches:
       - royal-arena-ground-up-rewrite
