@@ -47,7 +47,7 @@ export function playUno(state,cardIndex,chosenColor,player=state.turn){
  if(card.value==="wild4")draw=4,skip=1;
  let next=(g.turn+g.direction+g.hands.length)%g.hands.length;
  if(draw){drawCards(g,next,draw);next=(next+g.direction+g.hands.length)%g.hands.length;}
- if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;
+ if(skip&&!draw)next=(next+g.direction+g.hands.length)%g.hands.length;
  g.turn=next;g.message="Card played";return g;
 }
 export function drawUno(state,player=state.turn){
