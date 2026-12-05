@@ -18,3 +18,16 @@ This is a new application workspace, separate from the existing game and separat
 
 ## Current state
 Phase 1 has started on this branch. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
+
+## Implemented in the first development pass
+- A standalone local Snake & Ladders engine with overshoot handling, snake/ladder transitions, turn rotation and win detection.
+- A standard 108-card UNO deck, hand setup, matching rules, wild-colour choice, draw pile recycling, action-card turn handling and win detection.
+- A chess board engine with piece movement, check filtering, castling, en-passant capture and promotion.
+- Mobile practice interfaces for all three games, kept local-only while online services are built.
+- A Node-based engine smoke test and a GitHub Actions syntax/test workflow.
+
+## Not yet implemented or verified
+- Exact reference image binaries are not embedded yet; each must be added and mapped from the user's eight supplied pictures.
+- Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
+- Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
+- AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, Android packaging and real-device verification remain future phases.
