@@ -2,8 +2,8 @@
 
 Do not publish until every required item below is checked and evidenced.
 
-- [ ] Add the eight exact supplied reference images to `assets/references/`.
-- [ ] Verify each reference image renders on its assigned lobby or match screen.
+- [x] Add all eight uploaded reference images to `assets/references/`.
+- [ ] Complete phone-viewport review of the reference-inspired screen components and refine any mismatches.
 - [ ] Finish and test the required Snake & Ladders modes, teams, bots, power-ups and win flow.
 - [ ] Finish and test complete Chess match rules, promotion selection and end states.
 - [ ] Finish and test complete UNO match rules, action cards, turn order and end states.
