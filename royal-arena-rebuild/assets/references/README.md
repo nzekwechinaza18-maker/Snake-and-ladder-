@@ -1,26 +1,20 @@
-# Royal Arena — supplied reference image map
+# Royal Arena — exact supplied reference image map
 
-This folder is reserved for the eight original images supplied by the user. Do not replace them with generated or stock artwork.
+The eight original WebP files have been recovered from the user's uploads. These filenames are the recovered originals; do not replace them with generated or stock artwork.
 
-| Reference | Original subject | Required implementation areas |
+| Recovered original | What it shows | Required interface use |
 |---|---|---|
-| 01 | Chess wooden-frame match screen, teal felt, metallic pieces | Chess match board, turn/status header, controls |
-| 02 | Dramatic teal chess artwork with large metallic pieces | Chess lobby / game entry artwork |
-| 03 | Premium Chess Club promotional artwork | Chess landing panel and tournament/club presentation |
-| 04 | UNO octopus / ocean action artwork | UNO lobby and game entry artwork |
-| 05 | UNO match screen with player areas and colourful cards | UNO live match layout, player areas, discard pile, hand |
-| 06 | Jungle Snake & Ladders setup | Snake player setup, avatar/token/dice selection |
-| 07 | Pink Candy World Snake & Ladders gameplay | Snake board, dice, roll control, player positions |
-| 08 | Royal Arena jungle lobby and reward/shop artwork | Main lobby, profile/currency, room actions, shop/rewards |
+| `77204(1).webp` | Wooden-frame chess match, cream/black board and metallic pieces | Chess match screen, player bars, board and controls |
+| `77205(1).webp` | Dramatic teal chess artwork with a central board | Chess lobby / entry artwork |
+| `77206(1).webp` | Chess Club promotional panel and board | Chess club / tournament presentation |
+| `77207(1).webp` | Colourful UNO promo, ocean styling and action cards | UNO lobby / entry screen |
+| `77208(1).webp` | UNO-style action artwork with card play and character art | UNO match presentation and card styling |
+| `77209(1).webp` | Green “play with the computer or friends” game-selection screen | Snake player setup, mode selection and player areas |
+| `77210(1).webp` | Shop, showroom and daily treats overlay | Royal Arena shop, rewards and daily offers |
+| `77211(1).webp` | Pink board-game screen with dice and race-to-100 board | Snake & Ladders gameplay board, dice and controls |
 
-Expected filenames:
-- `01-chess-match.png`
-- `02-chess-artwork.png`
-- `03-chess-club.png`
-- `04-uno-artwork.png`
-- `05-uno-match.png`
-- `06-snake-setup.png`
-- `07-snake-gameplay.png`
-- `08-royal-arena-lobby.png`
+## Integration requirement
 
-The image binaries are not currently present in this repository branch. Keep this manifest as the mapping specification; do not mark the reference-art phase complete until all eight original image files are added and visually checked.
+The originals are currently recovered in the ChatGPT working environment, but their binary files have **not** yet been committed to this repository branch. Once transferred, place them in this folder using descriptive names while preserving the originals' WebP format. Update the app to recreate the screen layouts and components shown in the references; do not simply display each screenshot as a full-screen background.
+
+Do not mark the reference-art phase complete until all eight image files are present in the branch, referenced by the application, and visually checked on a phone-sized viewport.
