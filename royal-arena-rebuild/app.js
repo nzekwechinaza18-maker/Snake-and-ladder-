@@ -1,4 +1,4 @@
-import {createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
+import {SNAKES,LADDERS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
@@ -24,11 +24,14 @@ const playerNames=["You","Rival","Challenger 3","Challenger 4"];
 let snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
 function renderSnake(){
  const track=document.getElementById("snakeTrack");track.innerHTML="";
- for(let n=100;n>=1;n--){
+ for(let row=9;row>=0;row--){for(let col=0;col<10;col++){
+  const n=row*10+(row%2?10-col:col+1);
   const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
+  if(SNAKES[n]){cell.classList.add("snake-start");cell.title="Snake to "+SNAKES[n];}
+  if(LADDERS[n]){cell.classList.add("ladder-start");cell.title="Ladder to "+LADDERS[n];}
   snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"P"+(i+1):"Y";cell.append(token);}});
   track.append(cell);
- }
+ }}
  document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";
  document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":"Token moved.")):"Roll to move. First to 100 wins.";
 }
@@ -66,7 +69,8 @@ document.querySelectorAll("[data-select-group]").forEach(group=>{
     selectedPlayers=Number(choice.dataset.choice);
     snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
     document.getElementById("diceValue").textContent="—";
-    document.querySelectorAll(".setup-player-row").forEach((row,index)=>{row.hidden=index>=selectedPlayers;});
+    const playerArea=document.getElementById("setupPlayers");playerArea.innerHTML="";
+    playerNames.slice(0,selectedPlayers).forEach((name,index)=>{const row=document.createElement("div");row.className="setup-player-row";const dot=document.createElement("span");dot.className="setup-dot"+(index%2?" blue-dot":"");const details=document.createElement("div");const title=document.createElement("b");title.textContent=name.toUpperCase();const sub=document.createElement("small");sub.textContent=index===0?"Player one":"Local CPU opponent";details.append(title,sub);const role=document.createElement("span");role.className="setup-role";role.textContent=index===0?"HUMAN":"CPU";row.append(dot,details,role);playerArea.append(row);});
     renderSnake();
     announce("Practice setup changed to "+selectedPlayers+" players. Other players are local CPU opponents.");
    }
