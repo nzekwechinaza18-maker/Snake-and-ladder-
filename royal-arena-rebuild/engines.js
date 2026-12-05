@@ -32,28 +32,28 @@ export function createUnoGame(names=["You","Player 2"],random=Math.random){
 }
 export function canPlayUno(card,top,chosenColor){return card.color==="wild"||card.color===chosenColor||card.value===top.value;}
 function drawCards(g,player,count){for(let i=0;i<count;i++){if(!g.drawPile.length){if(g.discard.length<=1)break;const top=g.discard.pop();g.drawPile=g.discard.splice(0);g.discard=[top];}const c=g.drawPile.pop();if(c)g.hands[player].push(c);}}
-export function playUno(state,cardIndex,chosenColor){
+export function playUno(state,cardIndex,chosenColor,player=state.turn){
  const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
- if(g.finished||g.turn!==0)throw new Error("It is not your turn");
- const card=g.hands[0][cardIndex];if(!card)throw new RangeError("Card not found");
+ if(g.finished||g.turn!==player)throw new Error("It is not your turn");
+ const card=g.hands[player][cardIndex];if(!card)throw new RangeError("Card not found");
  const top=g.discard[g.discard.length-1];if(!canPlayUno(card,top,g.chosenColor))throw new Error("That card cannot be played");
  if(card.color==="wild"&&!COLORS.includes(chosenColor))throw new Error("Choose a colour for a wild card");
- g.hands[0].splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;
- if(!g.hands[0].length){g.finished=true;g.winner=0;g.message="You win!";return g;}
+ g.hands[player].splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;
+ if(!g.hands[player].length){g.finished=true;g.winner=player;g.message=(player===0?"You win!":g.names[player]+" wins!");return g;}
  let skip=0,draw=0;
  if(card.value==="skip")skip=1;
  if(card.value==="reverse"){g.direction*=-1;if(g.hands.length===2)skip=1;}
- if(card.value==="draw2")draw=2;
+ if(card.value==="draw2")draw=2,skip=1;
  if(card.value==="wild4")draw=4,skip=1;
  let next=(g.turn+g.direction+g.hands.length)%g.hands.length;
  if(draw){drawCards(g,next,draw);next=(next+g.direction+g.hands.length)%g.hands.length;}
  if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;
  g.turn=next;g.message="Card played";return g;
 }
-export function drawUno(state){
+export function drawUno(state,player=state.turn){
  const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
- if(g.finished||g.turn!==0)throw new Error("It is not your turn");
- drawCards(g,0,1);g.turn=(g.turn+1)%g.hands.length;g.message="You drew a card";return g;
+ if(g.finished||g.turn!==player)throw new Error("It is not your turn");
+ drawCards(g,player,1);g.turn=(g.turn+1)%g.hands.length;g.message="You drew a card";return g;
 }
 const FILES="abcdefgh";
 export function createChessGame(){return {board:[
