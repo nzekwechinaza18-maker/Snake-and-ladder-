@@ -20,7 +20,6 @@ export function rollSnake(state,value=Math.floor(Math.random()*6)+1){
  return next;
 }
 const COLORS=["red","yellow","green","blue"];
-const TYPES=["0","1","2","3","4","5","6","7","8","9","skip","reverse","draw2"];
 export function createUnoDeck(shuffle=true,random=Math.random){
  const deck=[];
  for(const color of COLORS){deck.push({color,value:"0"});for(let n=1;n<=9;n++)for(let i=0;i<2;i++)deck.push({color,value:String(n)});for(const value of ["skip","reverse","draw2"])for(let i=0;i<2;i++)deck.push({color,value});}
@@ -58,7 +57,6 @@ export function drawUno(state,player=state.turn){
  if(g.finished||g.turn!==player)throw new Error("It is not your turn");
  drawCards(g,player,1);g.turn=(g.turn+1)%g.hands.length;g.message="You drew a card";return g;
 }
-const FILES="abcdefgh";
 export function createChessGame(){return {board:[
  ["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]
 ],turn:"w",selected:null,legal:[],history:[],status:"White to move",castling:{wK:true,wQ:true,bK:true,bQ:true},enPassant:null};}
@@ -75,8 +73,8 @@ function kingPos(b,color){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===c
 function inCheck(b,color){const k=kingPos(b,color);return !k||attacked(b,k[0],k[1],color==="w"?"b":"w");}
 function pseudoMoves(g,r,c){
  const b=g.board,p=b[r][c],color=colorOf(p),type=typeOf(p),out=[];
- const add=(rr,cc)=>{if(inside(rr,cc)&&colorOf(b[rr][cc])!==color)out.push([rr,cc]);};
- if(type==="P"){const d=color==="w"?-1:1,start=color==="w"?6:1;if(inside(r+d,c)&&!b[r+d][c]){out.push([r+d,c]);if(r===start&&!b[r+2*d][c])out.push([r+2*d,c]);}for(const dc of [-1,1])if(inside(r+d,c+dc)&&(colorOf(b[r+d][c+dc])=== (color==="w"?"b":"w")||(g.enPassant&&g.enPassant[0]===r+d&&g.enPassant[1]===c+dc)))out.push([r+d,c+dc]);}
+ const add=(rr,cc)=>{if(inside(rr,cc)&&colorOf(b[rr][cc])!==color&&typeOf(b[rr][cc])!=="K")out.push([rr,cc]);};
+ if(type==="P"){const d=color==="w"?-1:1,start=color==="w"?6:1;if(inside(r+d,c)&&!b[r+d][c]){out.push([r+d,c]);if(r===start&&!b[r+2*d][c])out.push([r+2*d,c]);}for(const dc of [-1,1])if(inside(r+d,c+dc)&&((colorOf(b[r+d][c+dc])=== (color==="w"?"b":"w")&&typeOf(b[r+d][c+dc])!=="K")||(g.enPassant&&g.enPassant[0]===r+d&&g.enPassant[1]===c+dc)))out.push([r+d,c+dc]);}
  if(type==="N")for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);
  if(["B","R","Q"].includes(type)){const dirs=[];if(type!=="R")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);if(type!=="B")dirs.push([-1,0],[1,0],[0,-1],[0,1]);for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(inside(rr,cc)){if(!b[rr][cc])out.push([rr,cc]);else{if(colorOf(b[rr][cc])!==color)out.push([rr,cc]);break;}rr+=dr;cc+=dc;}}}
  if(type==="K"){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);
