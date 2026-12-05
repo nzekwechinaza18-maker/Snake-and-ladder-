@@ -1,4 +1,4 @@
-import {SNAKES,LADDERS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
+import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
@@ -28,12 +28,12 @@ function renderSnake(){
   const n=row*10+(row%2?10-col:col+1);
   const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
   if(SNAKES[n]){cell.classList.add("snake-start");cell.title="Snake to "+SNAKES[n];}
-  if(LADDERS[n]){cell.classList.add("ladder-start");cell.title="Ladder to "+LADDERS[n];}
+  if(LADDERS[n]){cell.classList.add("ladder-start");cell.title="Ladder to "+LADDERS[n];}if((snake.remainingPowerups||POWERUPS).includes(n)){cell.classList.add("powerup-start");cell.title="Power-up: move forward three squares";}
   snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"P"+(i+1):"Y";cell.append(token);}});
   track.append(cell);
  }}
  document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";
- document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":"Token moved.")):"Roll to move. First to 100 wins.";
+ document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":snake.history.at(-1).kind==="powerup"?"Power-up collected! Move forward three squares.":"Token moved.")):"Roll to move. First to 100 wins.";
 }
 function runCpuTurns(){
  if(snake.finished||snake.turn===0){renderSnake();return;}
