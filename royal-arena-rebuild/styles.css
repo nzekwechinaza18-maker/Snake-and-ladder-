@@ -72,3 +72,7 @@ body.light-arena .utility-card{background:linear-gradient(145deg,#fff,#e6f0e7);b
 body.light-arena .settings-card{background:#fff}
 body[data-graphics="lightweight"] .hero-glow,body[data-graphics="lightweight"] .chess-glow{filter:none;opacity:.35}
 .setup-player-row[hidden]{display:none}
+
+.track-cell{overflow:hidden}
+.track-cell.snake-start:after{content:"〰";position:absolute;top:0;right:1px;font-size:10px;color:#a52d58;text-shadow:0 1px #fff}
+.track-cell.ladder-start:after{content:"↗";position:absolute;top:0;right:1px;font-size:10px;color:#26704c;text-shadow:0 1px #fff}
