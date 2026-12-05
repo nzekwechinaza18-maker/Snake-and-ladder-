@@ -1,0 +1,11 @@
+{
+  "appId": "com.royalarena.rebuild",
+  "appName": "Royal Arena",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
