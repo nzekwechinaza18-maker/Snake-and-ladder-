@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102b35">
+  <title>Royal Arena</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-button" id="profileButton" aria-label="Profile">♙</button>
+      <div class="brand"><span class="crown">♛</span><span>ROYAL ARENA</span></div>
+      <button class="icon-button" id="settingsButton" aria-label="Settings">⚙</button>
+    </header>
+    <main id="screen" aria-live="polite">
+      <section class="screen active" data-screen="home">
+        <div class="welcome"><p class="eyebrow">WELCOME TO THE ARENA</p><h1>Choose your game</h1><p class="muted">Play, compete and challenge your friends.</p></div>
+        <div class="game-grid">
+          <button class="game-tile snake" data-game="snake"><span class="tile-symbol">🎲</span><b>Snake &amp; Ladders</b><small>Race to the finish</small></button>
+          <button class="game-tile chess" data-game="chess"><span class="tile-symbol">♞</span><b>Chess</b><small>Plan every move</small></button>
+          <button class="game-tile uno" data-game="uno"><span class="tile-symbol">🃏</span><b>UNO</b><small>Match the colour</small></button>
+        </div>
+        <section class="home-actions"><button class="action-card" data-screen-target="friends">♧ <span><b>Friends &amp; challenges</b><small>Play together across all games</small></span><span>›</span></button><button class="action-card" data-screen-target="rooms">◉ <span><b>Multiplayer rooms</b><small>Create or join a room</small></span><span>›</span></button></section>
+      </section>
+      <section class="screen" data-screen="snake"><button class="back-button" data-screen-target="home">‹ Arena</button><p class="eyebrow">JUNGLE ADVENTURE</p><h1>Snake &amp; Ladders</h1><div class="reference-stage" data-reference="snake-gameplay"><span>Snake &amp; Ladders board artwork</span><small>Reference image 7 — exact supplied artwork slot</small></div><div class="button-stack"><button class="primary">Play locally</button><button>Play with friends</button><button>Play against AI</button></div></section>
+      <section class="screen" data-screen="chess"><button class="back-button" data-screen-target="home">‹ Arena</button><p class="eyebrow">THE ROYAL GAME</p><h1>Chess Club</h1><div class="reference-stage chess-stage" data-reference="chess-match"><span>Chess board and pieces artwork</span><small>Reference images 1–3 — exact supplied artwork slots</small></div><div class="button-stack"><button class="primary">Start a match</button><button>Challenge a friend</button></div></section>
+      <section class="screen" data-screen="uno"><button class="back-button" data-screen-target="home">‹ Arena</button><p class="eyebrow">COLOUR. ACTION. FUN.</p><h1>UNO</h1><div class="reference-stage uno-stage" data-reference="uno-match"><span>UNO match artwork</span><small>Reference images 4–5 — exact supplied artwork slots</small></div><div class="button-stack"><button class="primary">Start a match</button><button>Challenge a friend</button></div></section>
+      <section class="screen" data-screen="friends"><button class="back-button" data-screen-target="home">‹ Arena</button><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list for Snake &amp; Ladders, Chess and UNO.</p><div class="empty-state">Friends, requests and cross-game challenges will appear here.</div></section>
+      <section class="screen" data-screen="rooms"><button class="back-button" data-screen-target="home">‹ Arena</button><h1>Multiplayer rooms</h1><div class="empty-state">Create a private room or join with a room code.</div></section>
+      <section class="screen" data-screen="profile"><button class="back-button" data-screen-target="home">‹ Arena</button><h1>Player profile</h1><div class="empty-state">Your Royal Arena profile and progress.</div></section>
+      <section class="screen" data-screen="settings"><button class="back-button" data-screen-target="home">‹ Arena</button><h1>Settings</h1><div class="settings-row"><span>Sound effects</span><input type="checkbox" checked></div><div class="settings-row"><span>Music</span><input type="checkbox"></div><div class="settings-row"><span>Automatic graphics quality</span><input type="checkbox" checked></div></section>
+    </main>
+    <nav class="bottom-nav" aria-label="Main navigation"><button class="selected" data-screen-target="home">⌂<small>Home</small></button><button data-screen-target="friends">♧<small>Friends</small></button><button data-screen-target="rooms">◉<small>Rooms</small></button><button data-screen-target="profile">♙<small>Profile</small></button></nav>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
