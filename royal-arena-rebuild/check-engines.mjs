@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
+import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
 
 // Snake & Ladders: ladder, turn rotation, snake, exact-finish rule and terminal state.
 let s=createSnakeGame(["A","B"]);
@@ -9,6 +9,12 @@ s={...s,positions:[16,6],turn:0};s=rollSnake(s,1);assert.equal(s.positions[0],7,
 s={...s,positions:[99,6],turn:0};s=rollSnake(s,2);assert.equal(s.positions[0],99,"overshoot must not finish the board");
 s={...s,positions:[99,6],turn:0};s=rollSnake(s,1);assert.equal(s.positions[0],100);assert.equal(s.finished,true);assert.equal(s.winner,0);
 assert.equal(rollSnake(s,3),s,"finished match must not change");
+assert.equal(Object.keys(SNAKES).length,15,"board must contain fifteen snakes");
+assert.equal(Object.keys(LADDERS).length,15,"board must contain fifteen ladders");
+assert.equal(POWERUPS.length,5,"board must contain five collectible power-ups");
+let p=createSnakeGame(["A","B"]);p={...p,positions:[11,0],turn:0};p=rollSnake(p,1);
+assert.equal(p.positions[0],15,"power-up should move player forward three squares");
+assert.equal(p.remainingPowerups.includes(12),false,"collected power-up must disappear");
 
 // UNO: 108-card deck, dealing, legal matching, turn advancement and draw.
 const deck=createUnoDeck(false);assert.equal(deck.length,108);
