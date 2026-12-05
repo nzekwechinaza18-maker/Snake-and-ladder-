@@ -1,0 +1,10 @@
+{
+  "name": "royal-arena-ground-up-rebuild",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node ./check-engines.mjs",
+    "check": "node --check ./app.js && node --check ./engines.js && node --check ./check-engines.mjs && npm test"
+  }
+}
