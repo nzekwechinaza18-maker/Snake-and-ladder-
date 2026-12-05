@@ -19,10 +19,31 @@ document.querySelectorAll("[data-practice]").forEach(button=>button.addEventList
 document.querySelectorAll("[data-online-only]").forEach(button=>button.addEventListener("click",()=>{
  announce("Online multiplayer is not connected in this build. No live match or friend challenge has been created.");
 }));
-let selectedPlayers=2;\nconst playerNames=["You","Rival","Challenger 3","Challenger 4"];\nlet snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
-function renderSnake(){const track=document.getElementById("snakeTrack");track.innerHTML="";for(let n=100;n>=1;n--){const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"R":"Y";cell.append(token);}});track.append(cell);}document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":"Token moved.")):"Roll to move. First to 100 wins.";}
-document.getElementById("rollDice").addEventListener("click",()=>{if(snake.finished)return;const mover=snake.turn;snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;if(mover===0&&!snake.finished){setTimeout(()=>{if(!snake.finished){snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();}},500);}renderSnake();});
-document.getElementById("resetSnake").addEventListener("click",()=>{snake=createSnakeGame(["You","Rival"]);document.getElementById("diceValue").textContent="—";renderSnake();});renderSnake();
+let selectedPlayers=2;
+const playerNames=["You","Rival","Challenger 3","Challenger 4"];
+let snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
+function renderSnake(){
+ const track=document.getElementById("snakeTrack");track.innerHTML="";
+ for(let n=100;n>=1;n--){
+  const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
+  snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"P"+(i+1):"Y";cell.append(token);}});
+  track.append(cell);
+ }
+ document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";
+ document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":"Token moved.")):"Roll to move. First to 100 wins.";
+}
+function runCpuTurns(){
+ if(snake.finished||snake.turn===0){renderSnake();return;}
+ setTimeout(()=>{if(!snake.finished&&snake.turn!==0){snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();}},420);
+}
+document.getElementById("rollDice").addEventListener("click",()=>{
+ if(snake.finished||snake.turn!==0)return;
+ snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();
+});
+document.getElementById("resetSnake").addEventListener("click",()=>{
+ snake=createSnakeGame(playerNames.slice(0,selectedPlayers));document.getElementById("diceValue").textContent="—";renderSnake();
+});
+renderSnake();
 let chess=createChessGame(),chessPick=null;
 function renderChess(){const board=document.getElementById("chessBoard");board.innerHTML="";for(let r=0;r<8;r++)for(let c=0;c<8;c++){const sq=document.createElement("button"),piece=chess.board[r][c];sq.className="chess-square "+((r+c)%2?"dark":"light");sq.type="button";sq.textContent=chessPieceSymbol(piece);sq.setAttribute("aria-label",FILES[c]+(8-r)+(piece?" "+piece:""));if(chessPick&&chessPick[0]===r&&chessPick[1]===c)sq.classList.add("picked");if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c))sq.classList.add("legal");sq.addEventListener("click",()=>clickChess(r,c));board.append(sq);}document.getElementById("chessStatus").textContent=chess.status;}
 const FILES="abcdefgh";
@@ -35,12 +56,38 @@ function opponentTurn(){if(uno.finished||uno.turn!==1)return;const top=uno.disca
 document.getElementById("drawUno").addEventListener("click",()=>{try{uno=drawUno(uno);if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
 document.getElementById("newUno").addEventListener("click",()=>{uno=createUnoGame(["You","Rival"]);renderUno();});renderUno();
 
-/* Local setup selectors: these only change the visible selected option. */
+/* Player-count and board selections for the reference-led setup. */
 document.querySelectorAll("[data-select-group]").forEach(group=>{
  group.querySelectorAll("[data-choice]").forEach(choice=>{
   choice.addEventListener("click",()=>{
    group.querySelectorAll("[data-choice]").forEach(item=>item.classList.remove("selected"));
    choice.classList.add("selected");
+   if(group.dataset.selectGroup==="players"){
+    selectedPlayers=Number(choice.dataset.choice);
+    snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
+    document.getElementById("diceValue").textContent="—";
+    document.querySelectorAll(".setup-player-row").forEach((row,index)=>{row.hidden=index>=selectedPlayers;});
+    renderSnake();
+    announce("Practice setup changed to "+selectedPlayers+" players. Other players are local CPU opponents.");
+   }
   });
  });
 });
+
+/* Persist device preferences. Music and SFX controls are preference-only until their audio engine is built. */
+const preferenceDefaults={sfx:true,music:false,autoGraphics:true,dark:true};
+let preferences={...preferenceDefaults};
+try{preferences={...preferences,...JSON.parse(localStorage.getItem("royalArenaPreferences")||"{}")};}catch{}
+function applyPreferences(){
+ document.body.classList.toggle("light-arena",!preferences.dark);
+ document.body.dataset.graphics=preferences.autoGraphics?"lightweight":"standard";
+ document.querySelectorAll("[data-setting]").forEach(input=>{input.checked=!!preferences[input.dataset.setting];});
+}
+function savePreferences(){try{localStorage.setItem("royalArenaPreferences",JSON.stringify(preferences));}catch{}}
+document.querySelectorAll("[data-setting]").forEach(input=>input.addEventListener("change",()=>{
+ preferences[input.dataset.setting]=input.checked;savePreferences();applyPreferences();
+ if(input.dataset.setting==="music"&&input.checked)announce("Music playback is not connected yet. Your preference has been saved.");
+ else if(input.dataset.setting==="sfx"&&input.checked)announce("Sound effects will be available when the audio engine is added.");
+ else announce("Your setting has been saved on this device.");
+}));
+applyPreferences();
