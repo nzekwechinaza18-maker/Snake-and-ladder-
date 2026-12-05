@@ -8,8 +8,11 @@ export function rollSnake(state,value=Math.floor(Math.random()*6)+1){
  const next={...state,positions:[...state.positions],history:[...state.history],lastRoll:value};
  const from=next.positions[next.turn],landing=from+value;
  let to=landing<=100?landing:from,kind="move";
- if(to in SNAKES){to=SNAKES[to];kind="snake";}
- else if(to in LADDERS){to=LADDERS[to];kind="ladder";}
+ // An overshoot leaves the token on its current square; do not retrigger a snake or ladder there.
+ if(landing<=100){
+  if(to in SNAKES){to=SNAKES[to];kind="snake";}
+  else if(to in LADDERS){to=LADDERS[to];kind="ladder";}
+ }
  next.positions[next.turn]=to;
  next.history.push({player:next.turn,roll:value,from,to,kind});
  if(to===100){next.finished=true;next.winner=next.turn;}
