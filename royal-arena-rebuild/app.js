@@ -5,6 +5,20 @@ nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarg
 document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.game)));
 document.getElementById("profileButton").addEventListener("click",()=>showScreen("profile"));
 document.getElementById("settingsButton").addEventListener("click",()=>showScreen("settings"));
+let noticeTimer;
+function announce(message){
+ const notice=document.getElementById("appNotice");
+ notice.textContent=message;notice.hidden=false;
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.hidden=true;},4200);
+}
+document.querySelectorAll("[data-practice]").forEach(button=>button.addEventListener("click",()=>{
+ const name=button.dataset.practice;showScreen(name);
+ document.querySelector(`[data-screen="${name}"] .practice-panel`)?.scrollIntoView({behavior:"smooth",block:"center"});
+ announce("Local practice only — online matches are not connected yet.");
+}));
+document.querySelectorAll("[data-online-only]").forEach(button=>button.addEventListener("click",()=>{
+ announce("Online multiplayer is not connected in this build. No live match or friend challenge has been created.");
+}));
 let snake=createSnakeGame(["You","Rival"]);
 function renderSnake(){const track=document.getElementById("snakeTrack");track.innerHTML="";for(let n=100;n>=1;n--){const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"R":"Y";cell.append(token);}});track.append(cell);}document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":"Token moved.")):"Roll to move. First to 100 wins.";}
 document.getElementById("rollDice").addEventListener("click",()=>{if(snake.finished)return;const mover=snake.turn;snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;if(mover===0&&!snake.finished){setTimeout(()=>{if(!snake.finished){snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();}},500);}renderSnake();});
