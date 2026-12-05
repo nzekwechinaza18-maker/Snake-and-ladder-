@@ -1,70 +1,56 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#102d35">
-  <title>Royal Arena</title>
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071b1d"><title>Royal Arena</title><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="arena-app">
-    <div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
-    <header class="arena-header">
-      <button class="round-control" id="profileButton" aria-label="Player profile">♙</button>
-      <a class="wordmark" href="#" data-screen-target="home" aria-label="Royal Arena home">ROYAL <span>ARENA</span></a>
-      <button class="round-control" id="settingsButton" aria-label="Settings">⚙</button>
-    </header>
+<div class="arena-app">
+<div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
+<header class="arena-header"><button class="round-control" id="profileButton" aria-label="Player profile">♙</button><a class="wordmark" href="#" data-screen-target="home">ROYAL <span>ARENA</span></a><button class="round-control" id="settingsButton" aria-label="Settings">⚙</button></header>
+<main id="screen" aria-live="polite">
+<section class="screen active" data-screen="home">
+<div class="lobby-hero"><div class="hero-orbit"></div><div class="hero-copy"><p class="kicker">WELCOME TO THE KINGDOM</p><h1>YOUR NEXT<br><em>GREAT MOVE.</em></h1><p>Three worlds. One arena. Endless ways to play.</p><div class="hero-tags"><span>♜ STRATEGY</span><span>✦ ADVENTURE</span><span>◉ ACTION</span></div></div><div class="hero-art"><div class="hero-crown">♛</div><div class="hero-stone stone-one"></div><div class="hero-stone stone-two"></div><div class="hero-leaf leaf-one"></div><div class="hero-leaf leaf-two"></div><span class="hero-word">ROYAL<br>ARENA</span></div><button class="hero-profile" data-screen-target="profile">PLAYER PROFILE <b>↗</b></button></div>
+<div class="section-heading"><div><p class="kicker">PICK YOUR BATTLE</p><h2>Enter the arena</h2></div><span class="section-mark">01 — 03</span></div>
+<div class="game-portals">
+<button class="portal portal-snake" data-game="snake"><span class="portal-index">01 / ADVENTURE</span><span class="portal-symbol">♟</span><b>SNAKE <i>&amp;</i> LADDERS</b><small>Take the climb. Own the crown.</small><span class="portal-arrow">↗</span></button>
+<button class="portal portal-chess" data-game="chess"><span class="portal-index">02 / STRATEGY</span><span class="portal-symbol">♞</span><b>CHESS</b><small>Every move writes your story.</small><span class="portal-arrow">↗</span></button>
+<button class="portal portal-uno" data-game="uno"><span class="portal-index">03 / ACTION</span><span class="portal-symbol">✦</span><b>UNO</b><small>Play bold. Change the game.</small><span class="portal-arrow">↗</span></button>
+</div>
+<div class="lobby-shortcuts"><button data-screen-target="friends"><span>♧</span><b>FRIENDS</b><small>People you play with</small><strong>→</strong></button><button data-screen-target="rooms"><span>◉</span><b>ROOMS</b><small>Play together</small><strong>→</strong></button></div>
+<div class="daily-strip"><span class="daily-icon">✧</span><div><b>THE ARENA CODE</b><small>Respect the play. Celebrate the win.</small></div><span class="live-dot"></span></div>
+</section>
 
-    <main id="screen" aria-live="polite">
-      <section class="screen active" data-screen="home">
-        <div class="lobby-art">
-          <img src="./assets/references/08-royal-arena-lobby.png" alt="Royal Arena jungle lobby and rewards artwork" fetchpriority="high">
-          <div class="lobby-shade"></div>
-          <div class="lobby-copy"><p class="kicker">THE ARENA IS YOURS</p><h1>Choose your<br>next victory.</h1><p>Three games. One arena. Your friends.</p></div>
-          <button class="lobby-profile" data-screen-target="profile">YOUR PROFILE <span>↗</span></button>
-        </div>
-        <div class="section-heading"><div><p class="kicker">ENTER THE ARENA</p><h2>Choose a game</h2></div><span class="section-mark">01 / 03</span></div>
-        <div class="game-portals">
-          <button class="portal portal-snake" data-game="snake"><span class="portal-index">01</span><b>Snake &amp; Ladders</b><small>Adventure awaits</small><span class="portal-arrow">↗</span></button>
-          <button class="portal portal-chess" data-game="chess"><span class="portal-index">02</span><b>Chess</b><small>Rule the board</small><span class="portal-arrow">↗</span></button>
-          <button class="portal portal-uno" data-game="uno"><span class="portal-index">03</span><b>UNO</b><small>Make your move</small><span class="portal-arrow">↗</span></button>
-        </div>
-        <div class="lobby-actions"><button data-screen-target="friends">FRIENDS &amp; CHALLENGES <span>→</span></button><button data-screen-target="rooms">MULTIPLAYER ROOMS <span>→</span></button></div>
-      </section>
+<section class="screen game-screen snake-screen" data-screen="snake">
+<button class="back-button" data-screen-target="home">← BACK TO ARENA</button>
+<div class="game-heading snake-heading"><p class="kicker">THE CANDY KINGDOM</p><h1>Snake <em>&amp;</em><br>Ladders</h1><p>Roll the dice. Climb the sweet heights.</p><div class="game-stats"><span>2–4 PLAYERS</span><span>LUCK &amp; STRATEGY</span></div><div class="candy-cloud cloud-a"></div><div class="candy-cloud cloud-b"></div><div class="candy-snake">〰</div></div>
+<div class="panel-title"><div><p class="kicker">SET UP YOUR ADVENTURE</p><h2>Choose your side</h2></div><span class="section-mark">01</span></div>
+<div class="setup-cards"><div class="avatar-choice selected"><span class="avatar avatar-gold">♟</span><b>ROYAL</b><small>Player one</small></div><div class="avatar-choice"><span class="avatar avatar-coral">♞</span><b>RIVAL</b><small>Player two</small></div><div class="avatar-choice"><span class="avatar avatar-mint">♜</span><b>TEAM</b><small>More players</small></div></div>
+<div class="practice-panel"><div class="practice-heading"><div><p class="kicker">LIVE PRACTICE BOARD</p><b>Race to square 100</b></div><span id="snakeTurn">Your turn</span></div><div class="snake-board-frame"><div class="snake-board-label">THE CANDY TRAIL <span>✦</span></div><div id="snakeTrack" class="snake-track"></div><div class="board-legend"><span>↗ LADDER UP</span><span>〰 SNAKE DOWN</span></div></div><div class="dice-line"><div class="dice-cube" id="diceValue">—</div><button class="primary" id="rollDice">ROLL THE DICE <span>→</span></button></div><p id="snakeMessage" class="muted">Roll to move. First to 100 wins.</p><button class="quiet-button" id="resetSnake">↻ Restart practice</button></div>
+<div class="button-stack"><button class="primary" data-practice="snake">PLAY PRACTICE</button><button data-online-only>CHALLENGE A FRIEND</button><button data-online-only>CREATE MULTIPLAYER ROOM</button></div>
+</section>
 
-      <section class="screen game-screen" data-screen="snake">
-        <button class="back-button" data-screen-target="home">← ARENA</button>
-        <div class="game-art snake-art"><img src="./assets/references/07-snake-gameplay.png" alt="Pink Candy World Snake and Ladders gameplay reference"><div class="art-overlay"><p class="kicker">ROYAL ARENA • ADVENTURE</p><h1>Snake &amp; Ladders</h1><p>Climb higher. Outsmart every turn.</p></div></div>
-        <div class="setup-art"><img src="./assets/references/06-snake-setup.png" alt="Jungle Snake and Ladders player setup reference"></div>
-        <div class="practice-panel"><div class="practice-heading"><b>Practice match</b><span id="snakeTurn">Your turn</span></div><div id="snakeTrack" class="snake-track"></div><div class="dice-line"><strong id="diceValue">—</strong><button class="primary" id="rollDice">ROLL DICE</button></div><p id="snakeMessage" class="muted">Roll to move. First to 100 wins.</p><button id="resetSnake">Restart practice</button></div>
-        <div class="button-stack"><button class="primary" data-practice="snake">Start practice</button><button data-online-only>Play with friends</button><button data-practice="snake">Play against practice rival</button></div>
-      </section>
+<section class="screen game-screen chess-screen" data-screen="chess">
+<button class="back-button" data-screen-target="home">← BACK TO ARENA</button>
+<div class="chess-banner"><div class="chess-banner-copy"><p class="kicker">THE ROYAL GAME</p><h1>CHESS<br><em>CLUB.</em></h1><p>Think ahead. Play with purpose.</p><span class="club-seal">♛ &nbsp; EST. ROYAL ARENA</span></div><div class="chess-hero-piece">♞</div><div class="chess-glow"></div></div>
+<div class="club-feature"><span class="feature-piece">♜</span><div><p class="kicker">THE CLUBHOUSE</p><b>Strategy. Skill. Honour.</b><small>Sharpen your play, one move at a time.</small></div><span class="feature-mark">♛</span></div>
+<div class="practice-panel chess-match-panel"><div class="match-topline"><div><p class="kicker">CLASSIC MATCH</p><b>Royal board</b></div><span class="turn-pill" id="chessStatus">White to move</span></div><div class="player-bar"><span class="player-avatar white-avatar">♔</span><div><b>WHITE PLAYER</b><small>Your side</small></div><span class="player-clock">10:00</span></div><div class="board-wrap"><div class="board-coordinates">A&nbsp; B&nbsp; C&nbsp; D&nbsp; E&nbsp; F&nbsp; G&nbsp; H</div><div id="chessBoard" class="chess-board" aria-label="Chess board"></div></div><div class="player-bar opponent-bar"><span class="player-avatar black-avatar">♚</span><div><b>BLACK PLAYER</b><small>Practice rival</small></div><span class="player-clock">10:00</span></div><div class="match-actions"><button id="resetChess" class="quiet-button">↻ New match</button><span class="muted">Select a piece, then its destination.</span></div></div>
+<div class="button-stack"><button class="primary" data-practice="chess">START PRACTICE MATCH</button><button data-online-only>CHALLENGE A FRIEND</button><button data-screen-target="friends">OPEN FRIENDS</button></div>
+</section>
 
-      <section class="screen game-screen" data-screen="chess">
-        <button class="back-button" data-screen-target="home">← ARENA</button>
-        <div class="game-art chess-art"><img src="./assets/references/02-chess-artwork.png" alt="Dramatic teal chess artwork reference"><div class="art-overlay"><p class="kicker">THE ROYAL GAME</p><h1>Chess Club</h1><p>Strategy begins with one move.</p></div></div>
-        <div class="club-art"><img src="./assets/references/03-chess-club.png" alt="Premium Chess Club promotional artwork"></div>
-        <div class="match-art"><img src="./assets/references/01-chess-match.png" alt="Wooden frame chess match screen with teal felt and metallic pieces"></div>
-        <div class="practice-panel"><div class="practice-heading"><b>Practice board</b><span id="chessStatus">White to move</span></div><div id="chessBoard" class="chess-board" aria-label="Chess board"></div><button id="resetChess">New game</button></div>
-        <div class="button-stack"><button class="primary" data-practice="chess">Start chess practice</button><button data-online-only>Challenge a friend</button></div>
-      </section>
+<section class="screen game-screen uno-screen" data-screen="uno">
+<button class="back-button" data-screen-target="home">← BACK TO ARENA</button>
+<div class="uno-banner"><div class="uno-banner-copy"><p class="kicker">MAKE SOME WAVES</p><h1>UNO<em>!</em></h1><p>Four colours. Infinite comebacks.</p></div><div class="octopus-art"><div class="octo-head"><span class="octo-eye"></span><span class="octo-eye"></span></div><i class="tentacle t1"></i><i class="tentacle t2"></i><i class="tentacle t3"></i><i class="tentacle t4"></i><span class="floating-card card-red">5</span><span class="floating-card card-yellow">↻</span><span class="floating-card card-blue">+2</span></div><div class="uno-colour-line"><i></i><i></i><i></i><i></i></div></div>
+<div class="uno-mode-row"><span class="mode-chip active">CLASSIC</span><span class="mode-chip">QUICK PLAY</span><span class="mode-chip">FRIENDS</span></div>
+<div class="practice-panel uno-match-panel"><div class="match-topline"><div><p class="kicker">TABLE 01</p><b>Colour clash</b></div><span class="turn-pill" id="unoStatus">Your turn</span></div><div class="uno-player opponent-player"><span class="player-avatar ocean-avatar">♟</span><div><b>RIVAL</b><small><strong id="unoOpponentCount">7</strong> cards</small></div><div class="opponent-fan"><i></i><i></i><i></i><i></i></div></div><div class="uno-table"><div class="uno-pile"><span>DRAW</span><b>＋</b></div><div id="unoTopCard" class="uno-card">★</div><span class="table-label">DISCARD</span></div><p id="unoMessage" class="muted">Play a matching colour or number.</p><div class="hand-label"><b>YOUR HAND</b><span>SELECT A CARD</span></div><div id="unoHand" class="uno-hand"></div><div class="uno-actions"><button class="primary" id="drawUno">DRAW CARD</button><button id="newUno">NEW GAME</button></div></div>
+<div class="button-stack"><button class="primary" data-practice="uno">START PRACTICE GAME</button><button data-online-only>CHALLENGE A FRIEND</button></div>
+</section>
 
-      <section class="screen game-screen" data-screen="uno">
-        <button class="back-button" data-screen-target="home">← ARENA</button>
-        <div class="game-art uno-art"><img src="./assets/references/04-uno-artwork.png" alt="UNO octopus ocean action artwork reference"><div class="art-overlay"><p class="kicker">COLOUR • ACTION • FUN</p><h1>UNO</h1><p>One card can change everything.</p></div></div>
-        <div class="match-art"><img src="./assets/references/05-uno-match.png" alt="UNO match interface with player areas and colourful cards"></div>
-        <div class="practice-panel"><div class="practice-heading"><b>Practice match</b><span id="unoStatus">Your turn</span></div><div class="uno-opponent">Opponent cards: <b id="unoOpponentCount">7</b></div><div class="uno-table"><div id="unoTopCard" class="uno-card">★</div><span>DISCARD PILE</span></div><div id="unoHand" class="uno-hand"></div><div class="uno-actions"><button id="drawUno">Draw card</button><button id="newUno">New game</button></div><p id="unoMessage" class="muted">Play a matching colour or number.</p></div>
-        <div class="button-stack"><button class="primary" data-practice="uno">Start UNO practice</button><button data-online-only>Challenge a friend</button></div>
-      </section>
-
-      <section class="screen utility-screen" data-screen="friends"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">YOUR PEOPLE</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list for every game.</p><div class="empty-state">The shared friends interface is prepared, but accounts, friend requests and live challenges are not connected to a server yet. Online play is not available in this build.</div></section>
-      <section class="screen utility-screen" data-screen="rooms"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAY TOGETHER</p><h1>Multiplayer rooms</h1><div class="empty-state">Private-room screens still need the live multiplayer service. Room creation and joining are not active in this build.</div></section>
-      <section class="screen utility-screen" data-screen="profile"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="empty-state">Your Royal Arena profile and progress.</div></section>
-      <section class="screen utility-screen" data-screen="settings"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">MAKE IT YOURS</p><h1>Settings</h1><div class="settings-row"><span>Sound effects</span><input type="checkbox" checked></div><div class="settings-row"><span>Music</span><input type="checkbox"></div><div class="settings-row"><span>Automatic graphics quality</span><input type="checkbox" checked></div></section>
-    </main>
-    <nav class="bottom-nav" aria-label="Main navigation"><button class="selected" data-screen-target="home">⌂<small>HOME</small></button><button data-screen-target="friends">♧<small>FRIENDS</small></button><button data-screen-target="rooms">◉<small>ROOMS</small></button><button data-screen-target="profile">♙<small>PROFILE</small></button></nav>
-  </div>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<section class="screen utility-screen" data-screen="friends"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">YOUR CREW</p><h1>Friends &amp;<br>challenges</h1><p class="muted">One shared friends list across Snake, Chess and UNO.</p><div class="utility-card"><div class="utility-icon">♧</div><h2>Your arena circle</h2><p>Find players, accept friend requests and challenge someone to any of the three games.</p><button class="primary" data-online-only>ADD A FRIEND</button></div><div class="utility-card"><p class="kicker">CHALLENGE FLOW</p><h2>Friend first. Game next.</h2><p>Choose a friend, then select Snake &amp; Ladders, Chess or UNO. This requires the online account service, which is not connected yet.</p><button data-online-only>START A CHALLENGE</button></div></section>
+<section class="screen utility-screen" data-screen="rooms"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAY TOGETHER</p><h1>Multiplayer<br>rooms</h1><div class="utility-card"><div class="utility-icon">◉</div><h2>Your private table</h2><p>Room creation, six-character room codes, live chat and team matches will appear here when the multiplayer service is connected.</p><button class="primary" data-online-only>CREATE A ROOM</button><button data-online-only>JOIN WITH ROOM CODE</button></div></section>
+<section class="screen utility-screen" data-screen="profile"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="profile-crest">♛</div><div class="utility-card"><h2>Welcome, player</h2><p>Account sign-in, avatar, statistics and achievements are not yet connected to the live account service.</p><button class="primary" data-online-only>CREATE ACCOUNT / SIGN IN</button></div></section>
+<section class="screen utility-screen" data-screen="settings"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">MAKE IT YOURS</p><h1>Settings</h1><div class="utility-card settings-card"><label class="settings-row"><span><b>Sound effects</b><small>Dice, cards and game actions</small></span><input type="checkbox" checked></label><label class="settings-row"><span><b>Background music</b><small>Music controls are not connected yet</small></span><input type="checkbox"></label><label class="settings-row"><span><b>Automatic graphics</b><small>Prefer smooth performance</small></span><input type="checkbox" checked></label><label class="settings-row"><span><b>Dark appearance</b><small>Royal Arena night theme</small></span><input type="checkbox" checked></label></div></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><button class="selected" data-screen-target="home">⌂<small>HOME</small></button><button data-screen-target="friends">♧<small>FRIENDS</small></button><button data-screen-target="rooms">◉<small>ROOMS</small></button><button data-screen-target="profile">♙<small>PROFILE</small></button></nav>
+</div><script type="module" src="./app.js"></script>
+</body></html>
