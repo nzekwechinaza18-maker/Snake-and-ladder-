@@ -26,4 +26,11 @@ assert.equal(chessLegalMoves(c,6,4).length,2);
 assert.equal(chessLegalMoves(c,7,1).length,2);
 c=moveChess(c,[6,4],[4,4]);assert.equal(c.board[4][4],"wP");assert.equal(c.turn,"b");
 assert.throws(()=>moveChess(c,[7,1],[5,1]),/Illegal chess move/);
+
+// Chess must never permit capturing the opposing king.
+const kingsBoard=createChessGame();
+kingsBoard.board=Array.from({length:8},()=>Array(8).fill(null));
+kingsBoard.board[7][7]="wK";kingsBoard.board[0][0]="bK";kingsBoard.board[0][7]="wR";
+assert.equal(chessLegalMoves(kingsBoard,0,7).some(([r,c])=>r===0&&c===0),false);
+
 console.log("Royal Arena engine checks passed: Snake, UNO and Chess.");
