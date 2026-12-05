@@ -78,3 +78,5 @@ body[data-graphics="lightweight"] .hero-glow,body[data-graphics="lightweight"] .
 .track-cell.ladder-start:after{content:"↗";position:absolute;top:0;right:1px;font-size:10px;color:#26704c;text-shadow:0 1px #fff}
 
 #flipChess{border:1px solid #a67b45!important;border-radius:18px!important;padding:7px 10px!important;background:#102a32!important;color:#f2d59a!important;white-space:nowrap}
+
+.track-cell.powerup-start:before{content:"✦";position:absolute;left:1px;top:0;font-size:10px;color:#a45a18;text-shadow:0 1px #fff}
