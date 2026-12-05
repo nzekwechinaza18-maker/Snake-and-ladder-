@@ -9,6 +9,7 @@
 </head>
 <body>
   <div class="arena-app">
+    <div id="appNotice" class="app-notice" role="status" aria-live="polite" hidden></div>
     <header class="arena-header">
       <button class="round-control" id="profileButton" aria-label="Player profile">♙</button>
       <a class="wordmark" href="#" data-screen-target="home" aria-label="Royal Arena home">ROYAL <span>ARENA</span></a>
@@ -37,7 +38,7 @@
         <div class="game-art snake-art"><img src="./assets/references/07-snake-gameplay.png" alt="Pink Candy World Snake and Ladders gameplay reference"><div class="art-overlay"><p class="kicker">ROYAL ARENA • ADVENTURE</p><h1>Snake &amp; Ladders</h1><p>Climb higher. Outsmart every turn.</p></div></div>
         <div class="setup-art"><img src="./assets/references/06-snake-setup.png" alt="Jungle Snake and Ladders player setup reference"></div>
         <div class="practice-panel"><div class="practice-heading"><b>Practice match</b><span id="snakeTurn">Your turn</span></div><div id="snakeTrack" class="snake-track"></div><div class="dice-line"><strong id="diceValue">—</strong><button class="primary" id="rollDice">ROLL DICE</button></div><p id="snakeMessage" class="muted">Roll to move. First to 100 wins.</p><button id="resetSnake">Restart practice</button></div>
-        <div class="button-stack"><button class="primary">Play locally</button><button>Play with friends</button><button>Play against AI</button></div>
+        <div class="button-stack"><button class="primary" data-practice="snake">Start practice</button><button data-online-only>Play with friends</button><button data-practice="snake">Play against practice rival</button></div>
       </section>
 
       <section class="screen game-screen" data-screen="chess">
@@ -46,7 +47,7 @@
         <div class="club-art"><img src="./assets/references/03-chess-club.png" alt="Premium Chess Club promotional artwork"></div>
         <div class="match-art"><img src="./assets/references/01-chess-match.png" alt="Wooden frame chess match screen with teal felt and metallic pieces"></div>
         <div class="practice-panel"><div class="practice-heading"><b>Practice board</b><span id="chessStatus">White to move</span></div><div id="chessBoard" class="chess-board" aria-label="Chess board"></div><button id="resetChess">New game</button></div>
-        <div class="button-stack"><button class="primary">Start a match</button><button>Challenge a friend</button></div>
+        <div class="button-stack"><button class="primary" data-practice="chess">Start chess practice</button><button data-online-only>Challenge a friend</button></div>
       </section>
 
       <section class="screen game-screen" data-screen="uno">
@@ -54,11 +55,11 @@
         <div class="game-art uno-art"><img src="./assets/references/04-uno-artwork.png" alt="UNO octopus ocean action artwork reference"><div class="art-overlay"><p class="kicker">COLOUR • ACTION • FUN</p><h1>UNO</h1><p>One card can change everything.</p></div></div>
         <div class="match-art"><img src="./assets/references/05-uno-match.png" alt="UNO match interface with player areas and colourful cards"></div>
         <div class="practice-panel"><div class="practice-heading"><b>Practice match</b><span id="unoStatus">Your turn</span></div><div class="uno-opponent">Opponent cards: <b id="unoOpponentCount">7</b></div><div class="uno-table"><div id="unoTopCard" class="uno-card">★</div><span>DISCARD PILE</span></div><div id="unoHand" class="uno-hand"></div><div class="uno-actions"><button id="drawUno">Draw card</button><button id="newUno">New game</button></div><p id="unoMessage" class="muted">Play a matching colour or number.</p></div>
-        <div class="button-stack"><button class="primary">Start a match</button><button>Challenge a friend</button></div>
+        <div class="button-stack"><button class="primary" data-practice="uno">Start UNO practice</button><button data-online-only>Challenge a friend</button></div>
       </section>
 
-      <section class="screen utility-screen" data-screen="friends"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">YOUR PEOPLE</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list for every game.</p><div class="empty-state">Friends, requests and cross-game challenges will appear here.</div></section>
-      <section class="screen utility-screen" data-screen="rooms"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAY TOGETHER</p><h1>Multiplayer rooms</h1><div class="empty-state">Create a private room or join with a room code.</div></section>
+      <section class="screen utility-screen" data-screen="friends"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">YOUR PEOPLE</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list for every game.</p><div class="empty-state">The shared friends interface is prepared, but accounts, friend requests and live challenges are not connected to a server yet. Online play is not available in this build.</div></section>
+      <section class="screen utility-screen" data-screen="rooms"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAY TOGETHER</p><h1>Multiplayer rooms</h1><div class="empty-state">Private-room screens still need the live multiplayer service. Room creation and joining are not active in this build.</div></section>
       <section class="screen utility-screen" data-screen="profile"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="empty-state">Your Royal Arena profile and progress.</div></section>
       <section class="screen utility-screen" data-screen="settings"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">MAKE IT YOURS</p><h1>Settings</h1><div class="settings-row"><span>Sound effects</span><input type="checkbox" checked></div><div class="settings-row"><span>Music</span><input type="checkbox"></div><div class="settings-row"><span>Automatic graphics quality</span><input type="checkbox" checked></div></section>
     </main>
