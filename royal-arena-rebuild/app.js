@@ -34,3 +34,13 @@ function playCard(i){try{const card=uno.hands[0][i];uno=playUno(uno,i,card.color
 function opponentTurn(){if(uno.finished||uno.turn!==1)return;const top=uno.discard.at(-1),i=uno.hands[1].findIndex(c=>canPlayUno(c,top,uno.chosenColor));if(i<0){uno=drawUno(uno,1);}else{const card=uno.hands[1][i];const counts=["red","blue","green","yellow"].map(color=>uno.hands[1].filter(c=>c.color===color).length);const wildColor=["red","blue","green","yellow"][counts.indexOf(Math.max(...counts))];uno=playUno(uno,i,card.color==="wild"?wildColor:card.color,1);}renderUno();}
 document.getElementById("drawUno").addEventListener("click",()=>{try{uno=drawUno(uno);if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
 document.getElementById("newUno").addEventListener("click",()=>{uno=createUnoGame(["You","Rival"]);renderUno();});renderUno();
+
+/* Local setup selectors: these only change the visible selected option. */
+document.querySelectorAll("[data-select-group]").forEach(group=>{
+ group.querySelectorAll("[data-choice]").forEach(choice=>{
+  choice.addEventListener("click",()=>{
+   group.querySelectorAll("[data-choice]").forEach(item=>item.classList.remove("selected"));
+   choice.classList.add("selected");
+  });
+ });
+});
