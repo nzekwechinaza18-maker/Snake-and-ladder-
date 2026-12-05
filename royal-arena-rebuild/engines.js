@@ -1,0 +1,97 @@
+// Royal Arena local practice engines. No network or account state is implied here.
+export const SNAKES={17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78};
+export const LADDERS={4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91};
+export function createSnakeGame(names=["You","Player 2"]){return {positions:names.map(()=>0),names:[...names],turn:0,finished:false,winner:null,lastRoll:null,history:[]};}
+export function rollSnake(state,value=Math.floor(Math.random()*6)+1){
+ if(state.finished) return state;
+ if(!Number.isInteger(value)||value<1||value>6) throw new RangeError("Dice must be 1–6");
+ const next={...state,positions:[...state.positions],history:[...state.history],lastRoll:value};
+ const from=next.positions[next.turn],landing=from+value;
+ let to=landing<=100?landing:from,kind="move";
+ if(to in SNAKES){to=SNAKES[to];kind="snake";}
+ else if(to in LADDERS){to=LADDERS[to];kind="ladder";}
+ next.positions[next.turn]=to;
+ next.history.push({player:next.turn,roll:value,from,to,kind});
+ if(to===100){next.finished=true;next.winner=next.turn;}
+ else next.turn=(next.turn+1)%next.positions.length;
+ return next;
+}
+const COLORS=["red","yellow","green","blue"];
+const TYPES=["0","1","2","3","4","5","6","7","8","9","skip","reverse","draw2"];
+export function createUnoDeck(shuffle=true,random=Math.random){
+ const deck=[];
+ for(const color of COLORS){deck.push({color,value:"0"});for(let n=1;n<=9;n++)for(let i=0;i<2;i++)deck.push({color,value:String(n)});for(const value of ["skip","reverse","draw2"])for(let i=0;i<2;i++)deck.push({color,value});}
+ for(let i=0;i<4;i++){deck.push({color:"wild",value:"wild"},{color:"wild",value:"wild4"});}
+ if(shuffle)for(let i=deck.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+ return deck;
+}
+export function createUnoGame(names=["You","Player 2"],random=Math.random){
+ const deck=createUnoDeck(true,random),hands=names.map(()=>deck.splice(0,7));
+ let first=deck.shift();while(first?.color==="wild"){deck.push(first);first=deck.shift();}
+ return {names:[...names],hands,drawPile:deck,discard:[first],turn:0,direction:1,chosenColor:first.color,finished:false,winner:null,message:"Your turn"};
+}
+export function canPlayUno(card,top,chosenColor){return card.color==="wild"||card.color===chosenColor||card.value===top.value;}
+function drawCards(g,player,count){for(let i=0;i<count;i++){if(!g.drawPile.length){if(g.discard.length<=1)break;const top=g.discard.pop();g.drawPile=g.discard.splice(0);g.discard=[top];}const c=g.drawPile.pop();if(c)g.hands[player].push(c);}}
+export function playUno(state,cardIndex,chosenColor){
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
+ if(g.finished||g.turn!==0)throw new Error("It is not your turn");
+ const card=g.hands[0][cardIndex];if(!card)throw new RangeError("Card not found");
+ const top=g.discard[g.discard.length-1];if(!canPlayUno(card,top,g.chosenColor))throw new Error("That card cannot be played");
+ if(card.color==="wild"&&!COLORS.includes(chosenColor))throw new Error("Choose a colour for a wild card");
+ g.hands[0].splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;
+ if(!g.hands[0].length){g.finished=true;g.winner=0;g.message="You win!";return g;}
+ let skip=0,draw=0;
+ if(card.value==="skip")skip=1;
+ if(card.value==="reverse"){g.direction*=-1;if(g.hands.length===2)skip=1;}
+ if(card.value==="draw2")draw=2;
+ if(card.value==="wild4")draw=4,skip=1;
+ let next=(g.turn+g.direction+g.hands.length)%g.hands.length;
+ if(draw){drawCards(g,next,draw);next=(next+g.direction+g.hands.length)%g.hands.length;}
+ if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;
+ g.turn=next;g.message="Card played";return g;
+}
+export function drawUno(state){
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
+ if(g.finished||g.turn!==0)throw new Error("It is not your turn");
+ drawCards(g,0,1);g.turn=(g.turn+1)%g.hands.length;g.message="You drew a card";return g;
+}
+const FILES="abcdefgh";
+export function createChessGame(){return {board:[
+ ["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]
+],turn:"w",selected:null,legal:[],history:[],status:"White to move",castling:{wK:true,wQ:true,bK:true,bQ:true},enPassant:null};}
+const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+const colorOf=p=>p?.[0],typeOf=p=>p?.[1];
+function attacked(b,r,c,by){
+ const pawnDir=by==="w"?-1:1;
+ for(const dc of [-1,1])if(inside(r-pawnDir,c+dc)&&b[r-pawnDir][c+dc]===by+"P")return true;
+ for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(inside(r+dr,c+dc)&&b[r+dr][c+dc]===by+"N")return true;
+ for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]){let rr=r+dr,cc=c+dc,dist=1;while(inside(rr,cc)){const p=b[rr][cc];if(p){if(colorOf(p)===by&&(typeOf(p)==="Q"||(dist===1&&(typeOf(p)==="K"||((dr===0||dc===0)?typeOf(p)==="R":typeOf(p)==="B")))))return true;break;}rr+=dr;cc+=dc;dist++;}}
+ return false;
+}
+function kingPos(b,color){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===color+"K")return [r,c];return null;}
+function inCheck(b,color){const k=kingPos(b,color);return !k||attacked(b,k[0],k[1],color==="w"?"b":"w");}
+function pseudoMoves(g,r,c){
+ const b=g.board,p=b[r][c],color=colorOf(p),type=typeOf(p),out=[];
+ const add=(rr,cc)=>{if(inside(rr,cc)&&colorOf(b[rr][cc])!==color)out.push([rr,cc]);};
+ if(type==="P"){const d=color==="w"?-1:1,start=color==="w"?6:1;if(inside(r+d,c)&&!b[r+d][c]){out.push([r+d,c]);if(r===start&&!b[r+2*d][c])out.push([r+2*d,c]);}for(const dc of [-1,1])if(inside(r+d,c+dc)&&(colorOf(b[r+d][c+dc])=== (color==="w"?"b":"w")||(g.enPassant&&g.enPassant[0]===r+d&&g.enPassant[1]===c+dc)))out.push([r+d,c+dc]);}
+ if(type==="N")for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);
+ if(["B","R","Q"].includes(type)){const dirs=[];if(type!=="R")dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);if(type!=="B")dirs.push([-1,0],[1,0],[0,-1],[0,1]);for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;while(inside(rr,cc)){if(!b[rr][cc])out.push([rr,cc]);else{if(colorOf(b[rr][cc])!==color)out.push([rr,cc]);break;}rr+=dr;cc+=dc;}}}
+ if(type==="K"){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(dr||dc)add(r+dr,c+dc);
+ const enemy=color==="w"?"b":"w",home=color==="w"?7:0;
+ if(r===home&&c===4&&!inCheck(b,color)){if(g.castling[color+"K"]&&!b[home][5]&&!b[home][6]&&b[home][7]===color+"R"&&!attacked(b,home,5,enemy)&&!attacked(b,home,6,enemy))out.push([home,6]);if(g.castling[color+"Q"]&&!b[home][1]&&!b[home][2]&&!b[home][3]&&b[home][0]===color+"R"&&!attacked(b,home,3,enemy)&&!attacked(b,home,2,enemy))out.push([home,2]);}}
+ return out;
+}
+export function chessLegalMoves(g,r,c){if(!inside(r,c)||!g.board[r][c]||colorOf(g.board[r][c])!==g.turn)return [];return pseudoMoves(g,r,c).filter(([rr,cc])=>{const copy=g.board.map(row=>row.slice());copy[rr][cc]=copy[r][c];copy[r][c]=null;if(typeOf(copy[rr][cc])==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1])copy[rr-(g.turn==="w"?-1:1)][cc]=null;return !inCheck(copy,g.turn);});}
+export function moveChess(g,from,to,promotion="Q"){
+ const [r,c]=from,[rr,cc]=to;if(!chessLegalMoves(g,r,c).some(([x,y])=>x===rr&&y===cc))throw new Error("Illegal chess move");
+ const b=g.board.map(row=>row.slice()),piece=b[r][c],color=colorOf(piece),type=typeOf(piece),captured=b[rr][cc];
+ b[rr][cc]=type==="P"&&(rr===0||rr===7)?color+promotion:piece;b[r][c]=null;
+ if(type==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1]&&!captured)b[rr-(color==="w"?-1:1)][cc]=null;
+ if(type==="K"&&Math.abs(cc-c)===2){const rookFrom=cc===6?7:0,rookTo=cc===6?5:3;b[rr][rookTo]=b[rr][rookFrom];b[rr][rookFrom]=null;}
+ const castling={...g.castling};if(type==="K"){castling[color+"K"]=false;castling[color+"Q"]=false;}if(type==="R"){if(r===7&&c===0)castling.wQ=false;if(r===7&&c===7)castling.wK=false;if(r===0&&c===0)castling.bQ=false;if(r===0&&c===7)castling.bK=false;}if(captured?.[1]==="R"){if(rr===7&&cc===0)castling.wQ=false;if(rr===7&&cc===7)castling.wK=false;if(rr===0&&cc===0)castling.bQ=false;if(rr===0&&cc===7)castling.bK=false;}
+ const ep=type==="P"&&Math.abs(rr-r)===2?[(rr+r)/2,c]:null,turn=color==="w"?"b":"w",next={...g,board:b,turn,castling,enPassant:ep,selected:null,legal:[],history:[...g.history,{from,to,piece,captured}]};
+ const king=kingPos(b,turn),check=king&&attacked(b,king[0],king[1],color),hasMove=b.some((row,ri)=>row.some((p,ci)=>p&&colorOf(p)===turn&&chessLegalMoves({...next,turn},ri,ci).length));
+ next.status=!hasMove?(check?(turn==="w"?"Black wins by checkmate":"White wins by checkmate"):"Draw by stalemate"):(check?(turn==="w"?"White to move — check":"Black to move — check"):(turn==="w"?"White to move":"Black to move"));
+ return next;
+}
+export const chessPieceSymbol=p=>({wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"}[p]||"");
