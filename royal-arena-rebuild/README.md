@@ -8,6 +8,18 @@ This is a new application workspace, separate from the existing game and separat
 - All eight uploaded reference screenshots are now committed in `assets/references/` as JPG files and visually inspected. Their screen layouts have been translated into native mobile UI components; the screenshots themselves are not pasted over the game screens.
 - Preserve the agreed game modes, shared friends/challenges, Firebase-backed accounts and online play, room chat, and low-lag adaptive graphics.
 
+### Verified reference-file map
+| Uploaded file | Screen design derived from it |
+|---|---|
+| `Screenshot_2026-12-03-15-20-17-459_com.android.vending.jpg` | Chess match: metallic pieces, wooden frame, board controls |
+| `Screenshot_2026-12-03-15-20-27-086_com.android.vending.jpg` | Chess board showcase with decorative pieces |
+| `Screenshot_2026-12-03-15-20-32-415_com.android.vending.jpg` | Chess Club feature artwork |
+| `Screenshot_2026-12-03-15-21-10-346_com.android.vending.jpg` | UNO multiplayer table and Explore New Rules feature |
+| `Screenshot_2026-12-03-15-21-18-288_com.android.vending.jpg` | UNO ocean boss-event feature |
+| `Screenshot_2026-12-03-15-21-48-022_com.android.vending.jpg` | Snake player count, player setup and board/token/dice selection |
+| `Screenshot_2026-12-03-15-21-56-387_com.android.vending.jpg` | Shop, showroom and daily treats |
+| `Screenshot_2026-12-03-15-22-03-583_com.android.vending.jpg` | Pink Snake & Ladders race-to-100 match |
+
 ## Rebuild phases
 1. Establish the isolated app shell and screen map.
 2. Add the eight exact reference assets and implement their layouts across the corresponding screens.
@@ -29,7 +41,6 @@ The eight uploaded reference files are present in the rewrite branch. A referenc
 - Capacitor Android configuration and a separate debug-APK workflow (`royal-arena-android.yml`). The generated APK is a test artifact, not a publish-ready signed release.
 
 ## Not yet implemented or verified
-- Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
 - Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
 - Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
