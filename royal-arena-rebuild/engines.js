@@ -1,17 +1,20 @@
 // Royal Arena local practice engines. No network or account state is implied here.
 export const SNAKES={17:7,54:34,62:19,64:60,87:24,93:73,95:75,99:78,16:6,47:26,49:11,56:53,61:18,89:68,92:51};
 export const LADDERS={4:14,9:31,20:38,28:84,40:59,51:67,63:81,71:91,8:30,21:42,36:44,43:62,50:69,66:87,80:99};
-export function createSnakeGame(names=["You","Player 2"]){return {positions:names.map(()=>0),names:[...names],turn:0,finished:false,winner:null,lastRoll:null,history:[]};}
+export const POWERUPS=[12,25,46,68,82];
+export function createSnakeGame(names=["You","Player 2"]){return {positions:names.map(()=>0),names:[...names],turn:0,finished:false,winner:null,lastRoll:null,history:[],remainingPowerups:[...POWERUPS]};}
 export function rollSnake(state,value=Math.floor(Math.random()*6)+1){
  if(state.finished) return state;
  if(!Number.isInteger(value)||value<1||value>6) throw new RangeError("Dice must be 1–6");
- const next={...state,positions:[...state.positions],history:[...state.history],lastRoll:value};
+ const next={...state,positions:[...state.positions],history:[...state.history],remainingPowerups:[...(state.remainingPowerups||POWERUPS)],lastRoll:value};
  const from=next.positions[next.turn],landing=from+value;
  let to=landing<=100?landing:from,kind="move";
  // An overshoot leaves the token on its current square; do not retrigger a snake or ladder there.
  if(landing<=100){
   if(to in SNAKES){to=SNAKES[to];kind="snake";}
   else if(to in LADDERS){to=LADDERS[to];kind="ladder";}
+  const powerIndex=next.remainingPowerups.indexOf(to);
+  if(powerIndex>=0){next.remainingPowerups.splice(powerIndex,1);to=Math.min(100,to+3);kind="powerup";}
  }
  next.positions[next.turn]=to;
  next.history.push({player:next.turn,roll:value,from,to,kind});
