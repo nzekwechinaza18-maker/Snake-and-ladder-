@@ -59,3 +59,16 @@
 .shop-tile{padding:16px 13px;border-radius:16px;background:#fff4df;color:#543a2a;display:grid;gap:5px;border:1px solid #d5b887}
 .shop-tile span{font-size:25px;color:#b66a32}.shop-tile b{font-size:10px;letter-spacing:1px}.shop-tile small{font-size:9px;color:#826b58}
 @media(min-width:440px){.selection-tiles{gap:12px}.tile-art{height:72px}}
+
+/* Accessible light appearance and low-cost graphics profile. */
+body.light-arena{--bg:#edf3ed;--panel:#fffdf5;--panel2:#e1ece3;--ink:#1c3029;--muted:#60766a;--gold:#a97525;--line:#c4d3c8;background:radial-gradient(ellipse at 50% -10%,#d4e9db 0,transparent 45%),var(--bg)}
+body.light-arena .arena-header{border-color:#203b2b22}
+body.light-arena .wordmark{color:#1c3029}
+body.light-arena .round-control{background:#fff;border-color:#b6c9ba;color:#94651f}
+body.light-arena .bottom-nav{background:#f8fcf8f5;border-color:#b9cbbd}
+body.light-arena .bottom-nav button{color:#61786a}
+body.light-arena .bottom-nav button.selected{color:#95651e}
+body.light-arena .utility-card{background:linear-gradient(145deg,#fff,#e6f0e7);border-color:#c2d3c6}
+body.light-arena .settings-card{background:#fff}
+body[data-graphics="lightweight"] .hero-glow,body[data-graphics="lightweight"] .chess-glow{filter:none;opacity:.35}
+.setup-player-row[hidden]{display:none}
