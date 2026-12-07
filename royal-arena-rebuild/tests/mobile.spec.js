@@ -137,3 +137,31 @@ test("does not render escaped newline artifacts as visible text", async ({ page 
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).not.toContain("\\n");
 });
+
+test("Chess CPU responds with a legal reply and the board stays square", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openApp(page);
+  await page.locator('[data-game="chess"]').first().click();
+  const board = page.locator("#chessBoard");
+  await expect(board.locator(".chess-square")).toHaveCount(64);
+  const before = await board.boundingBox();
+  expect(Math.abs(before.width - before.height)).toBeLessThanOrEqual(1);
+  await page.locator('#chessBoard button[aria-label="e2 wP"]').click();
+  await page.locator('#chessBoard button[aria-label="e4"]').click();
+  await expect(page.locator("#chessStatus")).toHaveText("White to move", { timeout: 12000 });
+  const after = await board.boundingBox();
+  expect(Math.abs(after.width - after.height)).toBeLessThanOrEqual(1);
+  await expect(board.locator(".chess-square")).toHaveCount(64);
+});
+
+test("UNO uses a readable card-back draw pile and responsive hand", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openApp(page);
+  await page.locator('[data-game="uno"]').first().click();
+  await expect(page.locator(".uno-pile b")).toHaveText("UNO");
+  await expect(page.locator("#unoHand .uno-card")).toHaveCount(7);
+  const table = await page.locator(".uno-table").boundingBox();
+  expect(table.width).toBeLessThanOrEqual(321);
+  await page.locator("#drawUno").click();
+  await expect(page.locator("#unoHand .uno-card")).toHaveCount(8);
+});
