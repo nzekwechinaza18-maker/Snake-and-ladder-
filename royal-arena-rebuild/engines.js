@@ -159,4 +159,32 @@ export function moveChess(g,from,to,promotion="Q"){
  if(!hasMove){next.finished=true;next.draw=!check;next.status=check?(turn==="w"?"Black wins by checkmate":"White wins by checkmate"):"Draw by stalemate";}else if(insufficientChessMaterial(b)||halfmoveClock>=100||next.positionCounts[positionKey]>=3){next.finished=true;next.draw=true;next.status=insufficientChessMaterial(b)?"Draw by insufficient material":halfmoveClock>=100?"Draw by 50-move rule":"Draw by threefold repetition";}else next.status=check?(turn==="w"?"White to move — check":"Black to move — check"):(turn==="w"?"White to move":"Black to move");
  return next;
 }
+export function chooseChessMove(g,color=g.turn){
+ if(g.finished||color!==g.turn)return null;
+ const values={P:100,N:320,B:335,R:500,Q:900,K:20000};
+ const evaluate=state=>{
+  if(state.finished){if(state.draw)return 0;return /White wins/.test(state.status)?100000:-100000;}
+  let score=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=state.board[r][c];if(p)score+=(p[0]==="w"?1:-1)*(values[p[1]]||0);}
+  return score;
+ };
+ const movesFor=state=>{const list=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(state.board[r][c]?.[0]===state.turn)for(const to of chessLegalMoves(state,r,c))list.push({from:[r,c],to});return list;};
+ const root=movesFor(g);if(!root.length)return null;
+ const maximize=color==="w";
+ let best=null,bestScore=maximize?-Infinity:Infinity;
+ for(const move of root){
+  const next=moveChess(g,move.from,move.to);
+  const replies=next.finished?[]:movesFor(next);
+  let score=evaluate(next);
+  if(replies.length){
+   score=maximize?Infinity:-Infinity;
+   for(const reply of replies){
+    const leaf=moveChess(next,reply.from,reply.to),value=evaluate(leaf);
+    score=maximize?Math.min(score,value):Math.max(score,value);
+   }
+  }
+  if((maximize&&score>bestScore)||(!maximize&&score<bestScore)){bestScore=score;best=move;}
+ }
+ return best;
+}
 export const chessPieceSymbol=p=>({wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"}[p]||"");
