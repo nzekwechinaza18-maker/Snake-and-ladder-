@@ -48,7 +48,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (!/\\.(?:css|js|mjs|png|jpe?g|webp|svg|woff2?|ttf|ico|json)$/i.test(url.pathname)) return;
+  if (!/\.(?:css|js|mjs|png|jpe?g|webp|svg|woff2?|ttf|ico|json)$/i.test(url.pathname)) return;
 
   const cachePromise = caches.open(CACHE_VERSION);
   const networkUpdate = fetch(request).then(response => {
