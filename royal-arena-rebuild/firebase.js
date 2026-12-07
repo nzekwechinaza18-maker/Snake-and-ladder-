@@ -35,15 +35,19 @@ export const authChanges=callback=>authSdk.onAuthStateChanged(auth,user=>{
  startPresence(user).catch(error=>console.warn("[Royal Arena] Presence startup:",error));
 });
 export async function signIn(email,password){const r=await authSdk.signInWithEmailAndPassword(auth,email,password);return r.user;}
+export async function updateUsername(name){const clean=String(name||"").trim().replace(/\\s+/g," ");if(clean.length<3||clean.length>18)throw new Error("Usernames must be 3–18 characters.");if(Array.from(clean).some(character=>".#$[]/".includes(character)))throw new Error("That username contains a character that cannot be used.");const result=await apiPost("/api/profile/name",{name:clean});await authSdk.updateProfile(auth.currentUser,{displayName:result.name});return result;}
 export async function register(email,password,displayName){
- const name=String(displayName||email.split("@")[0]).trim().slice(0,18);
- if(name.length<3)throw new Error("Choose a player name with at least 3 characters.");
+ const requestedName=String(displayName||email.split("@")[0]).trim().replace(/\\s+/g," ");
+ if(requestedName.length<3||requestedName.length>18)throw new Error("Choose a username with 3–18 characters.");
+ if(Array.from(requestedName).some(character=>".#$[]/".includes(character)))throw new Error("That username contains a character that cannot be used.");
  const r=await authSdk.createUserWithEmailAndPassword(auth,email,password);
- await authSdk.updateProfile(r.user,{displayName:name});
+ const fallbackName="Player_"+r.user.uid.slice(0,8);
+ await authSdk.updateProfile(r.user,{displayName:fallbackName});
  const code="RA"+Math.random().toString(36).slice(2,8).toUpperCase();
- await dbSdk.set(dbSdk.ref(db,"players/"+r.user.uid),{name,nameKey:name.toLowerCase(),elo:1000,starRating:"5.0",wins:0,losses:0,gamesPlayed:0,friendCode:code,createdAt:Date.now()});
+ await dbSdk.set(dbSdk.ref(db,"players/"+r.user.uid),{name:fallbackName,nameKey:fallbackName.toLowerCase(),elo:1000,starRating:"5.0",wins:0,losses:0,gamesPlayed:0,friendCode:code,createdAt:Date.now()});
  await authSdk.sendEmailVerification(r.user);
- return r.user;
+ try{await updateUsername(requestedName);}catch(error){if(error.message?.includes("already in use")||error.message?.includes("just claimed"))throw new Error("Your account was created, but that username is already taken. Choose a different username in your profile.");throw error;}
+ return auth.currentUser||r.user;
 }
 
 const API="https://royal-arena-multiplayer-api.onrender.com";
