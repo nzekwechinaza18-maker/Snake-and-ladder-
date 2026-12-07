@@ -27,6 +27,8 @@ test.describe("Royal Arena mobile layout", () => {
           await page.locator('[data-screen-target="home"]').first().click();
         } else if (["snake", "chess", "uno"].includes(screen)) {
           await page.locator(`[data-game="${screen}"]`).first().click();
+        } else if (screen === "settings") {
+          await page.locator("#settingsButton").click();
         } else {
           await page.locator(`[data-screen-target="${screen}"]`).first().click();
         }
@@ -104,7 +106,7 @@ test("screen navigation produces no uncaught browser errors or same-origin 404s"
     await page.locator(`[data-game="${game}"]`).first().click();
     await expect(page.locator(`.screen[data-screen="${game}"]`)).toHaveClass(/active/);
   }
-  await page.locator('[data-screen-target="settings"]').first().click();
+  await page.locator("#settingsButton").click();
   await expect(page.locator('.screen[data-screen="settings"]')).toHaveClass(/active/);
   expect(errors).toEqual([]);
   expect(missing).toEqual([]);
