@@ -43,7 +43,7 @@ Show current rank, total XP, progress toward the next rank, and match-placement 
 6. Run automated checks, build the Android APK, and document real-device checks.
 
 ## Current state
-The first eight reference files are present in the rewrite branch. A reference-led visual pass adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The ninth reference's social-home layout and progression requirements have been documented here, but the ninth image binary has not yet been committed and the home/progress/rank screens must still be implemented and reviewed against it. The mobile shell and local practice foundation are in place. The isolated workspace includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
+The first eight reference files are present in the rewrite branch. A reference-led visual pass adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The ninth reference's social-home layout has now been implemented as a first UI pass: the top For You/Friends/Chats/Call tabs, bottom Home/Progress/Arena/Ranks/Profile navigation, social feed cards, and Progress/Ranks screens are present. The ninth image binary has not yet been committed, and this UI still needs phone-size visual review. The mobile shell and local practice foundation are in place. The isolated workspace includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
 
 ## Implemented in the first development pass
 - A standalone local Snake & Ladders engine with overshoot handling, snake/ladder transitions, turn rotation and win detection.
@@ -57,7 +57,8 @@ The first eight reference files are present in the rewrite branch. A reference-l
 ## Not yet implemented or verified
 - Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
-- The ninth-reference social home, Progress and Ranks screens, and secure XP award logic still need implementation.
+- The ninth-reference home/progress/ranks navigation and feed have been added; the social tabs currently route to placeholder screens where backend services are not connected.
+- The secure XP award engine and server-side result verification still need implementation. The current Progress display reads a local device value for UI scaffolding only; it must not be treated as an authoritative player record.
 - Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
 - AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, signed release packaging and real-device verification remain future phases.
 - The Android debug workflow has produced a successful debug-test artifact on commit `84c3139513990f6fa9f8c00187e45096d6d19fd9`. This confirms compilation and artifact upload, not installation or release readiness.
