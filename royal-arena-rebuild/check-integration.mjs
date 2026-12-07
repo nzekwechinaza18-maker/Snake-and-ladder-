@@ -19,6 +19,10 @@ assert.match(app, /promotion:promotion\.toLowerCase\(\)/, "Online Chess must sen
 assert.match(firebase, /\/api\/matches\/.*\/join/, "Challenge acceptance must join the server room");
 assert.match(firebase, /\/api\/board-games\/.*\/start/, "Chess and UNO acceptance must start the server board game");
 assert.match(firebase, /\/api\/matches\/.*\/start/, "Snake acceptance must start the server match");
+assert.match(firebase, /onDisconnect\(currentRef\)\.set\(\{online:false/, "Firebase presence must mark disconnected users offline");
+assert.match(firebase, /set\(currentRef,\{online:true,lastSeen:Date\.now\(\)\}\)/, "Signed-in players must publish an online heartbeat");
+assert.match(app, /cloud\.watchPlayerPresence\(uid/, "Friends screen must subscribe to live friend presence");
+assert.match(app, /friendPresence\[f\.uid\].*ONLINE/, "Friends screen must display live online status");
 assert.ok(worker.includes('url.pathname.includes("/api/")'), "Live API requests must bypass the offline static cache");
 
 console.log("Royal Arena integration smoke checks passed: all three game challenge controls route to the shared online friend flow.");
