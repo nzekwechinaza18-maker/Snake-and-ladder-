@@ -38,6 +38,7 @@ await writeFile(resolve(mipmapDir, "ic_launcher.xml"), `<?xml version="1.0" enco
  <background android:drawable="@color/ra_launcher_background"/>
  <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>`);
+await writeFile(resolve(mipmapDir, "ic_launcher_round.xml"), `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n <background android:drawable="@color/ra_launcher_background"/>\n <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n</adaptive-icon>`);
 const colorsPath = resolve("android/app/src/main/res/values/ra_launcher_colors.xml");
 await mkdir(resolve("android/app/src/main/res/values"), { recursive: true });
 await writeFile(colorsPath, `<?xml version="1.0" encoding="utf-8"?>
