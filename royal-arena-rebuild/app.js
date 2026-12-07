@@ -1,3 +1,4 @@
+import "./firebase.js";
 import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
@@ -148,3 +149,59 @@ document.querySelectorAll("[data-setting]").forEach(input=>input.addEventListene
  else announce("Your setting has been saved on this device.");
 }));
 applyPreferences();
+
+
+/* Firebase account + shared-friends integration (online actions remain server-authoritative). */
+let cloud=null, signedInUser=null, socialStops=[];
+const stopSocial=()=>{socialStops.forEach(stop=>{try{stop();}catch{}});socialStops=[];};
+function setSection(name,html){const el=document.querySelector('[data-screen="'+name+'"]');if(el)el.innerHTML=html;}
+function profileMarkup(){
+ const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
+ if(!cloud)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card">Account service is loading…</div>';
+ if(!signedInUser)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><h2>Enter Royal Arena</h2><p>Create an account or sign in to keep your player identity and friends list.</p><form id="royalAuthForm" class="royal-form"><input name="playerName" placeholder="Player name (new accounts)" maxlength="18"><input name="email" type="email" placeholder="Email address" required><input name="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><div class="royal-form-actions"><button class="primary" name="intent" value="signin">SIGN IN</button><button class="secondary" name="intent" value="register">CREATE ACCOUNT</button></div></form><p id="authFeedback" class="muted">New accounts receive an email verification link.</p></div>';
+ return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(signedInUser.displayName||signedInUser.email)+'</h2><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">Your shared friends list and account are connected to Royal Arena.</p><button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
+}
+function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderProfile(){setSection('profile',profileMarkup());}
+function renderFriends(friends=[],requests=[]){
+ const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
+ if(!signedInUser){setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><div class="utility-card"><h2>Sign in to connect</h2><p>Your friends list is shared across Snake &amp; Ladders, Chess and UNO.</p><button class="primary" data-screen-target="profile">SIGN IN / CREATE ACCOUNT</button></div>');return;}
+ const requestHtml=requests.length?requests.map(r=>'<div class="royal-friend"><div><b>'+safeText(r.fromName||'Royal Arena player')+'</b><small>Friend request</small></div><button class="secondary" data-accept-request="'+safeText(r.id)+'" data-from="'+safeText(r.from)+'">ACCEPT</button></div>').join(''):'<p class="muted">No pending friend requests.</p>';
+ const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake">Snake &amp; Ladders</option><option value="chess">Chess</option><option value="uno">UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
+ setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list across all three games. Choose a friend first, then choose the game.</p><div class="utility-card"><h2>Find a player</h2><form id="royalFriendSearch" class="royal-form"><input name="term" placeholder="Player name or friend code" minlength="3" required><button class="primary">SEARCH PLAYERS</button></form><div id="friendSearchResults"></div></div><div class="utility-card"><h2>Friend requests</h2>'+requestHtml+'</div><div class="utility-card"><h2>Your friends · '+friends.length+'</h2>'+friendHtml+'</div>');
+}
+function initCloud(){
+ cloud.authChanges(user=>{
+  signedInUser=user||null;stopSocial();renderProfile();
+  if(user){
+   let friends=[],requests=[];
+   const refresh=()=>renderFriends(friends,requests);
+   socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
+   socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
+  }else renderFriends();
+ });
+}
+import('./firebase.js').then(module=>{cloud=module;initCloud();}).catch(error=>{console.warn('Firebase account module unavailable',error);renderProfile();renderFriends();});
+document.addEventListener('submit',async event=>{
+ if(event.target.id==='royalAuthForm'){
+  event.preventDefault();if(!cloud)return;
+  const form=event.target,data=new FormData(form),button=event.submitter,feedback=document.getElementById('authFeedback');
+  try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));announce('Account action completed.');}
+  catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';}
+ }
+ if(event.target.id==='royalFriendSearch'){
+  event.preventDefault();if(!cloud)return;
+  const results=document.getElementById('friendSearchResults'),term=new FormData(event.target).get('term');
+  try{const players=await cloud.searchPlayers(term);results.innerHTML=players.length?players.map(p=>'<div class="royal-friend"><div><b>'+safeText(p.name)+'</b><small>Code '+safeText(p.friendCode)+'</small></div><button class="secondary" data-add-friend="'+safeText(p.uid)+'" data-player-name="'+safeText(p.name)+'">ADD</button></div>').join(''):'<p class="muted">No matching players found.</p>';}
+  catch(error){results.textContent=error.message;}
+ }
+});
+document.addEventListener('click',async event=>{
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]');
+ try{
+  if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
+  if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,select?.value||'snake');announce('Friend challenge sent.');}
+  if(event.target.closest('#royalSignOut'))await cloud.signOut();
+ }catch(error){announce(error.message||'That action could not be completed.');}
+});
