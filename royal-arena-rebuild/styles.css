@@ -80,3 +80,38 @@ body[data-graphics="lightweight"] .hero-glow,body[data-graphics="lightweight"] .
 #flipChess{border:1px solid #a67b45!important;border-radius:18px!important;padding:7px 10px!important;background:#102a32!important;color:#f2d59a!important;white-space:nowrap}
 
 .track-cell.powerup-start:before{content:"✦";position:absolute;left:1px;top:0;font-size:10px;color:#a45a18;text-shadow:0 1px #fff}
+
+/* Royal Arena social-home reference: warm black, ruby red and gold. */
+:root{--bg:#100d09;--panel:#21160f;--panel2:#321b12;--ink:#f7ead4;--muted:#b9a58d;--gold:#e7b83f;--teal:#6e3d25;--line:#6a4824}
+body{background:radial-gradient(ellipse at 50% -12%,#39200e 0,transparent 46%),#100d09}
+.arena-header{border-color:#6e4d1d66}.round-control{background:#24140f;border-color:#9c6d2c;color:#f0c34f}
+.wordmark span{color:#f0c34f}
+.social-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:9px 0 8px;border-bottom:1px solid #6e4d1d66;position:sticky;top:0;z-index:4;background:#100d09ed}
+.social-tabs button{border:0;background:transparent;color:#b9a58d;padding:9px 2px;font-size:11px;white-space:nowrap}
+.social-tabs button.selected{color:#ef7882;border-bottom:3px solid #e5b83f}
+.royal-feed-head{display:flex;justify-content:space-between;align-items:center;padding:10px 0 5px}
+.royal-feed-head h1{font-size:24px;line-height:1.05;margin:0}.royal-feed-head h1 em{color:#ef7780;font-style:normal}
+.fresh-rank{font-size:9px;font-weight:900;letter-spacing:1px;color:#efc45b;border:1px solid #b88932;border-radius:20px;padding:7px 9px}
+.lobby-hero{background:linear-gradient(120deg,#48150f,#7c2019 55%,#28130e);border:1px solid #a66d27;border-radius:20px;margin:12px 0 24px;min-height:290px}
+.hero-art{background:radial-gradient(ellipse at 58% 52%,#a66c2e 0,#4c2114 40%,#24110d 72%,transparent 73%)}
+.hero-crown{color:#f4d16d}.hero-copy h1 em{color:#f3c65b}
+.hero-tags span{border-color:#c99a46;color:#f3d89b}
+.portal{border-radius:16px;border-color:#946126}
+.lobby-shortcuts button,.daily-strip{background:#26170f;border-color:#79501e;border-radius:14px}
+.feed-result,.feed-post{margin-top:13px;border:1px solid #885c24;border-radius:17px;background:linear-gradient(145deg,#481b13,#2a130f);overflow:hidden}
+.feed-result-top{display:flex;justify-content:space-between;padding:12px 14px;color:#f1c45d;font-size:8px;letter-spacing:1.2px}
+.feed-result-body{display:flex;align-items:center;gap:13px;padding:12px 14px 16px}.feed-trophy{font-size:35px}.feed-result-body div{display:grid;gap:5px}.feed-result-body b{font-size:15px}.feed-result-body small{font-size:10px;color:#d2bda0}
+.feed-result-bottom{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:#24110d;border-top:1px solid #80551e;font-size:9px;color:#f0c75d}
+.feed-result-bottom button{background:#9f1119;border:1px solid #efc64c;color:#ffe4a0;border-radius:20px;padding:8px 10px;font-size:8px}
+.feed-post{padding:14px}.feed-post-author{display:flex;align-items:center;gap:9px}.post-avatar{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#6b291d;color:#f7d16b}.feed-post-author div{display:grid;gap:3px;flex:1}.feed-post-author b{font-size:11px}.feed-post-author small{font-size:9px;color:#b9a58d}.post-badge{font-size:8px;color:#f2c45d;border:1px solid #946126;border-radius:12px;padding:5px 8px}.feed-post p{font-size:12px;line-height:1.55;color:#f1dfc7}.feed-post-actions{display:flex;justify-content:space-between;border-top:1px solid #ffffff1a;padding-top:11px;color:#cdbb9f;font-size:10px}
+.bottom-nav{grid-template-columns:repeat(5,1fr);background:#17100cf5;border-top:1px solid #a9782b;border-radius:24px 24px 0 0;padding-top:11px}
+.bottom-nav button{color:#b8a58e;font-size:19px}.bottom-nav button.selected{color:#f1c54f}
+.utility-card{background:linear-gradient(145deg,#351a11,#1e120d);border-color:#83571f;border-radius:16px}
+.progress-crest{width:130px;height:130px;border-radius:50%;display:grid;align-content:center;justify-items:center;gap:5px;margin:20px auto;background:radial-gradient(circle,#63351b,#1a100b);border:3px solid #e5b63e;box-shadow:0 0 0 7px #d6a63820;color:#f5ce66}
+.progress-crest span{font-size:28px}.progress-crest b{font-size:13px;letter-spacing:1.5px}.progress-crest small{font-size:12px;color:#f4dfb6}
+.progress-meter{padding:14px;border:1px solid #8d6327;border-radius:14px;background:#24160f}.progress-meter-label{display:flex;justify-content:space-between;font-size:10px;margin-bottom:9px;color:#f4d38a}
+.progress-track{height:10px;border-radius:10px;background:#4a3526;overflow:hidden}.progress-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#ad161c,#efc34d);border-radius:10px;transition:width .3s}
+.xp-awards{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.xp-awards div{padding:10px 5px;text-align:center;background:#25140e;border:1px solid #79501e;border-radius:10px;display:grid;gap:4px}.xp-awards b{color:#f2c65b;font-size:13px}.xp-awards small{font-size:9px;color:#d0b99a}
+.rank-ladder{display:grid;gap:8px}.rank-ladder div{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid #80551f;border-radius:13px;background:#27160f}.rank-ladder b{font-size:13px}.rank-ladder small{font-size:10px;color:#d7b979}.rank-grand{border-color:#d7a93d!important;background:linear-gradient(90deg,#4d2b12,#29170e)!important}.rank-legend{border-color:#d9c37c!important;background:linear-gradient(90deg,#4b3b1b,#24170e)!important}
+.arena-quick-games{display:grid;gap:10px}.arena-quick-games button{display:flex;gap:12px;align-items:center;padding:17px;border:1px solid #976b2a;border-radius:14px;background:#32190f;color:#f7e8ce;font-size:20px}.arena-quick-games b{font-size:13px}
+@media(min-width:440px){.social-tabs button{font-size:12px}}
