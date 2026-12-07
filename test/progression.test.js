@@ -32,6 +32,18 @@ test("Snake placements use server-recorded finish and positions", () => {
   });
 });
 
+test("four-player free-for-all remains individual when all team fields default to zero", () => {
+  const players = [
+    { uid: "a", position: 100, team: 0 },
+    { uid: "b", position: 82, team: 0 },
+    { uid: "c", position: 64, team: 0 },
+    { uid: "d", position: 40, team: 0 }
+  ];
+  assert.deepEqual(placementsForMatch("snake", players, { finished: true, winnerUid: "a" }), {
+    a: 1, b: 2, c: 3, d: 4
+  });
+});
+
 test("team Snake placements give the same place to teammates", () => {
   const players = [
     { uid: "a", position: 100, team: 0 },
