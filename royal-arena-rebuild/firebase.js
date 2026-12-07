@@ -170,3 +170,19 @@ export async function sendFriendMessage(friendUid,message){
 
 
 export function firebaseStatus(){return {connected:!!auth,project:firebaseConfig.projectId,user:auth.currentUser||null};}
+
+export async function getAdminInbox(){
+ const access=await getAdminOverview();return apiGet("/api/admin/contact/inbox");
+}
+export async function getAdminConversation(adminUid,playerUid){
+ return apiGet("/api/admin/contact/messages/"+encodeURIComponent(adminUid)+"/"+encodeURIComponent(playerUid));
+}
+export async function sendAdminMessage(adminUid,playerUid,text){
+ const value=String(text||"").trim();if(!value||value.length>240)throw new Error("Messages must be 1–240 characters.");
+ return apiPost("/api/admin/contact/messages/"+encodeURIComponent(adminUid)+"/"+encodeURIComponent(playerUid),{text:value});
+}
+if(typeof window!=="undefined"){
+ window.__royalCheckAdmin=async()=>{try{const access=await getAdminOverview();return access.role==="super"||access.role==="admin";}catch{return false;}};
+ window.__royalEnsureFriendship=ensureFriendship;
+ window.__royalApiGet=apiGet;
+}
