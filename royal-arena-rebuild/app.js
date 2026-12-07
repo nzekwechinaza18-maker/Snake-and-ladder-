@@ -2,6 +2,20 @@ import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
+document.querySelectorAll('[data-screen-target="arena"]').forEach(el=>el.addEventListener("click",()=>showScreen("arena")));
+const rankBands=[["Fresher",0,200],["Beta",200,500],["Alpha",500,1000],["Elite",1000,2000],["Grandmaster",2000,3000],["Legend",3000,Infinity]];
+function readXp(){try{return JSON.parse(localStorage.getItem("royalArenaProgress")||'{"xp":0,"history":[]}');}catch{return {xp:0,history:[]};}}
+function currentRank(xp){return [...rankBands].reverse().find(r=>xp>=r[1])||rankBands[0];}
+function renderProgress(){
+ const data=readXp(),rank=currentRank(data.xp),next=rankBands[rankBands.indexOf(rank)+1];
+ const within=next?data.xp-rank[1]:0,span=next?next[1]-rank[1]:1,pct=next?Math.min(100,Math.floor(within/span*100)):100;
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ set("progressRank",rank[0].toUpperCase());set("progressXp",data.xp);set("progressNext",next?Math.max(0,next[1]-data.xp)+" XP to "+next[0]:"Top rank achieved");set("progressPercent",pct+"%");
+ const fill=document.getElementById("progressFill");if(fill)fill.style.width=pct+"%";
+ const history=document.getElementById("xpHistory");if(history&&data.history?.length)history.textContent=data.history.slice(-5).reverse().map(x=>x.game+" · "+x.place+" place · +"+x.points+" XP").join("  |  ");
+ const badge=document.querySelector(".fresh-rank");if(badge)badge.textContent="✦ "+rank[0].toUpperCase();
+}
+renderProgress();
 document.querySelectorAll("[data-game]").forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.game)));
 document.getElementById("profileButton").addEventListener("click",()=>showScreen("profile"));
 document.getElementById("settingsButton").addEventListener("click",()=>showScreen("settings"));
