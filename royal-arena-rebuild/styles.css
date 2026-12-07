@@ -445,3 +445,26 @@ body.light-arena .uno-screen .uno-actions button:not(.primary){background:#fff;c
 .uno-opponent-fan i:nth-child(3){transform:rotate(12deg);background:linear-gradient(145deg,#2466b9,#14315d)}
 body.light-arena .uno-screen .uno-opponent{background:linear-gradient(145deg,#fff,#e4edf4);color:#263a55;border-color:#c7d7e5}
 body.light-arena .uno-screen .uno-opponent small{color:#65718a}
+
+/* Shop reference: warm amber storefront, forest-like game preview, centered reward card. */
+.shop-screen{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#9b6a35 0 18%,transparent 54%),linear-gradient(180deg,#c17b2e,#e5b56c 48%,#87542d);color:#3f291b;padding:18px 14px 26px}
+.shop-screen:before{content:"";position:absolute;inset:120px -35px 90px;border-radius:34px;background:radial-gradient(ellipse at 12% 30%,#44754b 0 10%,transparent 28%),radial-gradient(ellipse at 85% 35%,#335d3b 0 12%,transparent 31%),radial-gradient(ellipse at 48% 78%,#4b7540 0 15%,transparent 35%),linear-gradient(145deg,#173b32,#6a8246 55%,#244a36);opacity:.5;filter:blur(1px);pointer-events:none}
+.shop-screen>*{position:relative;z-index:1}
+.shop-screen h1{margin:14px 0 16px;text-align:center;color:#fff4d7;font-size:clamp(28px,8vw,39px);line-height:1.08;font-weight:1000;letter-spacing:-1px;text-shadow:0 3px 0 #57351f,0 6px 10px #44261388}
+.shop-screen>.kicker{text-align:center;color:#ffe7ae}
+.shop-screen .shop-wallet{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 14px;border-radius:19px;background:linear-gradient(145deg,#fff9e9,#e9d8b4);border:2px solid #fff1c9;color:#48301d;box-shadow:0 5px 0 #87552d,0 10px 16px #3f291b55}
+.shop-screen .shop-wallet>span{font-size:8px;font-weight:900;letter-spacing:.7px}
+.shop-screen .shop-wallet strong{color:#94621d;font-size:17px}
+.shop-screen .shop-wallet b{color:#674d92;font-size:13px}
+.shop-screen .shop-hero{max-width:330px;margin:26px auto 22px;padding:22px 18px 18px;text-align:center;border-radius:27px;background:linear-gradient(145deg,#fffaf0,#f4e7c9);border:3px solid #fff4d8;box-shadow:0 8px 0 #b58b53,0 16px 24px #3f291b77}
+.shop-screen .shop-gift{width:62px;height:62px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ff655d,#c9203d);border:4px solid #ffe0a1;box-shadow:0 4px 0 #963322;color:#fff;font-size:29px}
+.shop-screen .shop-hero .kicker{color:#a56d27}
+.shop-screen .shop-hero h2{color:#382c25;font-size:21px;line-height:1.1}
+.shop-screen .shop-hero p:not(.kicker){color:#74614c;font-size:11px;line-height:1.45}
+.shop-screen .shop-hero .primary{width:100%;border-radius:18px;background:linear-gradient(180deg,#4a8bd3,#2357a6);border:2px solid #8bc4ff;box-shadow:0 4px 0 #173f79;color:#fff;font-weight:900}
+.shop-screen .shop-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:12px 8px;border-radius:22px;background:linear-gradient(145deg,#fffaf0,#e8dcc6);border:2px solid #fff5df;box-shadow:0 6px 0 #98653b}
+.shop-screen .shop-tile{min-width:0;display:grid;justify-items:center;gap:5px;padding:8px 2px;border:0;border-radius:13px;background:#f4eee1;color:#5b4531}
+.shop-screen .shop-tile span{width:31px;height:31px;display:grid;place-items:center;border-radius:11px;background:#e7d9c0;color:#a64b3b;font-size:19px}
+.shop-screen .shop-tile:nth-child(2) span{color:#3867a9}.shop-screen .shop-tile:nth-child(3) span{color:#ad493d}.shop-screen .shop-tile:nth-child(4) span{color:#9b7a28}
+.shop-screen .shop-tile b{font-size:8px}.shop-screen .shop-tile small{font-size:7px;text-align:center;color:#86715b}
+body.light-arena .shop-screen{background:linear-gradient(180deg,#e3a84e,#f5dca7 55%,#a76b36);color:#49301c}
