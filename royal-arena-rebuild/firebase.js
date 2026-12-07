@@ -3,6 +3,10 @@ const [appSdk,authSdk,dbSdk]=await Promise.all([import("https://www.gstatic.com/
 const app=appSdk.getApps()[0]||appSdk.initializeApp(firebaseConfig);
 export const auth=authSdk.getAuth(app);
 export const db=dbSdk.getDatabase(app);
+if(typeof window!=="undefined"){
+ window.__royalFirebase={app,db,auth};
+ window.__royalFirebaseReady=Promise.resolve(window.__royalFirebase);
+}
 export const authChanges=callback=>authSdk.onAuthStateChanged(auth,callback);
 export async function signIn(email,password){const r=await authSdk.signInWithEmailAndPassword(auth,email,password);return r.user;}
 export async function register(email,password,displayName){
