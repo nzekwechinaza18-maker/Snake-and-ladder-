@@ -86,3 +86,46 @@ assert.equal(called.unoWindow,null,"calling UNO closes the catch window");
 assert.throws(()=>catchUno(called,1),/no player/);
 
 console.log("Royal Arena engine checks passed: Snake, UNO and Chess.");
+
+// Chess special moves and end conditions.
+let promo=createChessGame();
+promo.board=Array.from({length:8},()=>Array(8).fill(null));
+promo.board[7][7]="wK";promo.board[0][7]="bK";promo.board[1][0]="wP";
+promo.turn="w";promo.castling={wK:false,wQ:false,bK:false,bQ:false};promo.positionCounts={};
+assert.throws(()=>moveChess(promo,[1,0],[0,0],"X"),/valid promotion/);
+const promoted=moveChess(promo,[1,0],[0,0],"N");
+assert.equal(promoted.board[0][0],"wN","promotion must use the selected piece");
+
+let castle=createChessGame();
+castle.board=Array.from({length:8},()=>Array(8).fill(null));
+castle.board[7][4]="wK";castle.board[7][7]="wR";castle.board[0][4]="bK";
+castle.castling={wK:true,wQ:false,bK:false,bQ:false};castle.positionCounts={};
+assert.ok(chessLegalMoves(castle,7,4).some(([r,c])=>r===7&&c===6),"legal kingside castling must be available");
+const castled=moveChess(castle,[7,4],[7,6]);
+assert.equal(castled.board[7][6],"wK");
+assert.equal(castled.board[7][5],"wR","castling must move the rook too");
+
+let ep=createChessGame();
+ep.board=Array.from({length:8},()=>Array(8).fill(null));
+ep.board[7][7]="wK";ep.board[0][7]="bK";ep.board[3][4]="wP";ep.board[3][3]="bP";
+ep.turn="w";ep.enPassant=[2,3];ep.castling={wK:false,wQ:false,bK:false,bQ:false};ep.positionCounts={};
+assert.ok(chessLegalMoves(ep,3,4).some(([r,c])=>r===2&&c===3),"en passant target must be legal");
+const epMove=moveChess(ep,[3,4],[2,3]);
+assert.equal(epMove.board[3][3],null,"en passant must remove the captured pawn");
+
+let mate=createChessGame();
+mate=moveChess(mate,[6,5],[5,5]); // f3
+mate=moveChess(mate,[1,4],[3,4]); // ...e5
+mate=moveChess(mate,[6,6],[4,6]); // g4
+mate=moveChess(mate,[0,3],[4,7]); // ...Qh4#
+assert.match(mate.status,/checkmate/);
+assert.equal(mate.finished,true,"checkmate must lock the game");
+assert.throws(()=>moveChess(mate,[7,1],[5,2]),/finished/);
+
+let dead=createChessGame();
+dead.board=Array.from({length:8},()=>Array(8).fill(null));
+dead.board[7][7]="wK";dead.board[0][0]="bK";
+dead.turn="w";dead.castling={wK:false,wQ:false,bK:false,bQ:false};dead.positionCounts={};
+const deadDraw=moveChess(dead,[7,7],[6,7]);
+assert.equal(deadDraw.finished,true,"king versus king is a dead position");
+assert.match(deadDraw.status,/insufficient material/);
