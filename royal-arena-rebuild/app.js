@@ -172,7 +172,8 @@ function renderOnlineUno(){
  const state=activeOnlineBoard?.state;if(!state)return;const top=state.topCard;
  const topEl=document.getElementById("unoTopCard");topEl.className="uno-card "+(top?.color||"wild");topEl.textContent=String(top?.value||"").toUpperCase();
  const meIndex=state.players?.findIndex(p=>p.uid===signedInUser?.uid)??-1;
- document.getElementById("unoOpponentCount").textContent=(state.handCounts||[]).filter((n,i)=>i!==meIndex).join(" / ");
+ const opponentEntries=(state.players||[]).map((player,index)=>({player,index})).filter(entry=>entry.index!==meIndex);
+ [1,2,3].forEach((slot)=>{const card=document.querySelectorAll("#unoOpponents .uno-opponent")[slot-1],entry=opponentEntries[slot-1];if(!card)return;card.style.display=entry?"grid":"none";if(entry){const name=document.getElementById("unoOpponentName"+slot),count=document.getElementById("unoOpponentCount"+(slot===1?"":slot));if(name)name.textContent=entry.player.name||"OPPONENT";if(count)count.textContent=state.handCounts?.[entry.index]??0;} });
  document.getElementById("unoStatus").textContent=state.finished?(state.winnerUid===signedInUser?.uid?"You win!":"Match complete"):(state.current===meIndex?"Your turn":(state.players?.[state.current]?.name||"Opponent")+"'s turn");
  document.getElementById("unoMessage").textContent=state.finished?"Match complete. Recording verified XP…":("Online UNO · "+(state.color||top?.color||"wild").toUpperCase()+" is active.");callUnoButton.hidden=!(state.unoPending===meIndex);catchUnoButton.hidden=!(state.unoPending!==null&&state.unoPending!==undefined&&state.unoPending!==meIndex&&state.current===meIndex);challengeUnoButton.hidden=!(state.pendingWild4&&state.current===meIndex);
  const hand=document.getElementById("unoHand");hand.innerHTML="";
