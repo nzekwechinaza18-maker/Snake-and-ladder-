@@ -1,9 +1,10 @@
-const CACHE_VERSION = "royal-arena-shell-v1";
+const CACHE_VERSION = "royal-arena-shell-v2";
 const SHELL_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./firebase.js",
   "./engines.js",
   "./audio.js",
   "./voice-calls.js"
