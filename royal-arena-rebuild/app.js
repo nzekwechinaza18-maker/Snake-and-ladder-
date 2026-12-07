@@ -330,9 +330,14 @@ function renderFriends(friends=[],requests=[],challenges=[]){
  const friendHtml=friends.length?friends.map(f=>`<div class="royal-friend"><div><b>${safeText(f.name||'Arena player')}</b><small>${friendPresence[f.uid]?.online===true&&Date.now()-Number(friendPresence[f.uid]?.lastSeen||0)<120000?'● ONLINE':'OFFLINE'}</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="${safeText(f.uid)}"><option value="snake"${pendingChallengeGame==="snake"?" selected":""}>Snake &amp; Ladders</option><option value="chess"${pendingChallengeGame==="chess"?" selected":""}>Chess</option><option value="uno"${pendingChallengeGame==="uno"?" selected":""}>UNO</option></select><button class="primary" data-challenge-friend="${safeText(f.uid)}">CHALLENGE</button><button class="secondary" data-call-friend="${safeText(f.uid)}" data-friend-name="${safeText(f.name||'Friend')}">CALL</button></div></div>`).join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
  setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list across all three games. Choose a friend first, then choose the game.</p><div class="utility-card"><h2>Find a player</h2><form id="royalFriendSearch" class="royal-form"><input name="term" placeholder="Player name or friend code" minlength="3" required><button class="primary">SEARCH PLAYERS</button></form><div id="friendSearchResults"></div></div><div class="utility-card"><h2>Friend requests</h2>'+requestHtml+'</div><div class="utility-card"><h2>Incoming challenges</h2>'+challengeHtml+'</div><div class="utility-card"><h2>Your friends · '+friends.length+'</h2>'+friendHtml+'</div>');
 }
+function renderRooms(){
+ const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
+ if(!signedInUser){setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><p>Sign in to create or join a private match.</p><button class="primary" data-screen-target="profile">SIGN IN</button></div>');return;}
+ setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><h2>Join with a room code</h2><p>Enter the six-character code shared by your friend: three letters followed by three numbers.</p><form id="royalJoinRoomForm" class="royal-form"><input name="code" aria-label="Private room code" placeholder="ABC123" minlength="6" maxlength="6" pattern="[A-Za-z]{3}[0-9]{3}" autocapitalize="characters" required><button class="primary">JOIN PRIVATE MATCH</button></form></div><div class="utility-card"><h2>Create a private match</h2><p>Open Friends, choose an accepted friend, then select Snake, Chess or UNO. Royal Arena will create a private room code automatically.</p><button class="secondary" data-screen-target="friends">CHOOSE A FRIEND</button></div>');
+}
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
+  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);renderRooms();
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
    let friends=[],requests=[],challenges=[];
@@ -346,6 +351,19 @@ function initCloud(){
 }
 import('./firebase.js').then(module=>{cloud=module;initCloud();return import('./voice-calls.js');}).then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena Firebase or voice module unavailable:',error);renderProfile();renderFriends();const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
 document.addEventListener('submit',async event=>{
+ if(event.target.id==='royalJoinRoomForm'){
+  event.preventDefault();if(!cloud||!signedInUser)return;
+  const form=event.target,button=form.querySelector('button');
+  try{
+   button.disabled=true;
+   const joined=await cloud.joinRoomByCode(new FormData(form).get('code'));
+   window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:joined.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));
+   if(joined.gameType==='snake')activateOnlineSnake(joined.roomId);
+   else activateOnlineBoardGame(joined.roomId,joined.gameType);
+   announce('Joined the private '+joined.gameType.toUpperCase()+' match.');
+  }catch(error){announce(error.message||'Could not join that private room.');}
+  finally{button.disabled=false;}
+ }
  if(event.target.id==='royalAuthForm'){
   event.preventDefault();if(!cloud)return;
   const form=event.target,data=new FormData(form),button=event.submitter,feedback=document.getElementById('authFeedback');
