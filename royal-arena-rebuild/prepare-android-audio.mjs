@@ -26,6 +26,7 @@ await mkdir(mipmapDir, { recursive: true });
 await writeFile(resolve(drawableDir, "ic_launcher_foreground.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
  android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+ <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="256" android:pivotY="256">
  <path android:fillColor="#F2C45E" android:strokeColor="#8C5109" android:strokeWidth="9" android:strokeLineJoin="round" android:pathData="M185,112 L169,65 L214,89 L256,40 L294,89 L343,64 L326,118 Z"/>
  <path android:fillColor="#FFDB67" android:strokeColor="#8C5109" android:strokeWidth="8" android:pathData="M186,111 L326,111 L316,137 L197,137 Z"/>
  <path android:fillColor="#F2C45E" android:strokeColor="#7B430B" android:strokeWidth="12" android:strokeLineJoin="round" android:pathData="M150,381 Q164,346 182,320 L170,274 Q151,230 177,187 L206,137 Q219,113 249,117 L283,128 L304,105 L333,130 L326,166 Q355,187 360,228 L348,279 Q341,313 365,348 L379,381 Z"/>
@@ -39,6 +40,7 @@ await writeFile(resolve(drawableDir, "ic_launcher_foreground.xml"), `<?xml versi
  <path android:fillColor="#102C57" android:pathData="M89,266 A4,4 0 1 0 97,266 A4,4 0 1 0 89,266 M119,270 A4,4 0 1 0 127,270 A4,4 0 1 0 119,270"/>
  <path android:fillColor="#BD2036" android:pathData="M99,302 Q115,309 131,297" />
  <path android:fillColor="#F2C45E" android:pathData="M355,365 L423,115 L438,119 L370,369 Z M415,380 L482,130 L497,134 L430,384 Z M374,296 L440,314 L444,300 L378,282 Z M386,247 L453,265 L457,251 L390,233 Z M400,197 L466,214 L470,200 L404,183 Z M413,151 L477,167 L481,153 L417,137 Z"/>
+</group>
 </vector>`);
 await writeFile(resolve(mipmapDir, "ic_launcher.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
