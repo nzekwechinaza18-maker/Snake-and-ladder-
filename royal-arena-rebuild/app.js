@@ -1,4 +1,5 @@
 import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
+import {setMusicEnabled,playSfx} from "./audio.js";
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
@@ -59,7 +60,7 @@ function runCpuTurns(){
 }
 document.getElementById("rollDice").addEventListener("click",()=>{
  if(snake.finished||snake.turn!==0)return;
- snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();
+ snake=rollSnake(snake);if(preferences.sfx)playSfx("dice");document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();
 });
 document.getElementById("resetSnake").addEventListener("click",()=>{
  snake=createSnakeGame(playerNames.slice(0,selectedPlayers));document.getElementById("diceValue").textContent="—";renderSnake();
@@ -80,7 +81,7 @@ function runChessCpu(){
 function clickChess(r,c){
  if(chess.turn!=="w")return;
  if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c)){
-  chess=moveChess(chess,chessPick,[r,c]);chessPick=null;renderChess();
+  chess=moveChess(chess,chessPick,[r,c]);if(preferences.sfx)playSfx("move");chessPick=null;renderChess();
   if(chess.turn==="b")setTimeout(runChessCpu,450);
  }else if(chess.board[r][c]?.[0]===chess.turn){
   chessPick=[r,c];chess={...chess,selected:[r,c],legal:chessLegalMoves(chess,r,c)};renderChess();
@@ -147,8 +148,9 @@ function applyPreferences(){
 function savePreferences(){try{localStorage.setItem("royalArenaPreferences",JSON.stringify(preferences));}catch{}}
 document.querySelectorAll("[data-setting]").forEach(input=>input.addEventListener("change",()=>{
  preferences[input.dataset.setting]=input.checked;savePreferences();applyPreferences();
- if(input.dataset.setting==="music"&&input.checked)announce("Music playback is not connected yet. Your preference has been saved.");
- else if(input.dataset.setting==="sfx"&&input.checked)announce("Sound effects will be available when the audio engine is added.");
+ if(input.dataset.setting==="music"){
+  setMusicEnabled(input.checked).then(()=>announce(input.checked?"Royal Arena original background music is on.":"Background music is off.")).catch(error=>{preferences.music=false;input.checked=false;savePreferences();announce(error.message||"Music could not start on this device.");});
+ }else if(input.dataset.setting==="sfx")announce(input.checked?"Game sound effects are on.":"Game sound effects are off.");
  else announce("Your setting has been saved on this device.");
 }));
 applyPreferences();
