@@ -13,6 +13,9 @@ assert.doesNotMatch(html, /data-online-only>CHALLENGE A FRIEND/, "Game challenge
 assert.match(app, /challengeGame=event\.target\.closest\('\[data-challenge-game\]'\)/, "Game challenge buttons must have a delegated click handler");
 assert.match(app, /pendingChallengeGame=game/, "The selected game must be carried into the shared friends flow");
 assert.match(app, /cloud\.sendBoardGameChallenge\(/, "The friends flow must create a real server-backed challenge");
+assert.match(app, /function chooseChessPromotion\(/, "Chess promotion must offer a player choice");
+assert.match(app, /\[\["Q","QUEEN"\],\["R","ROOK"\],\["B","BISHOP"\],\["N","KNIGHT"\]\]/, "Chess promotion must offer all four legal pieces");
+assert.match(app, /promotion:promotion\.toLowerCase\(\)/, "Online Chess must send the selected promotion to the server");
 assert.match(firebase, /\/api\/matches\/.*\/join/, "Challenge acceptance must join the server room");
 assert.match(firebase, /\/api\/board-games\/.*\/start/, "Chess and UNO acceptance must start the server board game");
 assert.match(firebase, /\/api\/matches\/.*\/start/, "Snake acceptance must start the server match");
