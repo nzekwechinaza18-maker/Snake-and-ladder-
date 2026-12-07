@@ -44,4 +44,45 @@ kingsBoard.board=Array.from({length:8},()=>Array(8).fill(null));
 kingsBoard.board[7][7]="wK";kingsBoard.board[0][0]="bK";kingsBoard.board[0][7]="wR";
 assert.equal(chessLegalMoves(kingsBoard,0,7).some(([r,c])=>r===0&&c===0),false);
 
+
+// UNO turn lifecycle: a normal draw keeps the turn and only the drawn card may be played.
+let drawState={...u0,turn:0,direction:1,discard:[{color:"red",value:"5"}],chosenColor:"red",drawPending:0,drawnCard:false,drawnCardIndex:null,finished:false,hands:[[{color:"blue",value:"2"}],[{color:"green",value:"7"}]],drawPile:[{color:"red",value:"8"},{color:"yellow",value:"1"}]};
+let afterDraw=drawUno(drawState);
+assert.equal(afterDraw.turn,0,"drawing one card must not end the turn");
+assert.equal(afterDraw.drawnCard,true);
+assert.equal(afterDraw.drawnCardIndex,1);
+assert.throws(()=>playUno(afterDraw,0,"blue"),/just drew/,"only the drawn card may be played after drawing");
+assert.throws(()=>drawUno(afterDraw),/already drawn/,"a player cannot draw repeatedly in one turn");
+let playedDrawn=playUno(afterDraw,1,"red");
+assert.equal(playedDrawn.turn,1,"playing the drawn card must pass the turn");
+let passed=passUno(afterDraw);
+assert.equal(passed.turn,1,"passing after drawing must advance the turn");
+assert.throws(()=>passUno(drawState),/must draw/);
+
+// Wild Draw Four is illegal when the player holds the active colour and challengeable.
+const illegalWild={...u0,turn:0,direction:1,discard:[{color:"red",value:"4"}],chosenColor:"red",drawPending:0,drawnCard:false,hands:[[{color:"wild",value:"wild4"},{color:"red",value:"9"}],[{color:"blue",value:"3"}]],drawPile:Array.from({length:12},(_,i)=>({color:"green",value:String(i%10)})),finished:false,unoCalled:{}};
+assert.throws(()=>playUno(illegalWild,0,"blue"),/only legal/,"Wild Draw Four must be blocked when matching colour is held");
+const challengeState={...illegalWild,hands:[[{color:"wild",value:"wild4"},{color:"red",value:"9"}],[{color:"blue",value:"3"}]]};
+const wildFour=playUno(challengeState,0,"blue");
+assert.equal(wildFour.pendingWild4.illegal,true,"engine must preserve whether Wild Draw Four was illegally played");
+const challenged=challengeWildFour(wildFour,1);
+assert.equal(challenged.hands[0].length,5,"successful challenge gives four cards to the offender");
+assert.equal(challenged.turn,0,"successful challenge returns turn to the offender");
+const legalWild={...illegalWild,hands:[[{color:"wild",value:"wild4"},{color:"blue",value:"9"}],[{color:"green",value:"3"}]]};
+const legalWildPlayed=playUno(legalWild,0,"yellow");
+assert.equal(legalWildPlayed.pendingWild4.illegal,false);
+const failedChallenge=challengeWildFour(legalWildPlayed,1);
+assert.equal(failedChallenge.hands[1].length,7,"failed challenge makes challenger draw six cards");
+assert.equal(failedChallenge.turn,0,"failed challenge skips the challenger");
+
+// UNO call and catch penalties.
+const oneCard={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red",hands:[[{color:"red",value:"2"},{color:"blue",value:"8"}],[{color:"green",value:"7"}]],drawPile:Array.from({length:10},()=>({color:"yellow",value:"1"})),finished:false,unoCalled:{}};
+const leftOne=playUno(oneCard,0,"red");
+assert.equal(leftOne.unoWindow.player,0);
+const caught=catchUno(leftOne,1);
+assert.equal(caught.hands[0].length,2,"uncalled UNO must incur two cards");
+const called=callUno(leftOne,0);
+assert.equal(called.unoWindow,null,"calling UNO closes the catch window");
+assert.throws(()=>catchUno(called,1),/no player/);
+
 console.log("Royal Arena engine checks passed: Snake, UNO and Chess.");
