@@ -1,4 +1,4 @@
-const CACHE_VERSION = "royal-arena-shell-v2";
+const CACHE_VERSION = "royal-arena-shell-v3";
 const SHELL_FILES = [
   "./",
   "./index.html",
