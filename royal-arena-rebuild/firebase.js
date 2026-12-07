@@ -138,5 +138,31 @@ export async function recordBoardGameMatch(matchId){
  if(!matchId)throw new Error("A completed Chess or UNO match is required.");
  return apiPost("/api/board-games/"+encodeURIComponent(matchId)+"/record",{});
 }
+function friendChatPath(friendUid){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to message friends.");
+ if(!friendUid||friendUid===user.uid)throw new Error("Choose an accepted friend.");
+ const ids=[user.uid,friendUid].sort();
+ return `friendChats/${ids[0]}/${ids[1]}/messages`;
+}
+export function watchFriendMessages(friendUid,callback){
+ const path=friendChatPath(friendUid);
+ const messagesQuery=dbSdk.query(dbSdk.ref(db,path),dbSdk.orderByChild("at"),dbSdk.limitToLast(100));
+ return dbSdk.onValue(messagesQuery,snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value}))));
+}
+export async function sendFriendMessage(friendUid,message){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to message friends.");
+ const text=String(message||"").trim();if(!text||text.length>240)throw new Error("Messages must be 1–240 characters.");
+ const [mine,theirs,profile]=await Promise.all([
+  dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${friendUid}`)),
+  dbSdk.get(dbSdk.ref(db,`friends/${friendUid}/${user.uid}`)),
+  dbSdk.get(dbSdk.ref(db,`players/${user.uid}`))
+ ]);
+ if(!mine.exists()||!theirs.exists())throw new Error("You can message accepted friends only.");
+ const name=String(profile.val()?.name||user.displayName||"Player").slice(0,18);
+ const messageRef=dbSdk.push(dbSdk.ref(db,friendChatPath(friendUid)));
+ await dbSdk.set(messageRef,{uid:user.uid,name,text,at:Date.now()});
+ return messageRef.key;
+}
+
 
 export function firebaseStatus(){return {connected:!!auth,project:firebaseConfig.projectId,user:auth.currentUser||null};}
