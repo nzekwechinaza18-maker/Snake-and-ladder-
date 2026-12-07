@@ -50,6 +50,12 @@ const pinnedMoves=chessLegalMoves(pinned,6,4);
 assert.ok(pinnedMoves.length>0,"the pinned rook must retain moves along the pin line");
 assert.ok(pinnedMoves.every(([,col])=>col===4),"a pinned rook must not move sideways and expose its king");
 
+const bishopAttack=createChessGame();
+bishopAttack.board=Array.from({length:8},()=>Array(8).fill(null));
+bishopAttack.board[7][4]="wK";bishopAttack.board[0][0]="bK";bishopAttack.board[4][1]="bB";
+bishopAttack.turn="w";bishopAttack.castling={wK:false,wQ:false,bK:false,bQ:false};bishopAttack.enPassant=null;bishopAttack.positionCounts={};bishopAttack.finished=false;
+assert.equal(chessLegalMoves(bishopAttack,7,4).some(([row,col])=>row===6&&col===3),false,"a king must not move onto a square attacked by a distant bishop");
+
 // Chess must never permit capturing the opposing king.
 const kingsBoard=createChessGame();
 kingsBoard.board=Array.from({length:8},()=>Array(8).fill(null));
