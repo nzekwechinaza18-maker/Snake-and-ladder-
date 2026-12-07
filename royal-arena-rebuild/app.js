@@ -157,17 +157,28 @@ applyPreferences();
 
 
 /* Firebase account + shared-friends integration (online actions remain server-authoritative). */
-let cloud=null, signedInUser=null, socialStops=[];
+let cloud=null, signedInUser=null, socialStops=[], adminEnabled=false, adminRole="none";
 const stopSocial=()=>{socialStops.forEach(stop=>{try{stop();}catch{}});socialStops=[];};
 function setSection(name,html){const el=document.querySelector('[data-screen="'+name+'"]');if(el)el.innerHTML=html;}
 function profileMarkup(){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!cloud)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card">Account service is loading…</div>';
  if(!signedInUser)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><h2>Enter Royal Arena</h2><p>Create an account or sign in to keep your player identity and friends list.</p><form id="royalAuthForm" class="royal-form"><input name="playerName" placeholder="Player name (new accounts)" maxlength="18"><input name="email" type="email" placeholder="Email address" required><input name="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><div class="royal-form-actions"><button class="primary" name="intent" value="signin">SIGN IN</button><button class="secondary" name="intent" value="register">CREATE ACCOUNT</button></div></form><p id="authFeedback" class="muted">New accounts receive an email verification link.</p></div>';
- return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(signedInUser.displayName||signedInUser.email)+'</h2><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">Your shared friends list and account are connected to Royal Arena.</p><button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
+ return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(signedInUser.displayName||signedInUser.email)+'</h2><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">Your shared friends list and account are connected to Royal Arena.</p>'+(adminEnabled?'<button class="primary" data-open-admin>ADMINISTRATION</button>':'')+'<button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
 }
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderProfile(){setSection('profile',profileMarkup());}
+async function openAdminPanel(){
+ try{
+  const access=await cloud.getAdminOverview();adminEnabled=true;adminRole=access.role;
+  const data=access.data||{},online=data.online||[],leaders=data.leaderboard||[],admins=data.admins||[];
+  const onlineHtml=online.length?online.slice(0,30).map(p=>'<div class="royal-friend"><b>'+safeText(p.name)+'</b><small>Online</small></div>').join(''):'<p class="muted">No players currently online.</p>';
+  const leadersHtml=leaders.length?leaders.slice(0,20).map(p=>'<div class="royal-friend"><div><b>#'+p.rank+' '+safeText(p.name)+'</b><small>'+p.wins+' wins · '+p.losses+' losses</small></div><strong>'+p.elo+' ELO</strong></div>').join(''):'<p class="muted">No leaderboard records yet.</p>';
+  const adminsHtml=admins.length?admins.map(p=>'<div class="royal-friend"><div><b>'+safeText(p.email||p.uid)+'</b><small>Administrator</small></div>'+(adminRole==='super'?'<button class="secondary" data-revoke-admin="'+safeText(p.email)+'">REVOKE</button>':'')+'</div>').join(''):'<p class="muted">No additional administrators.</p>';
+  setSection('profile','<button class="back-button" data-screen-target="profile">← PROFILE</button><p class="kicker">ROYAL ARENA CONTROL</p><h1>Administration</h1><div class="utility-card"><h2>Live overview</h2><p>'+Number(data.onlineCount||0)+' players online · '+Number(data.liveMatchCount||0)+' live matches · '+Number(data.matchCount||0)+' total rooms</p></div><div class="utility-card"><h2>Online players</h2>'+onlineHtml+'</div><div class="utility-card"><h2>Leaderboard</h2>'+leadersHtml+'</div><div class="utility-card"><h2>Administrators</h2>'+adminsHtml+'</div>'+(adminRole==='super'?'<div class="utility-card"><h2>Manage administrator access</h2><form id="royalAdminRoleForm" class="royal-form"><input name="email" type="email" placeholder="Verified player email" required><select name="action"><option value="grant">Grant administrator</option><option value="revoke">Revoke administrator</option></select><button class="primary">APPLY ROLE CHANGE</button></form><p class="muted">Only verified accounts can be appointed. The Super Admin role cannot be changed.</p></div>':''));
+ }catch(error){adminEnabled=false;announce(error.message||'Administrator access is not available for this account.');renderProfile();}
+}
+
 let activeChatUid=null, stopFriendChat=null, activeChatMessages=[];
 function renderChats(friends=[]){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
@@ -194,7 +205,8 @@ function renderFriends(friends=[],requests=[]){
 }
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;cloudProfile=null;lastFriends=[];activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
+  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
+  if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
    let friends=[],requests=[];
    const refresh=()=>{lastFriends=friends;renderFriends(friends,requests);renderChats(friends);};
@@ -212,6 +224,12 @@ document.addEventListener('submit',async event=>{
   try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));announce('Account action completed.');}
   catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';}
  }
+ if(event.target.id==='royalAdminRoleForm'){
+  event.preventDefault();if(!cloud||adminRole!=='super')return;
+  const data=new FormData(event.target);
+  try{await cloud.setAdminRole(data.get('email'),data.get('action'));announce('Administrator role updated.');await openAdminPanel();}
+  catch(error){announce(error.message||'Role change failed.');}
+ }
  if(event.target.id==='royalChatForm'){
   event.preventDefault();if(!cloud||!activeChatUid)return;
   const form=event.target,field=form.elements.message,button=form.querySelector('button');
@@ -227,8 +245,10 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]');
  try{
+  if(event.target.closest('[data-open-admin]'))await openAdminPanel();
+  if(revokeAdmin&&adminRole==='super'){await cloud.setAdminRole(revokeAdmin.dataset.revokeAdmin,'revoke');await openAdminPanel();}
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
