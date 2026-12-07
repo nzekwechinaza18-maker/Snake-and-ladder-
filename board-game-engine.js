@@ -14,7 +14,7 @@ function startBoardGame(type,players,now=Date.now()){
  if(type==="chess"){const chess=new Chess();return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18),color:i===0?"w":"b"})),state:{fen:chess.fen(),pgn:"",turn:"w",finished:false,winnerUid:null,draw:false,revision:1,startedAt:now,updatedAt:now,lastAction:null,processedActionIds:[]},hands:[],deck:[],discard:[]}}
  const deck=makeUnoDeck(),hands=players.map(()=>[]);for(let n=0;n<7;n++)for(const hand of hands)hand.push(deck.pop());
  let top=deck.pop();while(top.color==="wild"||["skip","reverse","draw2"].includes(top.value)){deck.unshift(top);top=deck.pop()}
- return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18)})),hands,deck,discard:[top],state:{current:0,direction:1,color:top.color,topCard:top,finished:false,winnerUid:null,drawn:false,drawnCard:null,unoPending:null,revision:1,startedAt:now,updatedAt:now,lastAction:null,processedActionIds:[]}}
+ return {type,players:players.map((p,i)=>({uid:p.uid,name:String(p.name||"Player").slice(0,18)})),hands,deck,discard:[top],state:{current:0,direction:1,color:top.color,topCard:top,finished:false,winnerUid:null,drawn:false,drawnCard:null,unoPending:null,drawPending:0,pendingWild4:null,revision:1,startedAt:now,updatedAt:now,lastAction:null,processedActionIds:[]}}
 }
 function applyBoardGameAction(input,uid,action,now=Date.now()){
  const s=JSON.parse(JSON.stringify(input));if(!s||!s.state||!s.players?.length)fail("Board game session is invalid.",400);
@@ -42,14 +42,14 @@ function applyBoardGameAction(input,uid,action,now=Date.now()){
   }else if(a.kind==="play"){
    const cardIndex=Number(a.cardIndex);if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=hand.length)fail("Choose a card from your hand.",400);
    if(st.drawn&&cardIndex!==st.drawnCard)fail("After drawing, you may only play the card you just drew.");
-   const card=hand[cardIndex],top=st.topCard;if(!(card.color==="wild"||card.color===st.color||card.value===top.value))fail("That card does not match the colour, number or symbol.");
+   const card=hand[cardIndex],top=st.topCard;if(card.value==="wild4"&&hand.some((candidate,i)=>i!==cardIndex&&candidate.color===st.color))fail("Wild Draw Four is legal only when you have no card of the active colour.");if(!(card.color==="wild"||card.color===st.color||card.value===top.value))fail("That card does not match the colour, number or symbol.");
    if(card.color==="wild"&&!["red","blue","green","yellow"].includes(a.color))fail("Choose a colour for the wild card.",400);
    hand.splice(cardIndex,1);s.discard.push(card);st.topCard=card;st.color=card.color==="wild"?a.color:card.color;st.drawn=false;st.drawnCard=null;
-   if(hand.length===0){st.finished=true;st.winnerUid=uid;st.unoPending=null}else if(hand.length===1){st.unoPending=null}
-   if(!st.finished){if(card.value==="skip"){advance();advance()}else if(card.value==="reverse"){st.direction*=-1;if(s.players.length===2)advance();advance()}else if(card.value==="draw2"||card.value==="wild4"){const next=(st.current+st.direction+s.players.length)%s.players.length;for(let n=0;n<(card.value==="draw2"?2:4);n++){const target=s.hands[next];if(!s.deck.length&&s.discard.length>1){const keep=s.discard.pop();s.deck=shuffle(s.discard);s.discard=[keep]}if(s.deck.length)target.push(s.deck.pop())}advance();advance()}else advance()}
+   if(hand.length===0){st.finished=true;st.winnerUid=uid;st.unoPending=null}else if(hand.length===1){st.unoPending=index}
+   if(!st.finished){if(card.value==="skip"){advance();advance()}else if(card.value==="reverse"){st.direction*=-1;if(s.players.length===2)advance();advance()}else if(card.value==="draw2"||card.value==="wild4"){const next=(st.current+st.direction+s.players.length)%s.players.length;st.drawPending=card.value==="draw2"?2:4;if(card.value==="wild4")st.pendingWild4={offender:index,illegal:hand.some(candidate=>candidate.color===st.color)};advance();}else advance()}
    st.lastAction={id:a.actionId,uid,kind:"play",card,color:st.color};
   }else if(a.kind==="callUno"){if(st.unoPending!==index)fail("You do not have an UNO call pending.");st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"callUno"}}
-  else if(a.kind==="catchUno"){if(st.unoPending===null||st.unoPending===index)fail("There is no opponent to catch.");for(let n=0;n<2;n++)drawOneFor(s,st.unoPending);const caught=st.unoPending;st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"catchUno",targetUid:s.players[caught].uid}}
+  else if(a.kind==="catchUno"){if(st.unoPending===null||st.unoPending===index)fail("There is no opponent to catch.");for(let n=0;n<2;n++)drawOneFor(s,st.unoPending);const caught=st.unoPending;st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"catchUno",targetUid:s.players[caught].uid}}\n  else if(a.kind==="challengeWild4"){const pending=st.pendingWild4;if(!pending||pending.offender===index)fail("There is no Wild Draw Four challenge available.");if(pending.illegal){for(let n=0;n<4;n++)drawOneFor(s,pending.offender);st.current=pending.offender;st.drawPending=0;st.lastAction={id:a.actionId,uid,kind:"challengeWild4",success:true};}else{for(let n=0;n<6;n++)drawOneFor(s,index);advance();st.lastAction={id:a.actionId,uid,kind:"challengeWild4",success:false};}st.pendingWild4=null;}
   else fail("Unsupported UNO action.",400);
  }else fail("Unsupported board game.",400);
  st.revision+=1;st.updatedAt=now;st.processedActionIds=[...(st.processedActionIds||[]),a.actionId].slice(-100);return s;
