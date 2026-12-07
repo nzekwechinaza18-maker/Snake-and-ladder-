@@ -115,3 +115,16 @@ body{background:radial-gradient(ellipse at 50% -12%,#39200e 0,transparent 46%),#
 .rank-ladder{display:grid;gap:8px}.rank-ladder div{display:flex;justify-content:space-between;align-items:center;padding:14px;border:1px solid #80551f;border-radius:13px;background:#27160f}.rank-ladder b{font-size:13px}.rank-ladder small{font-size:10px;color:#d7b979}.rank-grand{border-color:#d7a93d!important;background:linear-gradient(90deg,#4d2b12,#29170e)!important}.rank-legend{border-color:#d9c37c!important;background:linear-gradient(90deg,#4b3b1b,#24170e)!important}
 .arena-quick-games{display:grid;gap:10px}.arena-quick-games button{display:flex;gap:12px;align-items:center;padding:17px;border:1px solid #976b2a;border-radius:14px;background:#32190f;color:#f7e8ce;font-size:20px}.arena-quick-games b{font-size:13px}
 @media(min-width:440px){.social-tabs button{font-size:12px}}
+
+
+/* Connected account and friend controls */
+.royal-form{display:grid;gap:10px;margin-top:14px}
+.royal-form input,.royal-challenge select{width:100%;min-width:0;border:1px solid var(--gold-line,#8b6b36);border-radius:12px;background:#160f12;color:inherit;padding:13px;font:inherit}
+.royal-form-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.royal-friend{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #8b6b3633}
+.royal-friend>div:first-child{display:grid;gap:4px;min-width:0}
+.royal-friend small{opacity:.7;font-size:11px}
+.royal-challenge{display:flex;align-items:center;gap:6px;min-width:0}
+.royal-challenge select{max-width:138px;padding:10px 7px;font-size:11px}
+.royal-friend button{white-space:nowrap;padding:10px 12px;font-size:10px}
+@media(max-width:370px){.royal-friend{align-items:flex-start;flex-direction:column}.royal-challenge{width:100%}.royal-challenge select{flex:1;max-width:none}}
