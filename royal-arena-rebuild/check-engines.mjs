@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,passUno,callUno,catchUno,challengeWildFour,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
+import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,passUno,callUno,catchUno,challengeWildFour,createChessGame,chessLegalMoves,moveChess,chooseChessMove} from "./engines.js";
 
 // Snake & Ladders: ladder, turn rotation, snake, exact-finish rule and terminal state.
 let s=createSnakeGame(["A","B"]);
@@ -35,6 +35,10 @@ assert.throws(()=>drawUno({...u,turn:1},0),/not your turn/);
 let c=createChessGame();
 assert.equal(chessLegalMoves(c,6,4).length,2);
 assert.equal(chessLegalMoves(c,7,1).length,2);
+const cpuOpening=chooseChessMove(c,"w");
+assert.ok(cpuOpening,"Chess CPU search must return a move");
+assert.ok(chessLegalMoves(c,cpuOpening.from[0],cpuOpening.from[1]).some(([r,col])=>r===cpuOpening.to[0]&&col===cpuOpening.to[1]),"Chess CPU must choose a legal move");
+
 c=moveChess(c,[6,4],[4,4]);assert.equal(c.board[4][4],"wP");assert.equal(c.turn,"b");
 assert.throws(()=>moveChess(c,[7,1],[5,1]),/Illegal chess move/);
 
