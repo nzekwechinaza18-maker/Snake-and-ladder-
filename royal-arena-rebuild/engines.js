@@ -30,35 +30,95 @@ export function createUnoDeck(shuffle=true,random=Math.random){
  if(shuffle)for(let i=deck.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
  return deck;
 }
-export function createUnoGame(names=["You","Player 2"],random=Math.random){
- const deck=createUnoDeck(true,random),hands=names.map(()=>deck.splice(0,7));
- let first=deck.shift();while(first?.color==="wild"){deck.push(first);first=deck.shift();}
- return {names:[...names],hands,drawPile:deck,discard:[first],turn:0,direction:1,chosenColor:first.color,finished:false,winner:null,message:"Your turn"};
+function refillUno(g){
+ if(g.drawPile.length)return;
+ if(g.discard.length<=1)return;
+ const top=g.discard.pop(),pool=g.discard.splice(0);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ g.drawPile=pool;g.discard=[top];
 }
-export function canPlayUno(card,top,chosenColor){return card.color==="wild"||card.color===chosenColor||card.value===top.value;}
-function drawCards(g,player,count){for(let i=0;i<count;i++){if(!g.drawPile.length){if(g.discard.length<=1)break;const top=g.discard.pop();g.drawPile=g.discard.splice(0);g.discard=[top];}const c=g.drawPile.pop();if(c)g.hands[player].push(c);}}
+function drawCards(g,player,count){
+ const drawn=[];
+ for(let i=0;i<count;i++){refillUno(g);const card=g.drawPile.pop();if(!card)break;g.hands[player].push(card);drawn.push(card);}
+ return drawn;
+}
+export function createUnoGame(names=["You","Player 2"],random=Math.random){
+ if(!Array.isArray(names)||names.length<2||names.length>4)throw new RangeError("UNO needs two to four players");
+ const deck=createUnoDeck(true,random),hands=names.map(()=>deck.splice(0,7));
+ let first=deck.pop();
+ while(first&&(first.color==="wild"||["skip","reverse","draw2"].includes(first.value))){deck.unshift(first);first=deck.pop();}
+ if(!first)throw new Error("Could not deal the opening UNO card");
+ return {names:[...names],hands,drawPile:deck,discard:[first],turn:0,direction:1,chosenColor:first.color,finished:false,winner:null,message:"Your turn",drawPending:0,drawnCard:false,drawnCardIndex:null,unoCalled:{},unoWindow:null,pendingWild4:null};
+}
+export function canPlayUno(card,top,chosenColor,hand=[]){
+ if(!card||!top)return false;
+ if(card.value==="wild4"&&hand.some(c=>c!==card&&c.color===chosenColor))return false;
+ return card.color==="wild"||card.color===chosenColor||card.value===top.value;
+}
+function advanceUno(g,steps=1){g.turn=(g.turn+g.direction*steps+g.hands.length*steps)%g.hands.length;g.drawnCard=false;g.drawnCardIndex=null;}
+function finishUno(g,player){
+ if(g.hands[player].length===0){g.finished=true;g.winner=player;g.message=(player===0?"You win!":g.names[player]+" wins!");return true;}
+ return false;
+}
 export function playUno(state,cardIndex,chosenColor,player=state.turn){
- const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard],unoCalled:{...(state.unoCalled||{})},unoWindow:state.unoWindow?{...state.unoWindow}:null,pendingWild4:state.pendingWild4?{...state.pendingWild4}:null};
  if(g.finished||g.turn!==player)throw new Error("It is not your turn");
- const card=g.hands[player][cardIndex];if(!card)throw new RangeError("Card not found");
- const top=g.discard[g.discard.length-1];if(!canPlayUno(card,top,g.chosenColor))throw new Error("That card cannot be played");
+ if(g.drawPending)throw new Error("Draw the penalty cards before playing");
+ const hand=g.hands[player],card=hand[cardIndex];if(!card)throw new RangeError("Card not found");
+ if(g.drawnCard&&cardIndex!==g.drawnCardIndex)throw new Error("After drawing, you may only play the card you just drew");
+ const top=g.discard.at(-1);if(!canPlayUno(card,top,g.chosenColor,hand))throw new Error(card.value==="wild4"?"Wild Draw Four is only legal when you have no card of the active colour":"That card cannot be played");
  if(card.color==="wild"&&!COLORS.includes(chosenColor))throw new Error("Choose a colour for a wild card");
- g.hands[player].splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;
- if(!g.hands[player].length){g.finished=true;g.winner=player;g.message=(player===0?"You win!":g.names[player]+" wins!");return g;}
+ hand.splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;g.drawnCard=false;g.drawnCardIndex=null;
+ if(finishUno(g,player))return g;
+ const count=hand.length;
+ if(count===1&&!g.unoCalled[player])g.unoWindow={player,catcher:null};
+ else g.unoWindow=null;
  let skip=0,draw=0;
  if(card.value==="skip")skip=1;
  if(card.value==="reverse"){g.direction*=-1;if(g.hands.length===2)skip=1;}
- if(card.value==="draw2")draw=2,skip=1;
- if(card.value==="wild4")draw=4,skip=1;
- let next=(g.turn+g.direction+g.hands.length)%g.hands.length;
- if(draw){drawCards(g,next,draw);next=(next+g.direction+g.hands.length)%g.hands.length;}
- if(skip&&!draw)next=(next+g.direction+g.hands.length)%g.hands.length;
- g.turn=next;g.message="Card played";return g;
+ if(card.value==="draw2"){draw=2;skip=1;}
+ if(card.value==="wild4"){draw=4;skip=1;g.pendingWild4={offender:player,challenger:null,illegal:false};}
+ let next=(player+g.direction+g.hands.length)%g.hands.length;
+ if(draw){g.drawPending=draw;g.turn=next;}
+ else {if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;g.turn=next;}
+ g.message=count===1?"UNO! One card remaining":"Card played";
+ return g;
 }
 export function drawUno(state,player=state.turn){
  const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
  if(g.finished||g.turn!==player)throw new Error("It is not your turn");
- drawCards(g,player,1);g.turn=(g.turn+1)%g.hands.length;g.message="You drew a card";return g;
+ if(g.drawPending){const penalty=g.drawPending;drawCards(g,player,penalty);g.drawPending=0;advanceUno(g);g.message="Penalty cards drawn";return g;}
+ if(g.drawnCard)throw new Error("You have already drawn. Play that card or pass");
+ const cards=drawCards(g,player,1);
+ if(!cards.length){advanceUno(g);g.message="No cards remain to draw";return g;}
+ g.drawnCard=true;g.drawnCardIndex=g.hands[player].length-1;g.message="You drew one card. Play it if possible, or pass";
+ return g;
+}
+export function passUno(state,player=state.turn){
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
+ if(g.finished||g.turn!==player)throw new Error("It is not your turn");
+ if(!g.drawnCard)throw new Error("You must draw before passing");
+ advanceUno(g);g.message="Turn passed";return g;
+}
+export function callUno(state,player=state.turn){
+ const g={...state,unoCalled:{...(state.unoCalled||{})}};
+ if(g.finished||!g.unoWindow||g.unoWindow.player!==player)throw new Error("There is no UNO call to make");
+ g.unoCalled[player]=true;g.unoWindow=null;g.message="UNO called!";return g;
+}
+export function catchUno(state,catcher=state.turn){
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard]};
+ if(g.finished||!g.unoWindow||g.unoWindow.player===catcher)throw new Error("There is no player to catch");
+ const offender=g.unoWindow.player;
+ if(g.hands[offender].length!==1)throw new Error("The UNO catch window has closed");
+ drawCards(g,offender,2);g.unoWindow=null;g.message=g.names[offender]+" failed to call UNO and drew two cards";return g;
+}
+export function challengeWildFour(state,challenger=state.turn){
+ const g={...state,hands:state.hands.map(h=>[...h]),drawPile:[...state.drawPile],discard:[...state.discard],pendingWild4:state.pendingWild4?{...state.pendingWild4}:null};
+ const pending=g.pendingWild4;
+ if(!pending||pending.offender===challenger||g.turn!==challenger)throw new Error("There is no Wild Draw Four challenge available");
+ if(pending.illegal){drawCards(g,pending.offender,4);g.turn=pending.offender;g.drawPending=0;g.message="Challenge successful. The player who used Wild Draw Four draws four cards";}
+ else{drawCards(g,challenger,6);advanceUno(g);g.message="Challenge failed. You draw six cards and lose your turn";}
+ g.pendingWild4=null;return g;
 }
 export function createChessGame(){return {board:[
  ["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]
