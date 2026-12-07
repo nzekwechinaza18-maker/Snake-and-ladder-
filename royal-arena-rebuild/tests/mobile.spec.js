@@ -24,13 +24,16 @@ test.describe("Royal Arena mobile layout", () => {
       await openApp(page);
       for (const screen of ["home", "snake", "chess", "uno", "friends", "progress", "ranks", "profile", "settings"]) {
         if (screen === "home") {
-          await page.locator('[data-screen-target="home"]').first().click();
+          await page.locator('.bottom-nav [data-screen-target="home"]').click();
         } else if (["snake", "chess", "uno"].includes(screen)) {
+          await page.locator('.bottom-nav [data-screen-target="home"]').click();
           await page.locator(`[data-game="${screen}"]`).first().click();
+        } else if (screen === "friends") {
+          await page.locator('.social-tabs [data-screen-target="friends"]').click();
         } else if (screen === "settings") {
           await page.locator("#settingsButton").click();
         } else {
-          await page.locator(`[data-screen-target="${screen}"]`).first().click();
+          await page.locator(`.bottom-nav [data-screen-target="${screen}"]`).click();
         }
         await expect(page.locator(`.screen[data-screen="${screen}"]`)).toHaveClass(/active/);
         const dimensions = await page.evaluate(() => ({
