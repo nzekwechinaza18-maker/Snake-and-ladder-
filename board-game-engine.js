@@ -31,22 +31,22 @@ function applyBoardGameAction(input,uid,action,now=Date.now()){
   st.fen=chess.fen();st.pgn=chess.pgn();st.turn=chess.turn();st.finished=chess.isGameOver();st.draw=chess.isDraw();if(chess.isCheckmate())st.winnerUid=uid;else if(st.draw)st.winnerUid=null;
   st.lastAction={id:a.actionId,uid,kind:"move",san:move.san,from:move.from,to:move.to,promotion:move.promotion||null};
  }else if(s.type==="uno"){
-  const player=s.players[index],hand=s.hands[index];if(index!==st.current)fail("It is not your UNO turn.");
+  const player=s.players[index],hand=s.hands[index];if(index!==st.current&&!(a.kind==="callUno"&&st.unoPending===index))fail("It is not your UNO turn.");if(st.unoPending!==null&&st.unoPending!==index&&!["catchUno","callUno"].includes(a.kind))st.unoPending=null;
   const advance=()=>{st.current=(st.current+st.direction+s.players.length)%s.players.length;st.drawn=false;st.drawnCard=null};
   const drawOne=()=>{if(!s.deck.length&&s.discard.length>1){const top=s.discard.pop();s.deck=shuffle(s.discard);s.discard=[top]}if(s.deck.length)hand.push(s.deck.pop())};
   if(a.kind==="draw"){
-   if(st.drawn)fail("You have already drawn this turn.");drawOne();st.drawn=true;st.drawnCard=hand.length-1;
-   st.lastAction={id:a.actionId,uid,kind:"draw"}; 
+   if(st.drawPending){const penalty=st.drawPending;for(let n=0;n<penalty;n++)drawOne();st.drawPending=0;st.pendingWild4=null;advance();st.lastAction={id:a.actionId,uid,kind:"draw",penalty};}
+   else{if(st.drawn)fail("You have already drawn this turn.");drawOne();st.drawn=true;st.drawnCard=hand.length-1;st.lastAction={id:a.actionId,uid,kind:"draw"};} 
   }else if(a.kind==="pass"){
    if(!st.drawn)fail("Draw a card before ending your turn.");advance();st.lastAction={id:a.actionId,uid,kind:"pass"};
   }else if(a.kind==="play"){
    const cardIndex=Number(a.cardIndex);if(!Number.isInteger(cardIndex)||cardIndex<0||cardIndex>=hand.length)fail("Choose a card from your hand.",400);
    if(st.drawn&&cardIndex!==st.drawnCard)fail("After drawing, you may only play the card you just drew.");
-   const card=hand[cardIndex],top=st.topCard;if(card.value==="wild4"&&hand.some((candidate,i)=>i!==cardIndex&&candidate.color===st.color))fail("Wild Draw Four is legal only when you have no card of the active colour.");if(!(card.color==="wild"||card.color===st.color||card.value===top.value))fail("That card does not match the colour, number or symbol.");
+   const card=hand[cardIndex],top=st.topCard,activeColor=st.color;if(card.value==="wild4"&&hand.some((candidate,i)=>i!==cardIndex&&candidate.color===activeColor))fail("Wild Draw Four is legal only when you have no card of the active colour.");if(!(card.color==="wild"||card.color===st.color||card.value===top.value))fail("That card does not match the colour, number or symbol.");
    if(card.color==="wild"&&!["red","blue","green","yellow"].includes(a.color))fail("Choose a colour for the wild card.",400);
    hand.splice(cardIndex,1);s.discard.push(card);st.topCard=card;st.color=card.color==="wild"?a.color:card.color;st.drawn=false;st.drawnCard=null;
    if(hand.length===0){st.finished=true;st.winnerUid=uid;st.unoPending=null}else if(hand.length===1){st.unoPending=index}
-   if(!st.finished){if(card.value==="skip"){advance();advance()}else if(card.value==="reverse"){st.direction*=-1;if(s.players.length===2)advance();advance()}else if(card.value==="draw2"||card.value==="wild4"){const next=(st.current+st.direction+s.players.length)%s.players.length;st.drawPending=card.value==="draw2"?2:4;if(card.value==="wild4")st.pendingWild4={offender:index,illegal:hand.some(candidate=>candidate.color===st.color)};advance();}else advance()}
+   if(!st.finished){if(card.value==="skip"){advance();advance()}else if(card.value==="reverse"){st.direction*=-1;if(s.players.length===2)advance();advance()}else if(card.value==="draw2"||card.value==="wild4"){const next=(st.current+st.direction+s.players.length)%s.players.length;st.drawPending=card.value==="draw2"?2:4;if(card.value==="wild4")st.pendingWild4={offender:index,illegal:hand.some(candidate=>candidate.color===activeColor)};advance();}else advance()}
    st.lastAction={id:a.actionId,uid,kind:"play",card,color:st.color};
   }else if(a.kind==="callUno"){if(st.unoPending!==index)fail("You do not have an UNO call pending.");st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"callUno"}}
   else if(a.kind==="catchUno"){if(st.unoPending===null||st.unoPending===index)fail("There is no opponent to catch.");for(let n=0;n<2;n++)drawOneFor(s,st.unoPending);const caught=st.unoPending;st.unoPending=null;st.lastAction={id:a.actionId,uid,kind:"catchUno",targetUid:s.players[caught].uid}}
