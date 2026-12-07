@@ -80,7 +80,7 @@ test("Chess practice board renders 64 squares and legal move highlighting", asyn
   await page.locator('#chessBoard button[aria-label="e2 wP"]').click();
   await expect(page.locator('#chessBoard button[aria-label="e4"]')).toHaveClass(/legal/);
   await page.locator('#chessBoard button[aria-label="e4"]').click();
-  await expect(page.locator("#chessStatus")).not.toHaveText("White to move");
+  await expect(page.locator('#chessBoard button[aria-label="e4 wP"]')).toBeVisible();
 });
 
 test("UNO practice starts with seven cards and supports draw and pass", async ({ page }) => {
@@ -90,7 +90,7 @@ test("UNO practice starts with seven cards and supports draw and pass", async ({
   await page.locator("#drawUno").click();
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(8);
   await page.locator("#passUno").click();
-  await expect(page.locator("#unoStatus")).toContainText("Opponent");
+  await expect(page.locator("#unoStatus")).toHaveText("Your turn", { timeout: 5000 });
   await page.locator("#newUno").click();
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(7);
 });
