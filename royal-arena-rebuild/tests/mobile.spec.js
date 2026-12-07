@@ -106,6 +106,8 @@ test("screen navigation produces no uncaught browser errors or same-origin 404s"
   });
   await openApp(page);
   for (const game of ["snake", "chess", "uno"]) {
+    // Game cards live on the home screen; return there before selecting the next game.
+    await page.locator('.bottom-nav [data-screen-target="home"]').click();
     await page.locator(`[data-game="${game}"]`).first().click();
     await expect(page.locator(`.screen[data-screen="${game}"]`)).toHaveClass(/active/);
   }
