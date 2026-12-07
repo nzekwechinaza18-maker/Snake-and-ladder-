@@ -375,8 +375,8 @@ document.addEventListener('submit',async event=>{
  if(event.target.id==='royalAuthForm'){
   event.preventDefault();if(!cloud)return;
   const form=event.target,data=new FormData(form),button=event.submitter,feedback=document.getElementById('authFeedback');
-  try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));announce('Account action completed.');}
-  catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';}
+  try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));renderProfile();announce('Account action completed.');}
+  catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';if(signedInUser){renderProfile();announce(error.message||'Account created. Please choose an available username.');}}
  }
  if(event.target.id==='royalAdminChatForm'){
   event.preventDefault();const playerUid=window.__royalAdminChatPlayer;if(!playerUid)return;
