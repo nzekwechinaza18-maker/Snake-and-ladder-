@@ -176,13 +176,19 @@ function activateOnlineBoardGame(roomId,gameType){
  announce("Online "+gameType.toUpperCase()+" session connected.");
 }
 let chess=createChessGame(),chessPick=null,chessFlipped=false;
-function renderChess(){if(activeOnlineBoard?.gameType==="chess"){renderOnlineChess();return;}const board=document.getElementById("chessBoard");board.innerHTML="";const ranks=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],files=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];for(const r of ranks)for(const c of files){const sq=document.createElement("button"),piece=chess.board[r][c];sq.className="chess-square "+((r+c)%2?"dark":"light");sq.type="button";sq.textContent=chessPieceSymbol(piece);sq.setAttribute("aria-label",FILES[c]+(8-r)+(piece?" "+piece:""));if(chessPick&&chessPick[0]===r&&chessPick[1]===c)sq.classList.add("picked");if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c))sq.classList.add("legal");sq.addEventListener("click",()=>clickChess(r,c));board.append(sq);}document.getElementById("chessStatus").textContent=chess.status;}
+function renderChess(){if(activeOnlineBoard?.gameType==="chess"){renderOnlineChess();return;}const board=document.getElementById("chessBoard");board.innerHTML="";const ranks=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],files=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];for(const r of ranks)for(const c of files){const sq=document.createElement("button"),piece=chess.board[r][c];sq.className="chess-square "+((r+c)%2?"dark":"light");sq.type="button";sq.dataset.square=FILES[c]+(8-r);sq.textContent=chessPieceSymbol(piece);sq.setAttribute("aria-label",FILES[c]+(8-r)+(piece?" "+piece:""));if(chessPick&&chessPick[0]===r&&chessPick[1]===c)sq.classList.add("picked");if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c))sq.classList.add("legal");sq.addEventListener("click",()=>clickChess(r,c));board.append(sq);}document.getElementById("chessStatus").textContent=chess.status;}
 const FILES="abcdefgh";
+function animateChessMove(to,sourceRect){
+ const target=document.querySelector('#chessBoard [data-square="'+FILES[to[1]]+(8-to[0])+'"]');
+ if(!target||!sourceRect||typeof target.animate!=="function")return;
+ const rect=target.getBoundingClientRect(),dx=sourceRect.left-rect.left,dy=sourceRect.top-rect.top;
+ target.animate([{transform:"translate("+dx+"px,"+dy+"px) scale(1.08)"},{transform:"translate(0,0) scale(1)"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
+}
 function runChessCpu(){
  if(chess.turn!=="b"||chess.finished)return;
  const chosen=chooseChessMove(chess,"b");
  if(!chosen){renderChess();return;}
- try{chess=moveChess(chess,chosen.from,chosen.to);chessPick=null;renderChess();}
+ try{const source=document.querySelector('#chessBoard [data-square="'+FILES[chosen.from[1]]+(8-chosen.from[0])+'"]');const sourceRect=source?.getBoundingClientRect();chess=moveChess(chess,chosen.from,chosen.to);chessPick=null;renderChess();animateChessMove(chosen.to,sourceRect);}
  catch(error){announce(error.message||"The Chess opponent could not make a move.");}
 }
 function chooseChessPromotion(onChoose){
@@ -202,7 +208,7 @@ function clickChess(r,c){
  if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c)){
   const from=chessPick,piece=chess.board[from[0]][from[1]],promotes=piece==="wP"&&r===0;
   const commit=promotion=>{
-   try{chess=moveChess(chess,from,[r,c],promotion||"Q");if(preferences.sfx)playSfx("move");chessPick=null;renderChess();if(chess.turn==="b")setTimeout(runChessCpu,450);}
+   try{const source=document.querySelector('#chessBoard [data-square="'+FILES[from[1]]+(8-from[0])+'"]');const sourceRect=source?.getBoundingClientRect();chess=moveChess(chess,from,[r,c],promotion||"Q");if(preferences.sfx)playSfx("move");chessPick=null;renderChess();animateChessMove([r,c],sourceRect);if(chess.turn==="b")setTimeout(runChessCpu,450);}
    catch(error){announce(error.message||"That chess move could not be made.");renderChess();}
   };
   chessPick=null;
