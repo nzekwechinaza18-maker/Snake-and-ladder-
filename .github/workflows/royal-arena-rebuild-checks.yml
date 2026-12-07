@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - royal-arena-ground-up-rewrite
+      - royal-arena-polish-board-ai-theme
     paths:
       - "royal-arena-rebuild/**"
       - ".github/workflows/royal-arena-rebuild-checks.yml"
