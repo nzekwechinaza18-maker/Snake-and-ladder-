@@ -66,7 +66,7 @@ export function playUno(state,cardIndex,chosenColor,player=state.turn){
  if(g.drawPending)throw new Error("Draw the penalty cards before playing");
  const hand=g.hands[player],card=hand[cardIndex];if(!card)throw new RangeError("Card not found");
  if(g.drawnCard&&cardIndex!==g.drawnCardIndex)throw new Error("After drawing, you may only play the card you just drew");
- const top=g.discard.at(-1);if(!canPlayUno(card,top,g.chosenColor,hand))throw new Error(card.value==="wild4"?"Wild Draw Four is only legal when you have no card of the active colour":"That card cannot be played");
+ const top=g.discard.at(-1),activeColor=g.chosenColor;if(!canPlayUno(card,top,activeColor,hand))throw new Error(card.value==="wild4"?"Wild Draw Four is only legal when you have no card of the active colour":"That card cannot be played");
  if(card.color==="wild"&&!COLORS.includes(chosenColor))throw new Error("Choose a colour for a wild card");
  hand.splice(cardIndex,1);g.discard.push(card);g.chosenColor=card.color==="wild"?chosenColor:card.color;g.drawnCard=false;g.drawnCardIndex=null;
  if(finishUno(g,player))return g;
@@ -77,7 +77,7 @@ export function playUno(state,cardIndex,chosenColor,player=state.turn){
  if(card.value==="skip")skip=1;
  if(card.value==="reverse"){g.direction*=-1;if(g.hands.length===2)skip=1;}
  if(card.value==="draw2"){draw=2;skip=1;}
- if(card.value==="wild4"){draw=4;skip=1;g.pendingWild4={offender:player,challenger:null,illegal:hand.some(c=>c.color===g.chosenColor)};}
+ if(card.value==="wild4"){draw=4;skip=1;g.pendingWild4={offender:player,challenger:null,illegal:hand.some(c=>c.color===activeColor)};}
  let next=(player+g.direction+g.hands.length)%g.hands.length;
  if(draw){g.drawPending=draw;g.turn=next;}
  else {if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;g.turn=next;}
