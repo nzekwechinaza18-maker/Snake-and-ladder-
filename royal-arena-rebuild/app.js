@@ -166,6 +166,23 @@ function profileMarkup(){
 }
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderProfile(){setSection('profile',profileMarkup());}
+let activeChatUid=null, stopFriendChat=null, activeChatMessages=[];
+function renderChats(friends=[]){
+ const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
+ if(!signedInUser){setSection('chats',back+'<p class="kicker">PRIVATE MESSAGES</p><h1>Chats</h1><div class="utility-card"><p>Sign in to message accepted friends.</p><button class="primary" data-screen-target="profile">SIGN IN</button></div>');return;}
+ const selected=friends.find(friend=>friend.uid===activeChatUid);
+ const list=friends.length?friends.map(friend=>'<button class="royal-friend" data-open-chat="'+safeText(friend.uid)+'"><b>'+safeText(friend.name||'Player')+'</b><small>'+(friend.uid===activeChatUid?'OPEN CHAT':'Open conversation')+'</small></button>').join(''):'<p class="muted">Add a friend first. Messages are available only between accepted friends.</p>';
+ const messages=activeChatMessages.length?activeChatMessages.map(message=>'<div class="royal-message '+(message.uid===signedInUser.uid?'mine':'')+'"><b>'+safeText(message.name||'Player')+'</b><p>'+safeText(message.text)+'</p><small>'+new Date(Number(message.at)||Date.now()).toLocaleString()+'</small></div>').join(''):'<p class="muted">No messages yet. Start the conversation.</p>';
+ const conversation=selected?'<div class="utility-card"><h2>'+safeText(selected.name||'Friend')+'</h2><div class="royal-message-list">'+messages+'</div><form id="royalChatForm" class="royal-form"><input name="message" maxlength="240" placeholder="Write a message…" required><button class="primary">SEND</button></form><p class="muted">Messages are limited to 240 characters and shared only with this accepted friend.</p></div>':'<div class="utility-card"><p class="muted">Choose a friend to open a private chat.</p></div>';
+ setSection('chats',back+'<p class="kicker">PRIVATE MESSAGES</p><h1>Chats</h1><div class="utility-card"><h2>Your friends</h2>'+list+'</div>'+conversation);
+}
+function openFriendChat(uid){
+ activeChatUid=uid;activeChatMessages=[];
+ if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}
+ if(cloud&&uid)stopFriendChat=cloud.watchFriendMessages(uid,messages=>{activeChatMessages=messages;renderChats(lastFriends);});
+ renderChats(lastFriends);
+}
+let lastFriends=[];
 function renderFriends(friends=[],requests=[]){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!signedInUser){setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><div class="utility-card"><h2>Sign in to connect</h2><p>Your friends list is shared across Snake &amp; Ladders, Chess and UNO.</p><button class="primary" data-screen-target="profile">SIGN IN / CREATE ACCOUNT</button></div>');return;}
@@ -175,10 +192,10 @@ function renderFriends(friends=[],requests=[]){
 }
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;cloudProfile=null;stopSocial();renderProfile();renderProgress();
+  signedInUser=user||null;cloudProfile=null;lastFriends=[];activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
   if(user){
    let friends=[],requests=[];
-   const refresh=()=>renderFriends(friends,requests);
+   const refresh=()=>{lastFriends=friends;renderFriends(friends,requests);renderChats(friends);};
    socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
@@ -193,6 +210,13 @@ document.addEventListener('submit',async event=>{
   try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));announce('Account action completed.');}
   catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';}
  }
+ if(event.target.id==='royalChatForm'){
+  event.preventDefault();if(!cloud||!activeChatUid)return;
+  const form=event.target,field=form.elements.message,button=form.querySelector('button');
+  try{button.disabled=true;await cloud.sendFriendMessage(activeChatUid,field.value);field.value='';}
+  catch(error){announce(error.message||'Message could not be sent.');}
+  finally{button.disabled=false;}
+ }
  if(event.target.id==='royalFriendSearch'){
   event.preventDefault();if(!cloud)return;
   const results=document.getElementById('friendSearchResults'),term=new FormData(event.target).get('term');
@@ -201,8 +225,9 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]');
  try{
+  if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
   if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,select?.value||'snake');announce('Friend challenge sent.');}
