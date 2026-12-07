@@ -200,7 +200,7 @@ function renderFriends(friends=[],requests=[]){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!signedInUser){setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><div class="utility-card"><h2>Sign in to connect</h2><p>Your friends list is shared across Snake &amp; Ladders, Chess and UNO.</p><button class="primary" data-screen-target="profile">SIGN IN / CREATE ACCOUNT</button></div>');return;}
  const requestHtml=requests.length?requests.map(r=>'<div class="royal-friend"><div><b>'+safeText(r.fromName||'Royal Arena player')+'</b><small>Friend request</small></div><button class="secondary" data-accept-request="'+safeText(r.id)+'" data-from="'+safeText(r.from)+'">ACCEPT</button></div>').join(''):'<p class="muted">No pending friend requests.</p>';
- const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake">Snake &amp; Ladders</option><option value="chess">Chess</option><option value="uno">UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
+ const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake">Snake &amp; Ladders</option><option value="chess">Chess</option><option value="uno">UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button><button class="secondary" data-call-friend="'+safeText(f.uid)+'" data-friend-name="'+safeText(f.name||'Friend')+'">CALL</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
  setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list across all three games. Choose a friend first, then choose the game.</p><div class="utility-card"><h2>Find a player</h2><form id="royalFriendSearch" class="royal-form"><input name="term" placeholder="Player name or friend code" minlength="3" required><button class="primary">SEARCH PLAYERS</button></form><div id="friendSearchResults"></div></div><div class="utility-card"><h2>Friend requests</h2>'+requestHtml+'</div><div class="utility-card"><h2>Your friends · '+friends.length+'</h2>'+friendHtml+'</div>');
 }
 function initCloud(){
@@ -217,6 +217,7 @@ function initCloud(){
  });
 }
 import('./firebase.js').then(module=>{cloud=module;initCloud();}).catch(error=>{console.warn('Firebase account module unavailable',error);renderProfile();renderFriends();});
+import('./voice-calls.js').then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena voice module unavailable:',error);const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
 document.addEventListener('submit',async event=>{
  if(event.target.id==='royalAuthForm'){
   event.preventDefault();if(!cloud)return;
@@ -245,8 +246,9 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]');
  try{
+  if(callFriend){if(typeof window.royalVoiceCallFriend!=='function')throw new Error('Voice calling is still starting. Please try again.');await window.royalVoiceCallFriend(callFriend.dataset.callFriend,callFriend.dataset.friendName||'Friend');showScreen('call');}
   if(event.target.closest('[data-open-admin]'))await openAdminPanel();
   if(revokeAdmin&&adminRole==='super'){await cloud.setAdminRole(revokeAdmin.dataset.revokeAdmin,'revoke');await openAdminPanel();}
   if(openChat)openFriendChat(openChat.dataset.openChat);
