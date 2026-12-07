@@ -102,6 +102,7 @@ test("UNO practice starts with seven cards and supports draw and pass", async ({
   await openApp(page);
   await page.locator('[data-game="uno"]').first().click();
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(7);
+  await expect(page.locator(".uno-opponent")).toHaveCount(3);
   await page.locator("#drawUno").click();
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(8);
   await page.locator("#passUno").click();
@@ -159,6 +160,7 @@ test("UNO uses a readable card-back draw pile and responsive hand", async ({ pag
   await openApp(page);
   await page.locator('[data-game="uno"]').first().click();
   await expect(page.locator(".uno-pile b")).toHaveText("UNO");
+  await expect(page.locator(".uno-opponent")).toHaveCount(3);
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(7);
   const table = await page.locator(".uno-table").boundingBox();
   expect(table.width).toBeLessThanOrEqual(321);
