@@ -200,7 +200,7 @@ export function chooseChessMove(g,color=g.turn){
  const root=movesFor(g);if(!root.length)return null;
  let best=root[0],bestScore=-Infinity,alpha=-Infinity,beta=Infinity;
  for(const move of root){
-  const score=search(moveChess(g,move.from,move.to),2,alpha,beta);
+  const score=search(moveChess(g,move.from,move.to),3,alpha,beta);
   if(score>bestScore){bestScore=score;best=move;}
   alpha=Math.max(alpha,bestScore);
  }
