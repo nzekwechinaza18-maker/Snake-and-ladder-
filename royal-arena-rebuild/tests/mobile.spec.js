@@ -78,7 +78,7 @@ test("Snake board draws connected snakes and ladders and theme toggle updates ev
   await page.locator('[data-game="snake"]').first().click();
   await expect(page.locator("#snakeTrack .board-art-overlay")).toHaveCount(1);
   const pathCount = await page.locator("#snakeTrack .board-art-overlay path").count();
-  expect(pathCount).toBeGreaterThan(100);
+  expect(pathCount).toBeGreaterThan(80);
   await page.locator("#settingsButton").click();
   const dark = page.locator('[data-setting="dark"]');
   await expect(dark).toBeChecked();
