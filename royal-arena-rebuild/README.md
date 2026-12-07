@@ -30,9 +30,9 @@ The ninth screenshot defines the overall Royal Arena home experience:
 - The navigation labels and order above are requirements, not suggestions.
 
 ### Player progression and ranks
-Every newly registered player starts as **Fresher**. Players earn XP from match placements; first, second and third place must each award XP. Rank progression is:
+Every newly registered player starts as **Fresher**. Players earn moderate XP from completed match placements so rank progression feels rewarding but cannot be rushed. Initial suggested awards: **1st place +25 XP, 2nd place +18 XP, 3rd place +12 XP**. A small completion award may be added only for verified completed matches; no XP for abandoned matches, AFK farming, or duplicate result submissions. Award XP once per finalized match, validate results on the trusted game/server side for online play, and keep award values configurable and consistent across all three games. Rank progression is:
 **Fresher → Beta → Alpha → Elite → Grandmaster → Legend**.
-Show current rank, XP earned, progress toward the next rank, and match-placement history in the **Progress** area. The **Ranks** area should explain the rank ladder and show the player's current standing. Exact XP awards and rank thresholds have not yet been specified, so do not invent fixed numbers; keep them configurable until agreed.
+Show current rank, total XP, progress toward the next rank, and match-placement history in the **Progress** area. The **Ranks** area should explain the rank ladder and show the player's current standing. Agreed progression thresholds: **Fresher: 0–199 XP; Beta: 200–499; Alpha: 500–999; Elite: 1,000–1,999; Grandmaster: 2,000–2,999; Legend: 3,000+ XP.** Reaching exactly 2,000 total XP unlocks Grandmaster. These thresholds must be configuration values, not hard-coded throughout the UI.
 
 ## Rebuild phases
 1. Establish the isolated app shell and screen map.
@@ -43,7 +43,7 @@ Show current rank, XP earned, progress toward the next rank, and match-placement
 6. Run automated checks, build the Android APK, and document real-device checks.
 
 ## Current state
-The first eight reference files are present in the rewrite branch. A reference-led visual pass adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The ninth reference's social-home layout and progression rules have been documented here, but the ninth image binary has not yet been committed and the home/progress/rank screens must still be implemented and reviewed against it. The mobile shell and local practice foundation are in place. The isolated workspace includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
+The first eight reference files are present in the rewrite branch. A reference-led visual pass adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The ninth reference's social-home layout and progression requirements have been documented here, but the ninth image binary has not yet been committed and the home/progress/rank screens must still be implemented and reviewed against it. The mobile shell and local practice foundation are in place. The isolated workspace includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
 
 ## Implemented in the first development pass
 - A standalone local Snake & Ladders engine with overshoot handling, snake/ladder transitions, turn rotation and win detection.
@@ -57,7 +57,7 @@ The first eight reference files are present in the rewrite branch. A reference-l
 ## Not yet implemented or verified
 - Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
-- The ninth-reference social home, Progress, Ranks, XP awards and rank-threshold logic still need implementation.
+- The ninth-reference social home, Progress and Ranks screens, and secure XP award logic still need implementation.
 - Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
 - AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, signed release packaging and real-device verification remain future phases.
 - The Android debug workflow has produced a successful debug-test artifact on commit `84c3139513990f6fa9f8c00187e45096d6d19fd9`. This confirms compilation and artifact upload, not installation or release readiness.
