@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync("./index.html", "utf8");
+const app = readFileSync("./app.js", "utf8");
+const firebase = readFileSync("./firebase.js", "utf8");
+const worker = readFileSync("./service-worker.js", "utf8");
+
+for (const game of ["snake", "chess", "uno"]) {
+  assert.ok(html.includes('data-challenge-game="' + game + '"'), "Missing online challenge action for " + game);
+}
+assert.doesNotMatch(html, /data-online-only>CHALLENGE A FRIEND</u>, "Game challenge buttons must not be placeholder actions");
+assert.match(app, /challengeGame=event\.target\.closest\('\[data-challenge-game\]'\)/, "Game challenge buttons must have a delegated click handler");
+assert.match(app, /pendingChallengeGame=game/, "The selected game must be carried into the shared friends flow");
+assert.match(app, /cloud\.sendBoardGameChallenge\(/, "The friends flow must create a real server-backed challenge");
+assert.match(firebase, /\/api\/matches\/.*\/join/, "Challenge acceptance must join the server room");
+assert.match(firebase, /\/api\/board-games\/.*\/start/, "Chess and UNO acceptance must start the server board game");
+assert.match(firebase, /\/api\/matches\/.*\/start/, "Snake acceptance must start the server match");
+assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/, "Live API requests must bypass the offline static cache");
+
+console.log("Royal Arena integration smoke checks passed: all three game challenge controls route to the shared online friend flow.");
