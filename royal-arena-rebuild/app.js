@@ -277,9 +277,8 @@ document.addEventListener('click',async event=>{
   if(acceptChallenge){
    const joined=await cloud.acceptBoardGameChallenge(acceptChallenge.dataset.acceptChallenge,acceptChallenge.dataset.gameType);
    window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:joined.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));
-   const roomScreen=document.querySelector('[data-screen="rooms"]');
-   if(roomScreen)roomScreen.innerHTML='<button class="back-button" data-screen-target="friends">← FRIENDS</button><p class="kicker">ONLINE SESSION</p><h1>'+safeText(joined.gameType.toUpperCase())+'</h1><div class="utility-card"><h2>Challenge accepted</h2><p>Server room: '+safeText(joined.roomId)+'</p><p class="muted">Room voice is available from the Call tab. The live board interface still needs end-to-end match integration.</p><button class="primary" data-screen-target="call">OPEN ROOM VOICE</button></div>';
-   showScreen('rooms');announce('Challenge accepted. The server has opened the online session.');
+   if(joined.gameType==='snake')activateOnlineSnake(joined.roomId);
+   else {const roomScreen=document.querySelector('[data-screen="rooms"]');if(roomScreen)roomScreen.innerHTML='<button class="back-button" data-screen-target="friends">← FRIENDS</button><p class="kicker">ONLINE SESSION</p><h1>'+safeText(joined.gameType.toUpperCase())+'</h1><div class="utility-card"><h2>Challenge accepted</h2><p>Server room: '+safeText(joined.roomId)+'</p><p class="muted">The live board interface for this game is still being connected.</p></div>';showScreen('rooms');announce('Challenge accepted. The server has opened the online session.');}
   }
   if(callFriend){if(typeof window.royalVoiceCallFriend!=='function')throw new Error('Voice calling is still starting. Please try again.');await window.royalVoiceCallFriend(callFriend.dataset.callFriend,callFriend.dataset.friendName||'Friend');showScreen('call');}
   if(event.target.closest('[data-open-admin]'))await openAdminPanel();
@@ -287,7 +286,7 @@ document.addEventListener('click',async event=>{
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
-  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,select?.value||'snake');window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));announce('Friend challenge sent. Room voice is available from Call.');}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else announce('Friend challenge sent. Waiting for acceptance.');}
   if(event.target.closest('#royalSignOut'))await cloud.signOut();
  }catch(error){announce(error.message||'That action could not be completed.');}
 });
