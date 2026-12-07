@@ -1,0 +1,129 @@
+const firebaseConfig={apiKey:"AIzaSyDYc10RtyuCPtsDAXDNaaByvci2ng6DVOc",authDomain:"snakes-3eed9.firebaseapp.com",databaseURL:"https://snakes-3eed9-default-rtdb.firebaseio.com",projectId:"snakes-3eed9",storageBucket:"snakes-3eed9.firebasestorage.app",messagingSenderId:"981267337532",appId:"1:981267337532:web:b35f20b35f6326c9a70e39"};
+const [appSdk,authSdk,dbSdk]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")]);
+const app=appSdk.getApps()[0]||appSdk.initializeApp(firebaseConfig);
+export const auth=authSdk.getAuth(app);
+export const db=dbSdk.getDatabase(app);
+export const authChanges=callback=>authSdk.onAuthStateChanged(auth,callback);
+export async function signIn(email,password){const r=await authSdk.signInWithEmailAndPassword(auth,email,password);return r.user;}
+export async function register(email,password,displayName){
+ const name=String(displayName||email.split("@")[0]).trim().slice(0,18);
+ if(name.length<3)throw new Error("Choose a player name with at least 3 characters.");
+ const r=await authSdk.createUserWithEmailAndPassword(auth,email,password);
+ await authSdk.updateProfile(r.user,{displayName:name});
+ const code="RA"+Math.random().toString(36).slice(2,8).toUpperCase();
+ await dbSdk.set(dbSdk.ref(db,"players/"+r.user.uid),{name,nameKey:name.toLowerCase(),elo:1000,starRating:"5.0",wins:0,losses:0,gamesPlayed:0,friendCode:code,createdAt:Date.now()});
+ await authSdk.sendEmailVerification(r.user);
+ return r.user;
+}
+
+const API="https://royal-arena-multiplayer-api.onrender.com";
+async function apiPost(path,body={}){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
+ const token=await user.getIdToken();
+ const response=await fetch(API+path,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));
+ return data;
+}
+async function apiGet(path){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in before performing this action.");
+ const token=await user.getIdToken();
+ const response=await fetch(API+path,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||("Multiplayer service returned "+response.status+"."));
+ return data;
+}
+export async function ensureFriendship(friendUid){return apiPost("/api/friends/ensure",{friendUid});}
+export async function acceptFriendRequest(request){
+ if(!request?.from||!request?.id)throw new Error("This friend request is incomplete.");
+ await ensureFriendship(request.from);
+ await dbSdk.remove(dbSdk.ref(db,`friendRequests/${auth.currentUser.uid}/${request.id}`));
+ return true;
+}
+export function watchChallenges(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`challenges/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value}))));
+}
+export function watchFriends(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`friends/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([uid,value])=>({uid,...value}))));
+}
+export async function sendBoardGameChallenge(targetUid,gameType){
+ if(!["chess","uno","snake"].includes(gameType))throw new Error("Choose a supported Royal Arena game.");
+ const user=auth.currentUser;if(!user||!targetUid||targetUid===user.uid)throw new Error("Choose an accepted friend.");
+ await ensureFriendship(targetUid);
+ const [mine,theirs]=await Promise.all([dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${targetUid}`)),dbSdk.get(dbSdk.ref(db,`friends/${targetUid}/${user.uid}`))]);
+ if(!mine.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
+ const roomId=dbSdk.push(dbSdk.ref(db,"matches")).key,now=Date.now(),profile=(await dbSdk.get(dbSdk.ref(db,"players/"+user.uid))).val()||{};
+ let code=null;
+ for(let attempt=0;attempt<25;attempt++){
+  const letters="ABCDEFGHJKLMNPQRSTUVWXYZ",digits="0123456789";
+  const candidate=Array.from({length:3},()=>letters[Math.floor(Math.random()*letters.length)]).join("")+Array.from({length:3},()=>digits[Math.floor(Math.random()*10)]).join("");
+  const reservation=await dbSdk.runTransaction(dbSdk.ref(db,"roomCodes/"+candidate),current=>current===null?{roomId,host:user.uid,at:now}:undefined,{applyLocally:false});
+  if(reservation.committed){code=candidate;break;}
+ }
+ if(!code)throw new Error("Could not reserve a private room code. Please retry.");
+ const name=String(profile.name||user.displayName||"Player").slice(0,18),format=gameType==="chess"?"1v1":gameType==="uno"?"4p":"1v1";
+ const room={host:user.uid,hostName:name,format,diceCount:1,visibility:"private",joinCode:code,status:"waiting",createdAt:now,players:{[user.uid]:{name,team:0,joinedAt:now}},gameType};
+ try{
+  await dbSdk.update(dbSdk.ref(db),{["matches/"+roomId]:room});
+  await dbSdk.set(dbSdk.ref(db,`challenges/${targetUid}/${roomId}`),{from:user.uid,fromName:name,roomId,at:now,gameType});
+ }catch(error){await dbSdk.remove(dbSdk.ref(db,"roomCodes/"+code)).catch(()=>{});throw error;}
+ return {roomId,code,name:mine.val()?.name||"your friend"};
+}
+export async function acceptBoardGameChallenge(roomId,gameType){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to accept this challenge.");
+ const challengeSnap=await dbSdk.get(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
+ if(!challengeSnap.exists())throw new Error("This challenge is no longer available.");
+ const invitation=challengeSnap.val(),codeSnap=await dbSdk.get(dbSdk.ref(db,"matches/"+roomId+"/joinCode")),code=codeSnap.val()||"";
+ await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/join",{code});
+ let started=null;
+ if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});else started=await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/start",{});
+ await dbSdk.remove(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
+ return {roomId,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
+}
+export async function boardGameAction(roomId,action){return apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);}
+export async function rollSnakeOnline(roomId){return apiPost("/api/matches/"+encodeURIComponent(roomId)+"/roll",{actionId:auth.currentUser.uid+"-"+crypto.randomUUID()});}
+export async function useSnakePower(roomId,powerIndex){return apiPost("/api/matches/"+encodeURIComponent(roomId)+"/power",{actionId:auth.currentUser.uid+"-"+crypto.randomUUID(),powerIndex});}
+export function watchSnakeMatch(roomId,callback){
+ return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),snap=>{if(snap.exists())callback(snap.val());});
+}
+export async function getBoardGameState(roomId){return apiGet("/api/board-games/"+encodeURIComponent(roomId)+"/state");}
+export function watchBoardGameState(roomId,callback){
+ return dbSdk.onValue(dbSdk.ref(db,`matches/${roomId}/gameState`),async snap=>{if(!snap.exists())return;try{callback(await getBoardGameState(roomId));}catch(error){callback({error:error.message});}});
+}
+
+export async function getAdminOverview(){
+ const user=auth.currentUser;if(!user||user.isAnonymous)throw new Error("Sign in with an administrator account.");
+ await user.reload();const fresh=auth.currentUser;if(!fresh?.emailVerified)throw new Error("Verify your email before using administration.");
+ const token=await fresh.getIdTokenResult(true),role=fresh.email?.toLowerCase()==="nzekwechinaza18@gmail.com"&&token.claims.email_verified===true?"super":token.claims.email_verified===true&&token.claims.admin===true?"admin":"none";
+ if(role==="none")throw new Error("This account does not have administrator permission.");
+ return {role,data:await apiGet("/api/admin/overview")};
+}
+export async function setAdminRole(email,action){
+ const access=await getAdminOverview();if(access.role!=="super")throw new Error("Only the verified super administrator can change admin roles.");
+ if(!["grant","revoke"].includes(action))throw new Error("Unsupported admin action.");
+ return apiPost("/api/admin/roles",{email:String(email||"").trim(),action});
+}
+export async function signOut(){return authSdk.signOut(auth);}
+export async function searchPlayers(term){
+ const value=String(term||"").trim().toLowerCase();if(value.length<3)throw new Error("Enter at least 3 characters.");
+ const snap=await dbSdk.get(dbSdk.ref(db,"players"));const all=snap.val()||{};
+ return Object.entries(all).filter(([uid,p])=>uid!==auth.currentUser?.uid&&((p.nameKey||"").includes(value)||String(p.friendCode||"").toLowerCase()===value)).slice(0,12).map(([uid,p])=>({uid,name:p.name||"Player",friendCode:p.friendCode||""}));
+}
+export async function sendFriendRequest(target){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to add friends.");
+ if(!target?.uid||target.uid===user.uid)throw new Error("Choose another player.");
+ const id=crypto.randomUUID().replaceAll("-","");const base=dbSdk.ref(db);
+ await dbSdk.set(dbSdk.child(base,`friendRequests/${target.uid}/${id}`),{from:user.uid,fromName:user.displayName||user.email?.split("@")[0]||"Player",at:Date.now()});
+ await dbSdk.set(dbSdk.child(base,`outgoingRequests/${user.uid}/${target.uid}`),{requestId:id,toName:target.name||"Player",at:Date.now()});
+ return id;
+}
+export function watchFriendRequests(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`friendRequests/${user.uid}`),snap=>callback(Object.entries(snap.val()||{}).map(([id,v])=>({id,...v}))));
+}
+export function watchPlayerPresence(uid,callback){
+ return dbSdk.onValue(dbSdk.ref(db,`presence/${uid}`),snap=>callback(snap.val()||{}));
+}
+export function firebaseStatus(){return {connected:!!auth,project:firebaseConfig.projectId,user:auth.currentUser||null};}
