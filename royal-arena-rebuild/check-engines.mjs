@@ -31,7 +31,7 @@ const u={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red",hands:
 const played=playUno(u,0,"red");assert.equal(played.hands[0].length,0);assert.equal(played.finished,true);assert.equal(played.winner,0);
 assert.throws(()=>drawUno({...u,turn:1},0),/not your turn/);
 
-// Chess: opening moves, legal move, turn change, and pinned-piece legality.
+// Chess: opening moves, legal move, turn change, and a constructed pinned-piece position.
 let c=createChessGame();
 assert.equal(chessLegalMoves(c,6,4).length,2);
 assert.equal(chessLegalMoves(c,7,1).length,2);
@@ -41,6 +41,14 @@ assert.ok(chessLegalMoves(c,cpuOpening.from[0],cpuOpening.from[1]).some(([r,col]
 
 c=moveChess(c,[6,4],[4,4]);assert.equal(c.board[4][4],"wP");assert.equal(c.turn,"b");
 assert.throws(()=>moveChess(c,[7,1],[5,1]),/Illegal chess move/);
+
+const pinned=createChessGame();
+pinned.board=Array.from({length:8},()=>Array(8).fill(null));
+pinned.board[7][4]="wK";pinned.board[0][0]="bK";pinned.board[0][4]="bR";pinned.board[6][4]="wR";
+pinned.turn="w";pinned.castling={wK:false,wQ:false,bK:false,bQ:false};pinned.enPassant=null;pinned.positionCounts={};pinned.finished=false;
+const pinnedMoves=chessLegalMoves(pinned,6,4);
+assert.ok(pinnedMoves.length>0,"the pinned rook must retain moves along the pin line");
+assert.ok(pinnedMoves.every(([,col])=>col===4),"a pinned rook must not move sideways and expose its king");
 
 // Chess must never permit capturing the opposing king.
 const kingsBoard=createChessGame();
@@ -65,10 +73,9 @@ assert.throws(()=>passUno(drawState),/must draw/);
 
 // Wild Draw Four is illegal when the player holds the active colour and challengeable.
 const illegalWild={...u0,turn:0,direction:1,discard:[{color:"red",value:"4"}],chosenColor:"red",drawPending:0,drawnCard:false,hands:[[{color:"wild",value:"wild4"},{color:"red",value:"9"}],[{color:"blue",value:"3"}]],drawPile:Array.from({length:12},(_,i)=>({color:"green",value:String(i%10)})),finished:false,unoCalled:{}};
-assert.throws(()=>playUno(illegalWild,0,"blue"),/only legal/,"Wild Draw Four must be blocked when matching colour is held");
-const challengeState={...illegalWild,hands:[[{color:"wild",value:"wild4"},{color:"blue",value:"9"}],[{color:"blue",value:"3"}]]};
-const wildFour=playUno(challengeState,0,"blue");
-wildFour.pendingWild4.illegal=true; // exercise the successful-challenge resolution branch
+assert.equal(canPlayUno(illegalWild.hands[0][0],illegalWild.discard.at(-1),illegalWild.chosenColor,illegalWild.hands[0]),true,"a Wild Draw Four bluff must remain playable so it can be challenged");
+const wildFour=playUno(illegalWild,0,"blue");
+assert.equal(wildFour.pendingWild4.illegal,true,"the engine must record an illegal Wild Draw Four from the actual hand");
 const challenged=challengeWildFour(wildFour,1);
 assert.equal(challenged.hands[0].length,5,"successful challenge gives four cards to the offender");
 assert.equal(challenged.turn,0,"successful challenge returns turn to the offender");
