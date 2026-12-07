@@ -408,3 +408,19 @@ body.light-arena .rank-ladder small,body.light-arena .feed-post small{color:#607
 .uno-screen .uno-card.wild{background:conic-gradient(#e23d4b 0 25%,#e8c43e 0 50%,#258d5d 0 75%,#2777cf 0);color:#fff}
 .uno-screen .uno-hand{overflow-x:auto;overflow-y:visible;padding:12px 4px 16px;scrollbar-width:thin}
 .uno-screen .uno-hand .uno-card{flex:0 0 48px;height:70px}
+
+
+/* Explicit light-mode surfaces for the redesigned match panels. */
+body.light-arena .snake-screen .snake-match-panel{background:linear-gradient(155deg,#fff0f6,#f8d2e2 56%,#f4c1d8);color:#593047;border-color:#fff}
+body.light-arena .snake-screen .snake-topbar b,body.light-arena .snake-screen .practice-heading{color:#65334c}
+body.light-arena .chess-screen .chess-match-panel{background:linear-gradient(180deg,#f5f0e4,#e4d7bd);color:#293c39;border-color:#9a7444}
+body.light-arena .chess-screen .chess-wood-header{background:linear-gradient(180deg,#c78a53,#87502e);color:#fff8e9}
+body.light-arena .chess-screen .chess-level-line small{color:#43534c}
+body.light-arena .chess-screen .player-bar{background:linear-gradient(100deg,#fff7e9,#e5d8c3);color:#3b403a;border-color:#b69a73}
+body.light-arena .chess-screen .player-bar small{color:#65756a}
+body.light-arena .chess-screen .match-actions .quiet-button{background:#f8ead3;color:#5e452f;border-color:#b69a73}
+body.light-arena .uno-screen .uno-match-panel{background:linear-gradient(155deg,#f5fbff,#e2eff7);color:#244157;border-color:#b6d0df}
+body.light-arena .uno-screen .uno-you-label{color:#244157}
+body.light-arena .uno-screen .uno-message,body.light-arena .uno-screen .muted{color:#4b6a7e}
+body.light-arena .uno-screen .hand-label{color:#244157}
+body.light-arena .uno-screen .uno-actions button:not(.primary){background:#fff;color:#29485d;border-color:#a9c5d6}
