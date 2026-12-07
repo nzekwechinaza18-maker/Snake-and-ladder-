@@ -4,11 +4,12 @@ This is a new application workspace, separate from the existing game and separat
 
 ## Product direction
 - Portrait-first, phone-native layout.
-- Eight user-supplied reference images are the visual source of truth: Chess (three references), UNO (two), Snake & Ladders setup (one), Snake & Ladders gameplay (one), and Royal Arena lobby/rewards (one).
-- All eight uploaded reference screenshots are now committed in `assets/references/` as JPG files and visually inspected. Their screen layouts have been translated into native mobile UI components; the screenshots themselves are not pasted over the game screens.
+- Nine user-supplied reference images are the visual source of truth: Chess (three references), UNO (two), Snake & Ladders setup (one), Snake & Ladders gameplay (one), shop/rewards (one), and the main social lobby (one).
+- The first eight uploaded reference screenshots are committed in `assets/references/` as JPG files and visually inspected. Their screen layouts have been translated into mobile UI components; screenshots must not be pasted over the game screens.
+- The ninth reference has now been supplied in chat. Its design requirements are recorded below; its image file still needs to be added to `assets/references/` before the repository can truthfully claim all nine image files are committed.
 - Preserve the agreed game modes, shared friends/challenges, Firebase-backed accounts and online play, room chat, and low-lag adaptive graphics.
 
-### Verified reference-file map
+### Verified first-eight reference-file map
 | Uploaded file | Screen design derived from it |
 |---|---|
 | `Screenshot_2026-12-03-15-20-17-459_com.android.vending.jpg` | Chess match: metallic pieces, wooden frame, board controls |
@@ -20,16 +21,29 @@ This is a new application workspace, separate from the existing game and separat
 | `Screenshot_2026-12-03-15-21-56-387_com.android.vending.jpg` | Shop, showroom and daily treats |
 | `Screenshot_2026-12-03-15-22-03-583_com.android.vending.jpg` | Pink Snake & Ladders race-to-100 match |
 
+### Ninth reference — social home and progression
+The ninth screenshot defines the overall Royal Arena home experience:
+- Top navigation: **For You**, **Friends**, **Chats**, **Call**. Replace the reference app's **Classes** tab with **Call**.
+- Bottom navigation: **Home**, **Progress**, **Arena**, **Ranks**, **Profile**. Replace **Study** with **Progress**.
+- Home feed: polished activity/result cards, rewards and streak panels, friend posts with add-friend actions, reactions/comments/share/save controls, class/event-style discovery cards adapted to Royal Arena games, and a prominent create-post action where supported.
+- Visual language: near-black warm background, deep red and burgundy surfaces, gold outlines/highlights, refined iconography, rounded cards, clear typography and carefully spaced portrait-first layout. Recreate the visual system with native components; do not use the screenshot as a flat background.
+- The navigation labels and order above are requirements, not suggestions.
+
+### Player progression and ranks
+Every newly registered player starts as **Fresher**. Players earn XP from match placements; first, second and third place must each award XP. Rank progression is:
+**Fresher → Beta → Alpha → Elite → Grandmaster → Legend**.
+Show current rank, XP earned, progress toward the next rank, and match-placement history in the **Progress** area. The **Ranks** area should explain the rank ladder and show the player's current standing. Exact XP awards and rank thresholds have not yet been specified, so do not invent fixed numbers; keep them configurable until agreed.
+
 ## Rebuild phases
 1. Establish the isolated app shell and screen map.
-2. Add the eight exact reference assets and implement their layouts across the corresponding screens.
+2. Add all nine exact reference assets and implement their layouts across the corresponding screens.
 3. Implement and test independent Snake & Ladders, Chess, and UNO engines.
 4. Connect authentication, profiles, friends, challenges, rooms, presence, chat, and server-authoritative match state.
-5. Implement music/settings/admin workflows.
+5. Implement music/settings/admin workflows and player XP/rank progression.
 6. Run automated checks, build the Android APK, and document real-device checks.
 
 ## Current state
-The eight uploaded reference files are present in the rewrite branch. A reference-led visual pass now adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The mobile shell and local practice foundation are in place. The isolated workspace now includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
+The first eight reference files are present in the rewrite branch. A reference-led visual pass adds the green player setup selector, pink Snake match treatment, metallic Chess board treatment, UNO event cards, and a dedicated shop/rewards screen. The ninth reference's social-home layout and progression rules have been documented here, but the ninth image binary has not yet been committed and the home/progress/rank screens must still be implemented and reviewed against it. The mobile shell and local practice foundation are in place. The isolated workspace includes Capacitor configuration and a GitHub Actions workflow intended to produce a debug-test APK. A successful Android debug build has been verified by CI; installation on a physical phone has not been verified. This is not a finished game and no APK is being advertised as ready. The existing production branch remains untouched.
 
 ## Implemented in the first development pass
 - A standalone local Snake & Ladders engine with overshoot handling, snake/ladder transitions, turn rotation and win detection.
@@ -43,13 +57,13 @@ The eight uploaded reference files are present in the rewrite branch. A referenc
 ## Not yet implemented or verified
 - Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
+- The ninth-reference social home, Progress, Ranks, XP awards and rank-threshold logic still need implementation.
 - Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
 - AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, signed release packaging and real-device verification remain future phases.
 - The Android debug workflow has produced a successful debug-test artifact on commit `84c3139513990f6fa9f8c00187e45096d6d19fd9`. This confirms compilation and artifact upload, not installation or release readiness.
-
 
 ### Additional local functionality
 - Snake & Ladders board now defines 15 snake routes, 15 ladder routes and five one-use power-ups. The serpentine board marks route starts; collected power-ups disappear and move the player forward three squares.
 - Snake player-count selection now creates a 2-, 3-, or 4-player local practice match with CPU opponents taking consecutive turns.
 - Sound, music, graphics-profile and light/dark preferences are saved locally on the device. Music playback and sound effects remain unimplemented and are clearly labelled as such.
-- The light theme and lightweight graphics preference are available in Settings.\n
+- The light theme and lightweight graphics preference are available in Settings.
