@@ -167,3 +167,17 @@ test("UNO uses a readable card-back draw pile and responsive hand", async ({ pag
   await page.locator("#drawUno").click();
   await expect(page.locator("#unoHand .uno-card")).toHaveCount(8);
 });
+
+test("Shop reference renders the reward card and four showroom destinations on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openApp(page);
+  await page.locator('.lobby-shortcuts [data-screen-target="shop"]').click();
+  await expect(page.locator('.screen[data-screen="shop"]')).toHaveClass(/active/);
+  await expect(page.locator(".shop-hero")).toBeVisible();
+  await expect(page.locator(".shop-grid .shop-tile")).toHaveCount(4);
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
