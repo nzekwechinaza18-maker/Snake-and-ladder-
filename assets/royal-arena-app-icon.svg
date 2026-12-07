@@ -1,29 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173f76"/><stop offset=".55" stop-color="#102b59"/><stop offset="1" stop-color="#081b3d"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1ad"/><stop offset=".5" stop-color="#f4c45e"/><stop offset="1" stop-color="#bd762c"/></linearGradient>
- <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4d4"/><stop offset="1" stop-color="#d8b77d"/></linearGradient>
- <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#1689e8"/><stop offset=".55" stop-color="#0750b8"/><stop offset="1" stop-color="#071b54"/></linearGradient>
+ <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff4ad"/><stop offset=".38" stop-color="#ffc83d"/><stop offset="1" stop-color="#b86b08"/></linearGradient>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#a7f34b"/><stop offset="1" stop-color="#087d42"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
 <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="256" r="205" fill="none" stroke="#67c8ef" stroke-width="7" opacity=".45"/>
-<ellipse cx="256" cy="420" rx="158" ry="28" fill="#020c20" opacity=".7" filter="url(#shadow)"/>
-<path d="M110 205 256 125 402 205 256 286Z" fill="#2e9b91" stroke="#9de9dc" stroke-width="8"/>
-<path d="M110 205 256 286 256 405 110 322Z" fill="#1c6e75" stroke="#9de9dc" stroke-width="8"/>
-<path d="M402 205 256 286 256 405 402 322Z" fill="#164f69" stroke="#9de9dc" stroke-width="8"/>
-<path d="m145 224 111-61 111 61-111 61Z" fill="#f8e9c7" stroke="#b98443" stroke-width="6"/>
-<path d="m145 224 111 61v87l-111-64Z" fill="#d8b77d" stroke="#a16b36" stroke-width="5"/>
-<path d="m367 224-111 61v87l111-64Z" fill="#b9935d" stroke="#8a5c31" stroke-width="5"/>
-<path d="M174 240 256 194 338 240 256 287Z" fill="none" stroke="#fff8e5" stroke-width="5" opacity=".9"/>
-<path d="m174 240 82 47v67l-82-47Z" fill="none" stroke="#fff8e5" stroke-width="4" opacity=".8"/>
-<path d="m338 240-82 47v67l82-47Z" fill="none" stroke="#fff8e5" stroke-width="4" opacity=".8"/>
-<g transform="translate(256 123)">
- <path d="m-72 9-17-57 51 28 38-52 38 52 51-28-17 57Z" fill="url(#gold)" stroke="#7a4a20" stroke-width="8" stroke-linejoin="round"/>
- <path d="M-66 12H66L55 36H-55Z" fill="#ffe7a0" stroke="#7a4a20" stroke-width="7"/>
- <circle cx="-89" cy="-49" r="9" fill="#fff4c5"/><circle cy="-73" r="10" fill="#fff4c5"/><circle cx="89" cy="-49" r="9" fill="#fff4c5"/>
+<circle cx="256" cy="246" r="204" fill="none" stroke="#6bcaff" stroke-width="8" opacity=".38"/>
+<circle cx="256" cy="246" r="185" fill="none" stroke="#ffe08a" stroke-width="5" opacity=".8"/>
+<ellipse cx="256" cy="431" rx="156" ry="22" fill="#00153c" opacity=".6" filter="url(#shadow)"/>
+<!-- ladder -->
+<g stroke="url(#gold)" stroke-width="15" stroke-linecap="round" fill="none">
+ <path d="M355 365 L423 115 M415 380 L482 130"/>
+ <path d="M374 296 L440 314 M386 247 L453 265 M400 197 L466 214 M413 151 L477 167"/>
 </g>
-<g transform="translate(336 324) rotate(12)">
- <rect x="-38" y="-42" width="76" height="76" rx="15" fill="url(#tile)" stroke="#fff3c9" stroke-width="7"/>
- <g fill="#18375a"><circle cx="-16" cy="-19" r="6"/><circle cx="16" cy="-19" r="6"/><circle r="6"/><circle cx="-16" cy="19" r="6"/><circle cx="16" cy="19" r="6"/></g>
+<!-- chess knight -->
+<path d="M150 381 Q164 346 182 320 L170 274 Q151 230 177 187 L206 137 Q219 113 249 117 L283 128 L304 105 L333 130 L326 166 Q355 187 360 228 L348 279 Q341 313 365 348 L379 381Z" fill="url(#gold)" stroke="#7b430b" stroke-width="12" stroke-linejoin="round"/>
+<path d="M204 177 Q228 152 268 158 L288 184 L267 205 L229 202 L218 229 Q248 224 273 241 L290 272 L252 292 L211 273 L190 245Z" fill="#fff0a2" opacity=".9"/>
+<path d="M286 158 L311 137 L318 169 L297 190Z" fill="#143d79"/>
+<circle cx="280" cy="211" r="9" fill="#102c57"/>
+<path d="M170 376 Q256 353 373 376 L397 407 Q266 430 133 407Z" fill="#092e70" stroke="url(#gold)" stroke-width="10"/>
+<!-- snake wrapping base -->
+<path d="M93 320 C115 253 177 265 215 306 C257 351 312 355 351 316 C382 285 420 295 427 329 C435 366 385 389 341 377 C286 362 255 409 197 409 C141 409 95 382 93 320Z" fill="none" stroke="#075d35" stroke-width="40" stroke-linecap="round"/>
+<path d="M93 320 C115 253 177 265 215 306 C257 351 312 355 351 316 C382 285 420 295 427 329 C435 366 385 389 341 377 C286 362 255 409 197 409 C141 409 95 382 93 320Z" fill="none" stroke="url(#green)" stroke-width="29" stroke-linecap="round"/>
+<path d="M96 315 Q102 286 128 279" fill="none" stroke="#d5ff8b" stroke-width="7" stroke-linecap="round"/>
+<!-- snake head -->
+<path d="M82 312 Q56 283 70 257 Q85 231 118 244 Q145 254 143 284 Q140 315 111 326Z" fill="url(#green)" stroke="#075d35" stroke-width="8"/>
+<ellipse cx="91" cy="267" rx="8" ry="12" fill="#fff"/><ellipse cx="121" cy="271" rx="8" ry="12" fill="#fff"/>
+<circle cx="93" cy="270" r="4" fill="#102b45"/><circle cx="123" cy="274" r="4" fill="#102b45"/>
+<path d="M99 302 Q115 309 131 297" fill="none" stroke="#b82036" stroke-width="7" stroke-linecap="round"/>
+<!-- crown -->
+<path d="M185 112 L169 65 L214 89 L256 40 L294 89 L343 64 L326 118Z" fill="url(#gold)" stroke="#8c5109" stroke-width="9" stroke-linejoin="round"/>
+<path d="M186 111 L326 111 L316 137 L197 137Z" fill="#ffdb67" stroke="#8c5109" stroke-width="8"/>
+<circle cx="169" cy="63" r="12" fill="#fff1a0"/><circle cx="256" cy="38" r="13" fill="#fff1a0"/><circle cx="344" cy="62" r="12" fill="#fff1a0"/>
+<path d="M238 91 L256 72 L274 91 L256 108Z" fill="#1478dc" stroke="#fff0aa" stroke-width="5"/>
+<!-- tabletop game tiles -->
+<g stroke="#fff3c4" stroke-width="7" stroke-linejoin="round">
+ <rect x="353" y="390" width="57" height="73" rx="10" fill="#e9434b" transform="rotate(-13 381 426)"/>
+ <rect x="411" y="383" width="57" height="73" rx="10" fill="#f8c43e" transform="rotate(10 439 419)"/>
 </g>
+<path d="M378 410 L389 430 L366 430Z" fill="#fff"/>
+<circle cx="432" cy="406" r="5" fill="#8b3b11"/><circle cx="449" cy="424" r="5" fill="#8b3b11"/><circle cx="432" cy="441" r="5" fill="#8b3b11"/>
 </svg>
