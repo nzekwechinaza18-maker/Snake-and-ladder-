@@ -129,7 +129,7 @@ function attacked(b,r,c,by){
  const pawnDir=by==="w"?-1:1;
  for(const dc of [-1,1])if(inside(r-pawnDir,c+dc)&&b[r-pawnDir][c+dc]===by+"P")return true;
  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(inside(r+dr,c+dc)&&b[r+dr][c+dc]===by+"N")return true;
- for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]){let rr=r+dr,cc=c+dc,dist=1;while(inside(rr,cc)){const p=b[rr][cc];if(p){if(colorOf(p)===by&&(typeOf(p)==="Q"||(dist===1&&(typeOf(p)==="K"||((dr===0||dc===0)?typeOf(p)==="R":typeOf(p)==="B")))))return true;break;}rr+=dr;cc+=dc;dist++;}}
+ for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]){let rr=r+dr,cc=c+dc,dist=1;while(inside(rr,cc)){const p=b[rr][cc];if(p){if(colorOf(p)===by&&(typeOf(p)==="Q"||(dist===1&&typeOf(p)==="K")||((dr===0||dc===0)&&typeOf(p)==="R")||((dr!==0&&dc!==0)&&typeOf(p)==="B")))return true;break;}rr+=dr;cc+=dc;dist++;}}
  return false;
 }
 function kingPos(b,color){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===color+"K")return [r,c];return null;}
