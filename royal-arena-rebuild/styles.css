@@ -182,3 +182,12 @@ body.light-arena .chess-match-panel{background:#f9fbf5;color:#20372d;border-colo
 body.light-arena .turn-pill{color:#845b1e;border-color:#c7a56b}
 .snake-board-frame{transform:perspective(900px) rotateX(2.8deg);box-shadow:0 16px 0 #573b3c,0 22px 28px #0008,inset 0 0 0 2px #fff0}
 .chess-board{transform:perspective(900px) rotateX(2.4deg);box-shadow:0 12px 0 #1b332f,0 17px 22px #0007}
+
+/* Metallic raised chessmen and glossy player tokens inspired by the supplied board references. */
+.chess-square.piece-white{color:#f7f0df!important;text-shadow:0 1px 0 #fff,0 2px 1px #b6a27c,0 4px 2px #675f50,0 7px 6px #0009!important;filter:drop-shadow(0 2px 1px #0008)}
+.chess-square.piece-black{color:#303b3b!important;text-shadow:0 1px 0 #a6b0aa,0 2px 1px #151d1d,0 5px 4px #000,0 8px 6px #0009!important;filter:drop-shadow(0 3px 2px #0009)}
+.chess-square.piece-white,.chess-square.piece-black{font-family:"Noto Sans Symbols 2","DejaVu Sans",serif;font-weight:900}
+.token{border:1px solid #fff9;background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#f8d977,#b87922);box-shadow:inset 0 1px 2px #fff9,0 2px 4px #0009}
+.token-1{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#ff9cae,#ad3154)}
+.token-2{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#8ed5ff,#2761a6)}
+.token-3{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#a9e7a0,#367a42)}
