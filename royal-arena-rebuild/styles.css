@@ -191,3 +191,28 @@ body.light-arena .turn-pill{color:#845b1e;border-color:#c7a56b}
 .token-1{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#ff9cae,#ad3154)}
 .token-2{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#8ed5ff,#2761a6)}
 .token-3{background:radial-gradient(circle at 32% 25%,#fff9,transparent 38%),linear-gradient(145deg,#a9e7a0,#367a42)}
+
+/* Reference-led game worlds: jungle setup, candy-race board, royal chess club, ocean UNO. */
+.snake-screen{background:linear-gradient(180deg,#f7b4cd 0%,#f9d2df 38%,#f3aac8 100%);color:#3e2632;border-radius:22px;padding:14px 10px 20px;margin-top:8px}
+.snake-screen .back-button{color:#573246}
+.snake-screen .game-heading h1,.snake-screen .game-heading p:not(.kicker){color:#512e40}
+.snake-screen .kicker{color:#7b3b57}
+.snake-screen .reference-setup-panel{background:radial-gradient(ellipse at 80% 10%,#78ad77 0,transparent 45%),linear-gradient(145deg,#164b38,#286d49 55%,#123c30);color:#fff3d7;border:4px solid #70492f;box-shadow:0 9px 0 #533625,0 14px 24px #0005}
+.snake-screen .reference-setup-panel .kicker{color:#f5d88c}
+.snake-screen .choice-chip{background:#fff8e8;color:#49312a;border-color:#d9c8a4}
+.snake-screen .choice-chip.selected{background:#1d6748;color:#fff7df}
+.snake-screen .snake-board-frame{background:linear-gradient(145deg,#ffd8e6,#ee9fbd);border:7px solid #8c503e;border-radius:13px;box-shadow:0 13px 0 #623d31,0 20px 24px #0006,inset 0 0 0 3px #fff1df}
+.snake-screen .snake-track{background:#a85d77;border-radius:5px}
+.snake-screen .track-cell,.snake-screen .track-cell:nth-child(4n),.snake-screen .track-cell:nth-child(4n+1){background:linear-gradient(145deg,#fff0f4,#f2c4d2);color:#6d3c50}
+.snake-screen .dice-cube{background:linear-gradient(145deg,#fff,#f1d9bd);border:2px solid #a56a54;color:#4d3030;box-shadow:0 5px 0 #8d5549,0 8px 12px #0004}
+.chess-screen{background:radial-gradient(ellipse at 50% 20%,#1d5755,#0b2529 75%);border-radius:22px;padding:12px 10px 20px;margin-top:8px}
+.chess-screen .chess-banner{border-radius:15px;box-shadow:0 7px 0 #071a1d,0 12px 20px #0005}
+.chess-screen .board-wrap{border-radius:10px}
+.uno-screen{background:radial-gradient(ellipse at 50% 8%,#225e86,#102b48 68%);border-radius:22px;padding:12px 10px 20px;margin-top:8px}
+.uno-screen .uno-banner{border-radius:16px;box-shadow:0 8px 0 #0a223b,0 14px 22px #0006}
+.uno-screen .uno-table{background:radial-gradient(ellipse,#2b7693,#123e5b 62%,#0d2b48);border-radius:22px}
+.uno-screen .uno-hand{justify-content:center;gap:8px}
+.uno-screen .uno-hand .uno-card{flex-basis:50px;height:74px}
+body.light-arena .snake-screen{background:linear-gradient(180deg,#fff0f5,#f8dce7);color:#4a2e3a}
+body.light-arena .chess-screen{background:linear-gradient(180deg,#e2f0e7,#c5ded2);color:#233d31}
+body.light-arena .uno-screen{background:linear-gradient(180deg,#e6f3ff,#d3e9f6);color:#17344a}
