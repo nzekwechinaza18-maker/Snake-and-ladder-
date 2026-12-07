@@ -80,7 +80,7 @@ const oneCard={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red",
 const leftOne=playUno(oneCard,0,"red");
 assert.equal(leftOne.unoWindow.player,0);
 const caught=catchUno(leftOne,1);
-assert.equal(caught.hands[0].length,2,"uncalled UNO must incur two cards");
+assert.equal(caught.hands[0].length,3,"uncalled UNO must incur two cards");
 const called=callUno(leftOne,0);
 assert.equal(called.unoWindow,null,"calling UNO closes the catch window");
 assert.throws(()=>catchUno(called,1),/no player/);
