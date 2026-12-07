@@ -54,15 +54,40 @@ function renderSnake(){
  document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";
  document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":snake.history.at(-1).kind==="powerup"?"Power-up collected! Move forward three squares.":"Token moved.")):"Roll to move. First to 100 wins.";
 }
+let activeOnlineRoomId=null, stopOnlineSnake=null, lastRecordedSnakeRoom=null;
+function renderOnlineSnake(state){
+ const track=document.getElementById("snakeTrack");if(!track)return;track.innerHTML="";
+ for(let row=9;row>=0;row--){for(let col=0;col<10;col++){
+  const n=row*10+(row%2?10-col:col+1),cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
+  if(SNAKES[n])cell.classList.add("snake-start");if(LADDERS[n])cell.classList.add("ladder-start");
+  (state.players||[]).forEach((player,index)=>{if(Number(player.position)===n){const token=document.createElement("i");token.className="token token-"+index;token.textContent=player.name?.slice(0,1)||"P";cell.append(token);}});
+  track.append(cell);
+ }}
+ const current=state.players?.[state.current],winner=state.players?.find(p=>p.uid===state.winnerUid);
+ document.getElementById("snakeTurn").textContent=state.finished?(winner?.name||"Player")+" wins":(current?.name||"Player")+"'s turn";
+ document.getElementById("snakeMessage").textContent=state.finished?"Match complete. Recording verified placement XP…":("Online match · Last roll: "+(state.lastRoll||"—")+". "+(state.lastAction?.effect?.type||"Waiting for next move."));
+ if(state.finished&&activeOnlineRoomId&&lastRecordedSnakeRoom!==activeOnlineRoomId){
+  const room=activeOnlineRoomId;lastRecordedSnakeRoom=room;
+  cloud.recordSnakeMatch(room).then(()=>announce("Match result verified. Your XP and rank have been updated.")).catch(error=>{lastRecordedSnakeRoom=null;announce(error.message||"Match result could not be recorded yet.");});
+ }
+}
+function activateOnlineSnake(roomId){
+ if(stopOnlineSnake){try{stopOnlineSnake();}catch{}stopOnlineSnake=null;}
+ activeOnlineRoomId=roomId;lastRecordedSnakeRoom=null;showScreen("snake");
+ stopOnlineSnake=cloud.watchSnakeMatch(roomId,state=>renderOnlineSnake(state));
+ announce("Online Snake room connected. Waiting for the other player or the next turn.");
+}
 function runCpuTurns(){
  if(snake.finished||snake.turn===0){renderSnake();return;}
  setTimeout(()=>{if(!snake.finished&&snake.turn!==0){snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();}},420);
 }
 document.getElementById("rollDice").addEventListener("click",()=>{
+ if(activeOnlineRoomId){cloud.rollSnakeOnline(activeOnlineRoomId).then(result=>{document.getElementById("diceValue").textContent=result.roll||"—";}).catch(error=>announce(error.message||"Online dice roll failed."));return;}
  if(snake.finished||snake.turn!==0)return;
  snake=rollSnake(snake);if(preferences.sfx)playSfx("dice");document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();
 });
 document.getElementById("resetSnake").addEventListener("click",()=>{
+ if(activeOnlineRoomId){announce("An online match cannot be restarted from the local practice control.");return;}
  snake=createSnakeGame(playerNames.slice(0,selectedPlayers));document.getElementById("diceValue").textContent="—";renderSnake();
 });
 renderSnake();
