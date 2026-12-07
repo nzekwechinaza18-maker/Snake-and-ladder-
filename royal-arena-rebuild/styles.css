@@ -155,3 +155,30 @@ body.light-arena .uno-table{background:radial-gradient(ellipse,#d7eee0,#a8d0bd 6
 body.light-arena .uno-pile{border-color:#fff;background:repeating-linear-gradient(45deg,#264f78 0 5px,#386b94 5px 10px)}
 body.light-arena .snake-board-label,body.light-arena .board-legend{color:#49353b}
 @media(prefers-reduced-motion:reduce){.chess-square{transition:none}}
+
+/* Complete light-mode surfaces across lobby, game rooms and utility screens. */
+body.light-arena .social-tabs{background:#edf4edee;border-color:#c7d6c9}
+body.light-arena .social-tabs button{color:#587064}
+body.light-arena .social-tabs button.selected{color:#98691f}
+body.light-arena .feed-post,body.light-arena .feed-result,body.light-arena .daily-strip,
+body.light-arena .club-feature,body.light-arena .practice-panel,body.light-arena .utility-card,
+body.light-arena .lobby-shortcuts button{background:linear-gradient(145deg,#fffdf5,#e5eee5);color:#21382e;border-color:#c6d6c9;box-shadow:0 5px 14px #263b2c18}
+body.light-arena .feed-post p,body.light-arena .feed-post small,body.light-arena .feed-result small,
+body.light-arena .daily-strip small,body.light-arena .club-feature small,body.light-arena .utility-card p,
+body.light-arena .lobby-shortcuts small{color:#5c7467}
+body.light-arena .section-heading h2,body.light-arena .utility-screen h1,
+body.light-arena .game-heading h1,body.light-arena .match-topline b{color:#20372d}
+body.light-arena .player-bar,body.light-arena .opponent-bar{background:#f5f8f0;color:#263b30;border-color:#cbd9cc}
+body.light-arena .player-bar small,body.light-arena .player-clock{color:#607568}
+body.light-arena .muted{color:#607568}
+body.light-arena .settings-row{border-color:#d4dfd4}
+body.light-arena .settings-row small{color:#63786b}
+body.light-arena .practice-panel button,body.light-arena .button-stack button,
+body.light-arena .utility-card button,body.light-arena .uno-actions button{background:#e4eee5;color:#294333;border-color:#b9cdbd}
+body.light-arena .uno-mode-row .mode-chip{color:#425c4d;border-color:#b8cbbd}
+body.light-arena .uno-player{color:#24392f}
+body.light-arena .uno-player small{color:#647a6d}
+body.light-arena .chess-match-panel{background:#f9fbf5;color:#20372d;border-color:#c7d5c8}
+body.light-arena .turn-pill{color:#845b1e;border-color:#c7a56b}
+.snake-board-frame{transform:perspective(900px) rotateX(2.8deg);box-shadow:0 16px 0 #573b3c,0 22px 28px #0008,inset 0 0 0 2px #fff0}
+.chess-board{transform:perspective(900px) rotateX(2.4deg);box-shadow:0 12px 0 #1b332f,0 17px 22px #0007}
