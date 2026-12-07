@@ -16,6 +16,6 @@ assert.match(app, /cloud\.sendBoardGameChallenge\(/, "The friends flow must crea
 assert.match(firebase, /\/api\/matches\/.*\/join/, "Challenge acceptance must join the server room");
 assert.match(firebase, /\/api\/board-games\/.*\/start/, "Chess and UNO acceptance must start the server board game");
 assert.match(firebase, /\/api\/matches\/.*\/start/, "Snake acceptance must start the server match");
-assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/, "Live API requests must bypass the offline static cache");
+assert.ok(worker.includes('url.pathname.includes("/api/")'), "Live API requests must bypass the offline static cache");
 
 console.log("Royal Arena integration smoke checks passed: all three game challenge controls route to the shared online friend flow.");
