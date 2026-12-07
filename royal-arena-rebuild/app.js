@@ -129,7 +129,14 @@ function renderOnlineChess(){
 async function clickOnlineChessSquare(square){
  if(!onlineChessPick){onlineChessPick=square;renderOnlineChess();return;}
  const from=onlineChessPick;onlineChessPick=null;if(from===square){renderOnlineChess();return;}
- try{await sendOnlineBoardAction({kind:"move",from,to:square});}catch(error){announce(error.message||"That chess move was not accepted.");renderOnlineChess();}
+ const fenRows=(activeOnlineBoard?.state?.fen||"").split(" ")[0].split("/");
+ const row=fenRows[Number(square[1])?8-Number(square[1]):0]||"";
+ let expanded="";for(const ch of row){if(/[1-8]/.test(ch))expanded+=".".repeat(Number(ch));else expanded+=ch;}
+ const sourceRow=fenRows[8-Number(from[1])]||"";let sourceExpanded="";for(const ch of sourceRow){if(/[1-8]/.test(ch))sourceExpanded+=".".repeat(Number(ch));else sourceExpanded+=ch;}
+ const sourcePiece=sourceExpanded["abcdefgh".indexOf(from[0])];
+ const promotes=sourcePiece==="P"&&square[1]==="8"||sourcePiece==="p"&&square[1]==="1";
+ const commit=async promotion=>{try{await sendOnlineBoardAction({kind:"move",from,to:square,...(promotion?{promotion:promotion.toLowerCase()}: {})});}catch(error){announce(error.message||"That chess move was not accepted.");renderOnlineChess();}};
+ if(promotes)chooseChessPromotion(commit);else await commit(null);
 }
 function renderOnlineUno(){
  const state=activeOnlineBoard?.state;if(!state)return;const top=state.topCard;
@@ -161,11 +168,28 @@ function runChessCpu(){
  const chosen=(captureMoves.length?captureMoves:moves)[Math.floor(Math.random()*(captureMoves.length?captureMoves.length:moves.length))];
  chess=moveChess(chess,chosen.from,chosen.to);chessPick=null;renderChess();
 }
+function chooseChessPromotion(onChoose){
+ const layer=document.createElement("div");layer.className="overlay";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Choose promotion piece");
+ const panel=document.createElement("section");panel.className="modal";
+ const heading=document.createElement("h2");heading.textContent="Promote your pawn";
+ const description=document.createElement("p");description.textContent="Choose the piece your pawn becomes.";
+ const choices=document.createElement("div");choices.className="choice";
+ [["Q","QUEEN"],["R","ROOK"],["B","BISHOP"],["N","KNIGHT"]].forEach(([piece,label])=>{
+  const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;
+  button.addEventListener("click",()=>{layer.remove();onChoose(piece);});choices.append(button);
+ });
+ panel.append(heading,description,choices);layer.append(panel);document.body.append(layer);
+}
 function clickChess(r,c){
  if(chess.turn!=="w")return;
  if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c)){
-  chess=moveChess(chess,chessPick,[r,c]);if(preferences.sfx)playSfx("move");chessPick=null;renderChess();
-  if(chess.turn==="b")setTimeout(runChessCpu,450);
+  const from=chessPick,piece=chess.board[from[0]][from[1]],promotes=piece==="wP"&&r===0;
+  const commit=promotion=>{
+   try{chess=moveChess(chess,from,[r,c],promotion||"Q");if(preferences.sfx)playSfx("move");chessPick=null;renderChess();if(chess.turn==="b")setTimeout(runChessCpu,450);}
+   catch(error){announce(error.message||"That chess move could not be made.");renderChess();}
+  };
+  chessPick=null;
+  if(promotes)chooseChessPromotion(commit);else commit("Q");
  }else if(chess.board[r][c]?.[0]===chess.turn){
   chessPick=[r,c];chess={...chess,selected:[r,c],legal:chessLegalMoves(chess,r,c)};renderChess();
  }else{chessPick=null;chess={...chess,legal:[]};renderChess();}
