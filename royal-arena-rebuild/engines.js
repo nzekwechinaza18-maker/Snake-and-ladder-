@@ -100,7 +100,7 @@ export function passUno(state,player=state.turn){
  if(!g.drawnCard)throw new Error("You must draw before passing");
  advanceUno(g);g.message="Turn passed";return g;
 }
-export function callUno(state,player=state.turn){
+export function callUno(state,player=state.unoWindow?.player??state.turn){
  const g={...state,unoCalled:{...(state.unoCalled||{})}};
  if(g.finished||!g.unoWindow||g.unoWindow.player!==player)throw new Error("There is no UNO call to make");
  g.unoCalled[player]=true;g.unoWindow=null;g.message="UNO called!";return g;
