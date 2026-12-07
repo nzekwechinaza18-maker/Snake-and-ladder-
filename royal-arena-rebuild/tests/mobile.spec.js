@@ -109,3 +109,9 @@ test("screen navigation produces no uncaught browser errors or same-origin 404s"
   expect(errors).toEqual([]);
   expect(missing).toEqual([]);
 });
+
+test("does not render escaped newline artifacts as visible text", async ({ page }) => {
+  await openApp(page);
+  const bodyText = await page.locator("body").innerText();
+  expect(bodyText).not.toContain("\\n");
+});
