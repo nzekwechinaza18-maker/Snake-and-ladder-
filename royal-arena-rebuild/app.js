@@ -242,11 +242,18 @@ function profileMarkup(){
 }
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderProfile(){setSection('profile',profileMarkup());}
+async function openAdminChat(playerUid,playerName){
+ try{
+  const result=await cloud.getAdminConversation(signedInUser.uid,playerUid),messages=result.messages||[];
+  const list=messages.map(m=>'<div class="royal-message '+(m.uid===signedInUser.uid?'mine':'')+'"><b>'+safeText(m.name||'Player')+'</b><p>'+safeText(m.text)+'</p><small>'+new Date(Number(m.at)||Date.now()).toLocaleString()+'</small></div>').join('')||'<p class="muted">No messages yet. Send the first message.</p>';
+  setSection('profile','<button class="back-button" data-open-admin>← ADMINISTRATION</button><p class="kicker">ADMIN CONTACT</p><h1>'+safeText(playerName)+'</h1><div class="utility-card"><div class="royal-message-list">'+list+'</div><form id="royalAdminChatForm" class="royal-form"><input name="message" maxlength="240" placeholder="Message this player…" required><button class="primary">SEND</button></form></div>');
+ }catch(error){announce(error.message||'Admin conversation could not be opened.');}
+}
 async function openAdminPanel(){
  try{
   const access=await cloud.getAdminOverview();adminEnabled=true;adminRole=access.role;
   const data=access.data||{},online=data.online||[],leaders=data.leaderboard||[],admins=data.admins||[];
-  const onlineHtml=online.length?online.slice(0,30).map(p=>'<div class="royal-friend"><b>'+safeText(p.name)+'</b><small>Online</small></div>').join(''):'<p class="muted">No players currently online.</p>';
+  const onlineHtml=online.length?online.slice(0,30).map(p=>'<div class="royal-friend"><div><b>'+safeText(p.name)+'</b><small>Online</small></div><div class="royal-challenge"><button class="secondary" data-admin-call="'+safeText(p.uid)+'" data-admin-name="'+safeText(p.name)+'">CALL</button><button class="secondary" data-admin-message="'+safeText(p.uid)+'" data-admin-name="'+safeText(p.name)+'">MESSAGE</button></div></div>').join(''):'<p class="muted">No players currently online.</p>';
   const leadersHtml=leaders.length?leaders.slice(0,20).map(p=>'<div class="royal-friend"><div><b>#'+p.rank+' '+safeText(p.name)+'</b><small>'+p.wins+' wins · '+p.losses+' losses</small></div><strong>'+p.elo+' ELO</strong></div>').join(''):'<p class="muted">No leaderboard records yet.</p>';
   const adminsHtml=admins.length?admins.map(p=>'<div class="royal-friend"><div><b>'+safeText(p.email||p.uid)+'</b><small>Administrator</small></div>'+(adminRole==='super'?'<button class="secondary" data-revoke-admin="'+safeText(p.email)+'">REVOKE</button>':'')+'</div>').join(''):'<p class="muted">No additional administrators.</p>';
   setSection('profile','<button class="back-button" data-screen-target="profile">← PROFILE</button><p class="kicker">ROYAL ARENA CONTROL</p><h1>Administration</h1><div class="utility-card"><h2>Live overview</h2><p>'+Number(data.onlineCount||0)+' players online · '+Number(data.liveMatchCount||0)+' live matches · '+Number(data.matchCount||0)+' total rooms</p></div><div class="utility-card"><h2>Online players</h2>'+onlineHtml+'</div><div class="utility-card"><h2>Leaderboard</h2>'+leadersHtml+'</div><div class="utility-card"><h2>Administrators</h2>'+adminsHtml+'</div>'+(adminRole==='super'?'<div class="utility-card"><h2>Manage administrator access</h2><form id="royalAdminRoleForm" class="royal-form"><input name="email" type="email" placeholder="Verified player email" required><select name="action"><option value="grant">Grant administrator</option><option value="revoke">Revoke administrator</option></select><button class="primary">APPLY ROLE CHANGE</button></form><p class="muted">Only verified accounts can be appointed. The Super Admin role cannot be changed.</p></div>':''));
@@ -300,6 +307,12 @@ document.addEventListener('submit',async event=>{
   try{if(feedback)feedback.textContent='Connecting securely…';if(button?.value==='register')await cloud.register(data.get('email'),data.get('password'),data.get('playerName'));else await cloud.signIn(data.get('email'),data.get('password'));announce('Account action completed.');}
   catch(error){if(feedback)feedback.textContent=error.message||'Could not complete account action.';}
  }
+ if(event.target.id==='royalAdminChatForm'){
+  event.preventDefault();const playerUid=window.__royalAdminChatPlayer;if(!playerUid)return;
+  const data=new FormData(event.target);
+  try{await cloud.sendAdminMessage(signedInUser.uid,playerUid,data.get('message'));await openAdminChat(playerUid,window.__royalAdminChatName||'Player');}
+  catch(error){announce(error.message||'Admin message could not be sent.');}
+ }
  if(event.target.id==='royalAdminRoleForm'){
   event.preventDefault();if(!cloud||adminRole!=='super')return;
   const data=new FormData(event.target);
@@ -321,8 +334,10 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]'),adminCall=event.target.closest('[data-admin-call]'),adminMessage=event.target.closest('[data-admin-message]');
  try{
+  if(adminCall){if(typeof window.royalVoiceCallFriend!=='function'||typeof window.__royalAdminCallPlayer!=='function')throw new Error('Admin calling is still starting.');await window.__royalAdminCallPlayer(adminCall.dataset.adminCall,adminCall.dataset.adminName||'Player');showScreen('call');}
+  if(adminMessage){window.__royalAdminChatPlayer=adminMessage.dataset.adminMessage;window.__royalAdminChatName=adminMessage.dataset.adminName||'Player';await openAdminChat(window.__royalAdminChatPlayer,window.__royalAdminChatName);}
   if(acceptChallenge){
    const joined=await cloud.acceptBoardGameChallenge(acceptChallenge.dataset.acceptChallenge,acceptChallenge.dataset.gameType);
    window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:joined.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));
