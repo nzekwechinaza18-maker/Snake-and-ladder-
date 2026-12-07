@@ -20,6 +20,7 @@ const mime = {
 http.createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    if (pathname === "/favicon.ico") { res.writeHead(204).end(); return; }
     const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     const target = path.resolve(root, relative);
     if (target !== root && !target.startsWith(root + path.sep)) {
