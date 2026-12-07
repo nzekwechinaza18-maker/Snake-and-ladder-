@@ -429,3 +429,19 @@ body.light-arena .uno-screen .uno-actions button:not(.primary){background:#fff;c
 .chess-screen .board-wrap{transform:none!important;transform-origin:center center;border-bottom-width:9px}
 .chess-screen .chess-board{box-sizing:border-box;width:100%;height:auto;aspect-ratio:1/1;min-width:0;min-height:0}
 .chess-screen .chess-square{box-sizing:border-box;min-width:0;min-height:0}
+
+.uno-screen .uno-opponents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:5px 0 12px}
+.uno-screen .uno-opponent{position:relative;min-width:0;display:grid;justify-items:center;gap:3px;padding:7px 3px 8px;border-radius:13px;background:linear-gradient(145deg,#fff4e7,#d9d9e7);border:1px solid #fff;box-shadow:0 3px 0 #7e7584;color:#263a55}
+.uno-screen .uno-opponent>div:not(.uno-opponent-fan){display:grid;justify-items:center;gap:2px;min-width:0}
+.uno-screen .uno-opponent b{font-size:8px;letter-spacing:.3px;white-space:nowrap}
+.uno-screen .uno-opponent small{font-size:7px;color:#65718a}
+.uno-opponent-avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;border:2px solid #fff;color:#fff;font-size:13px;font-weight:1000;box-shadow:0 2px 4px #0004}
+.avatar-william{background:linear-gradient(145deg,#54bfe8,#2369a9)}
+.avatar-nelson{background:linear-gradient(145deg,#e67e86,#a83958)}
+.avatar-milo{background:linear-gradient(145deg,#a88fe6,#594a9a)}
+.uno-opponent-fan{height:20px;display:flex;justify-content:center;align-items:flex-end}
+.uno-opponent-fan i{width:11px;height:17px;margin-left:-3px;border:1px solid #fff;border-radius:3px;background:linear-gradient(145deg,#172b58,#0b1535);box-shadow:0 1px 2px #0006;transform:rotate(-12deg)}
+.uno-opponent-fan i:nth-child(2){transform:rotate(0);background:linear-gradient(145deg,#cb334d,#74203d)}
+.uno-opponent-fan i:nth-child(3){transform:rotate(12deg);background:linear-gradient(145deg,#2466b9,#14315d)}
+body.light-arena .uno-screen .uno-opponent{background:linear-gradient(145deg,#fff,#e4edf4);color:#263a55;border-color:#c7d7e5}
+body.light-arena .uno-screen .uno-opponent small{color:#65718a}
