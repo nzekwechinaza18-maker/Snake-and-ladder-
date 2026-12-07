@@ -59,7 +59,7 @@
     "matches": {
       "$matchId": {
         ".read": "auth != null && (data.child('visibility').val() === 'public' || data.child('host').val() === auth.uid || data.child('players').child(auth.uid).exists() || (data.child('joinCode').exists() && root.child('roomCodes').child(data.child('joinCode').val()).child('roomId').val() === $matchId))",
-        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid && newData.child('status').val() === 'waiting' && !newData.child('gameState').exists() && newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() <= 4",
+        ".write": "auth != null && !data.exists() && newData.child('host').val() === auth.uid && newData.child('status').val() === 'waiting' && !newData.child('gameState').exists() && newData.child('players').child(auth.uid).exists()",
         "players": {
           "$playerUid": {
             ".write": "false",
