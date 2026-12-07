@@ -132,14 +132,14 @@ async function clickOnlineChessSquare(square){
  try{await sendOnlineBoardAction({kind:"move",from,to:square});}catch(error){announce(error.message||"That chess move was not accepted.");renderOnlineChess();}
 }
 function renderOnlineUno(){
- const state=activeOnlineBoard?.state;if(!state)return;const top=state.discard?.at(-1);
+ const state=activeOnlineBoard?.state;if(!state)return;const top=state.topCard;
  const topEl=document.getElementById("unoTopCard");topEl.className="uno-card "+(top?.color||"wild");topEl.textContent=String(top?.value||"").toUpperCase();
  const meIndex=state.players?.findIndex(p=>p.uid===signedInUser?.uid)??-1;
- document.getElementById("unoOpponentCount").textContent=(state.players||[]).filter((p,i)=>i!==meIndex).map(p=>p.cardCount).join(" / ");
+ document.getElementById("unoOpponentCount").textContent=(state.handCounts||[]).filter((n,i)=>i!==meIndex).join(" / ");
  document.getElementById("unoStatus").textContent=state.finished?(state.winnerUid===signedInUser?.uid?"You win!":"Match complete"):(state.current===meIndex?"Your turn":(state.players?.[state.current]?.name||"Opponent")+"'s turn");
  document.getElementById("unoMessage").textContent=state.finished?"Match complete. Recording verified XP…":("Online UNO · "+(state.color||top?.color||"wild").toUpperCase()+" is active.");
  const hand=document.getElementById("unoHand");hand.innerHTML="";
- (state.players?.[meIndex]?.hand||[]).forEach((card,index)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=state.current!==meIndex||state.finished||(state.drawn&&index!==state.drawnCard)||!canPlayUno(card,top,state.color,state.players?.[meIndex]?.hand||[]);b.addEventListener("click",()=>{const play=color=>sendOnlineBoardAction({kind:"play",cardIndex:index,color}).catch(error=>announce(error.message||"Card could not be played."));if(card.color==="wild")chooseUnoColour(play);else play(card.color);});hand.append(b);});
+ (activeOnlineBoard.hand||[]).forEach((card,index)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=state.current!==meIndex||state.finished||(state.drawn&&index!==state.drawnCard)||!canPlayUno(card,top,state.color,activeOnlineBoard.hand||[]);b.addEventListener("click",()=>{const play=color=>sendOnlineBoardAction({kind:"play",cardIndex:index,color}).catch(error=>announce(error.message||"Card could not be played."));if(card.color==="wild")chooseUnoColour(play);else play(card.color);});hand.append(b);});
  recordOnlineBoardIfFinished();
 }
 function activateOnlineBoardGame(roomId,gameType){
