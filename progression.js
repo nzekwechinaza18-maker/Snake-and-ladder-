@@ -20,8 +20,12 @@ function placementsForMatch(gameType, players, state, session) {
   if (gameType !== "snake" && state.draw === true) return {};
   const ordered = players.slice();
   if (gameType === "snake") {
-    const distinctTeams = new Set(ordered.map((p) => Number(p.team) || 0));
-    const hasTeams = ordered.length > 2 && distinctTeams.size < ordered.length;
+    const teamCounts = new Map();
+    for (const player of ordered) {
+      const team = Number(player.team) || 0;
+      teamCounts.set(team, (teamCounts.get(team) || 0) + 1);
+    }
+    const hasTeams = ordered.length === 4 && teamCounts.size === 2 && [...teamCounts.values()].every((count) => count === 2);
     if (hasTeams) {
       const teams = new Map();
       for (const player of ordered) {
