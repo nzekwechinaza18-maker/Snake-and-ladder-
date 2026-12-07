@@ -216,3 +216,15 @@ body.light-arena .turn-pill{color:#845b1e;border-color:#c7a56b}
 body.light-arena .snake-screen{background:linear-gradient(180deg,#fff0f5,#f8dce7);color:#4a2e3a}
 body.light-arena .chess-screen{background:linear-gradient(180deg,#e2f0e7,#c5ded2);color:#233d31}
 body.light-arena .uno-screen{background:linear-gradient(180deg,#e6f3ff,#d3e9f6);color:#17344a}
+
+/* Warm daily-reward showroom reference. */
+.shop-screen{background:linear-gradient(155deg,#f1b45c,#c77d36 55%,#8c4d27);color:#fff5dd;border-radius:22px;padding:15px 12px 22px;margin-top:8px}
+.shop-screen h1{color:#fff5dd;text-shadow:0 3px 0 #754326}
+.shop-screen .shop-wallet{background:linear-gradient(110deg,#fff4d9,#e9d3a4);color:#4a3524;border:2px solid #a97731;border-radius:18px;box-shadow:0 6px 0 #875329}
+.shop-screen .shop-hero{background:linear-gradient(145deg,#fff9e9,#f1e1c0);color:#4a3524;border:2px solid #d3ae6c;border-radius:22px;box-shadow:0 8px 0 #86502b,0 14px 22px #0004}
+.shop-screen .shop-hero p:not(.kicker){color:#786047}
+.shop-screen .shop-hero .kicker{color:#9b5c25}
+.shop-screen .shop-gift{background:#b82a34;color:#fff;border:3px solid #e7bd62;border-radius:50%;box-shadow:0 4px 0 #72232b}
+.shop-screen .shop-tile{background:#fff4db;color:#4d3826;border:1px solid #d6b67b;border-radius:17px;box-shadow:0 5px 0 #a66c37}
+.shop-screen .shop-tile small{color:#826b58}
+body.light-arena .shop-screen{background:linear-gradient(155deg,#fff0d1,#f2d8a8 55%,#e8bd85);color:#4d3826}
