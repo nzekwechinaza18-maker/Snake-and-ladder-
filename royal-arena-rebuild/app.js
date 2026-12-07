@@ -128,7 +128,7 @@ function renderOnlineUno(){
  document.getElementById("unoStatus").textContent=state.finished?(state.winnerUid===signedInUser?.uid?"You win!":"Match complete"):(state.current===meIndex?"Your turn":(state.players?.[state.current]?.name||"Opponent")+"'s turn");
  document.getElementById("unoMessage").textContent=state.finished?"Match complete. Recording verified XP…":("Online UNO · "+(state.color||top?.color||"wild").toUpperCase()+" is active.");
  const hand=document.getElementById("unoHand");hand.innerHTML="";
- (activeOnlineBoard.hand||[]).forEach((card,index)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=state.current!==meIndex||state.finished;b.addEventListener("click",()=>{const play=color=>sendOnlineBoardAction({kind:"play",cardIndex:index,color}).catch(error=>announce(error.message||"Card could not be played."));if(card.color==="wild")chooseUnoColour(play);else play(card.color);});hand.append(b);});
+ (activeOnlineBoard.hand||[]).forEach((card,index)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=state.current!==meIndex||state.finished||(state.drawn&&index!==state.drawnCard)||!canPlayUno(card,top,state.color);b.addEventListener("click",()=>{const play=color=>sendOnlineBoardAction({kind:"play",cardIndex:index,color}).catch(error=>announce(error.message||"Card could not be played."));if(card.color==="wild")chooseUnoColour(play);else play(card.color);});hand.append(b);});
  recordOnlineBoardIfFinished();
 }
 function activateOnlineBoardGame(roomId,gameType){
@@ -158,7 +158,7 @@ function clickChess(r,c){
   chessPick=[r,c];chess={...chess,selected:[r,c],legal:chessLegalMoves(chess,r,c)};renderChess();
  }else{chessPick=null;chess={...chess,legal:[]};renderChess();}
 }
-document.getElementById("resetChess").addEventListener("click",()=>{chess=createChessGame();chessPick=null;chessFlipped=false;renderChess();});document.getElementById("flipChess").addEventListener("click",()=>{chessFlipped=!chessFlipped;chessPick=null;chess={...chess,legal:[]};renderChess();});renderChess();
+document.getElementById("resetChess").addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="chess"){announce("An online Chess match cannot be reset from the local practice control.");return;}chess=createChessGame();chessPick=null;chessFlipped=false;renderChess();});document.getElementById("flipChess").addEventListener("click",()=>{chessFlipped=!chessFlipped;chessPick=null;chess={...chess,legal:[]};renderChess();});renderChess();
 let uno=createUnoGame(["You","Rival"]);
 function renderUno(){if(activeOnlineBoard?.gameType==="uno"){renderOnlineUno();return;}const top=uno.discard.at(-1),topEl=document.getElementById("unoTopCard");topEl.className="uno-card "+top.color;topEl.textContent=top.value.toUpperCase();document.getElementById("unoOpponentCount").textContent=uno.hands[1].length;document.getElementById("unoStatus").textContent=uno.finished?(uno.winner===0?"You win!":"Opponent wins"):(uno.turn===0?"Your turn":"Opponent's turn");document.getElementById("unoMessage").textContent=uno.message;const hand=document.getElementById("unoHand");hand.innerHTML="";uno.hands[0].forEach((card,i)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=uno.turn!==0||!canPlayUno(card,top,uno.chosenColor)||uno.finished;b.addEventListener("click",()=>playCard(i));hand.append(b);});}
 function chooseUnoColour(onChoose){
@@ -185,8 +185,9 @@ function playCard(i){
  }catch(e){document.getElementById("unoMessage").textContent=e.message;}
 }
 function opponentTurn(){if(uno.finished||uno.turn!==1)return;const top=uno.discard.at(-1),i=uno.hands[1].findIndex(c=>canPlayUno(c,top,uno.chosenColor));if(i<0){uno=drawUno(uno,1);}else{const card=uno.hands[1][i];const counts=["red","blue","green","yellow"].map(color=>uno.hands[1].filter(c=>c.color===color).length);const wildColor=["red","blue","green","yellow"][counts.indexOf(Math.max(...counts))];uno=playUno(uno,i,card.color==="wild"?wildColor:card.color,1);}renderUno();}
-document.getElementById("drawUno").addEventListener("click",()=>{try{uno=drawUno(uno);if(preferences.sfx)playSfx("card");if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
-document.getElementById("newUno").addEventListener("click",()=>{uno=createUnoGame(["You","Rival"]);renderUno();});renderUno();
+document.getElementById("drawUno").addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){sendOnlineBoardAction({kind:"draw"}).catch(error=>announce(error.message||"Could not draw a card."));return;}try{uno=drawUno(uno);if(preferences.sfx)playSfx("card");if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
+document.getElementById("passUno").addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){sendOnlineBoardAction({kind:"pass"}).catch(error=>announce(error.message||"Could not pass this turn."));}});
+document.getElementById("newUno").addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){announce("An online UNO match cannot be reset from the local practice control.");return;}uno=createUnoGame(["You","Rival"]);renderUno();});renderUno();
 
 /* Player-count and board selections for the reference-led setup. */
 document.querySelectorAll("[data-select-group]").forEach(group=>{
