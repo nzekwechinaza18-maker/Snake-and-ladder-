@@ -424,3 +424,8 @@ body.light-arena .uno-screen .uno-you-label{color:#244157}
 body.light-arena .uno-screen .uno-message,body.light-arena .uno-screen .muted{color:#4b6a7e}
 body.light-arena .uno-screen .hand-label{color:#244157}
 body.light-arena .uno-screen .uno-actions button:not(.primary){background:#fff;color:#29485d;border-color:#a9c5d6}
+
+/* Keep the chess grid geometrically square; depth comes from the raised frame, not skew. */
+.chess-screen .board-wrap{transform:none!important;transform-origin:center center;border-bottom-width:9px}
+.chess-screen .chess-board{box-sizing:border-box;width:100%;height:auto;aspect-ratio:1/1;min-width:0;min-height:0}
+.chess-screen .chess-square{box-sizing:border-box;min-width:0;min-height:0}
