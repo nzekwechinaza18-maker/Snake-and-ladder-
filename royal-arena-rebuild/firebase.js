@@ -7,7 +7,33 @@ if(typeof window!=="undefined"){
  window.__royalFirebase={app,db,auth};
  window.__royalFirebaseReady=Promise.resolve(window.__royalFirebase);
 }
-export const authChanges=callback=>authSdk.onAuthStateChanged(auth,callback);
+let presenceUid=null,presenceTimer=null,presenceStop=null,presenceRef=null;
+async function stopPresence(){
+ if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
+ if(presenceStop&&typeof document!=="undefined")document.removeEventListener("visibilitychange",presenceStop);
+ presenceStop=null;
+ const oldRef=presenceRef;presenceRef=null;presenceUid=null;
+ if(oldRef){try{await dbSdk.set(oldRef,{online:false,lastSeen:Date.now()});await dbSdk.onDisconnect(oldRef).cancel();}catch(error){console.warn("[Royal Arena] Presence cleanup:",error);}}
+}
+async function startPresence(user){
+ if(!user){await stopPresence();return;}
+ if(presenceUid===user.uid&&presenceTimer)return;
+ await stopPresence();
+ presenceUid=user.uid;presenceRef=dbSdk.ref(db,"presence/"+user.uid);
+ const currentRef=presenceRef;
+ const heartbeat=()=>dbSdk.set(currentRef,{online:true,lastSeen:Date.now()}).catch(error=>console.warn("[Royal Arena] Presence heartbeat:",error));
+ try{await dbSdk.onDisconnect(currentRef).set({online:false,lastSeen:Date.now()});await heartbeat();}
+ catch(error){console.warn("[Royal Arena] Presence registration:",error);}
+ if(typeof document!=="undefined"){
+  presenceStop=()=>{if(presenceUid===user.uid)heartbeat();};
+  document.addEventListener("visibilitychange",presenceStop);
+ }
+ presenceTimer=setInterval(()=>{if(presenceUid===user.uid)heartbeat();},45000);
+}
+export const authChanges=callback=>authSdk.onAuthStateChanged(auth,user=>{
+ callback(user);
+ startPresence(user).catch(error=>console.warn("[Royal Arena] Presence startup:",error));
+});
 export async function signIn(email,password){const r=await authSdk.signInWithEmailAndPassword(auth,email,password);return r.user;}
 export async function register(email,password,displayName){
  const name=String(displayName||email.split("@")[0]).trim().slice(0,18);
