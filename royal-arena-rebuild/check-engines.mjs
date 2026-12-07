@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
+import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,createUnoDeck,canPlayUno,playUno,drawUno,passUno,callUno,catchUno,challengeWildFour,createChessGame,chessLegalMoves,moveChess} from "./engines.js";
 
 // Snake & Ladders: ladder, turn rotation, snake, exact-finish rule and terminal state.
 let s=createSnakeGame(["A","B"]);
