@@ -4,7 +4,11 @@ function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.datas
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
 document.querySelectorAll('[data-screen-target="arena"]').forEach(el=>el.addEventListener("click",()=>showScreen("arena")));
 const rankBands=[["Fresher",0,200],["Beta",200,500],["Alpha",500,1000],["Elite",1000,2000],["Grandmaster",2000,3000],["Legend",3000,Infinity]];
-function readXp(){try{return JSON.parse(localStorage.getItem("royalArenaProgress")||'{"xp":0,"history":[]}');}catch{return {xp:0,history:[]};}}
+let cloudProfile=null;
+function readXp(){
+ const profile=cloudProfile||{};
+ return {xp:Math.max(0,Number(profile.xp)||0),history:Array.isArray(profile.xpHistory)?profile.xpHistory:[]};
+}
 function currentRank(xp){return [...rankBands].reverse().find(r=>xp>=r[1])||rankBands[0];}
 function renderProgress(){
  const data=readXp(),rank=currentRank(data.xp),next=rankBands[rankBands.indexOf(rank)+1];
@@ -171,10 +175,11 @@ function renderFriends(friends=[],requests=[]){
 }
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;stopSocial();renderProfile();
+  signedInUser=user||null;cloudProfile=null;stopSocial();renderProfile();renderProgress();
   if(user){
    let friends=[],requests=[];
    const refresh=()=>renderFriends(friends,requests);
+   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
   }else renderFriends();
