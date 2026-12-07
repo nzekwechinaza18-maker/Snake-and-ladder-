@@ -26,7 +26,7 @@ const wildState={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red
 assert.throws(()=>playUno(wildState,0,"purple"),/Choose a colour/,"wild card must require a valid colour");
 const wildPlayed=playUno(wildState,0,"green");
 assert.equal(wildPlayed.chosenColor,"green","wild card must apply the selected colour");
-assert.equal(wildPlayed.turn,1,"wild card must advance the turn");
+assert.equal(wildPlayed.finished,true,"playing the final wild card must finish the match immediately");assert.equal(wildPlayed.winner,0,"the player who plays their final wild card must win");
 const u={...u0,turn:0,discard:[{color:"red",value:"5"}],chosenColor:"red",hands:[[ {color:"red",value:"2"} ],[{color:"blue",value:"7"}]],drawPile:[],finished:false};
 const played=playUno(u,0,"red");assert.equal(played.hands[0].length,0);assert.equal(played.finished,true);assert.equal(played.winner,0);
 assert.throws(()=>drawUno({...u,turn:1},0),/not your turn/);
