@@ -56,8 +56,8 @@ export async function sendBoardGameChallenge(targetUid,gameType){
  if(!["chess","uno","snake"].includes(gameType))throw new Error("Choose a supported Royal Arena game.");
  const user=auth.currentUser;if(!user||!targetUid||targetUid===user.uid)throw new Error("Choose an accepted friend.");
  await ensureFriendship(targetUid);
- const [mine,theirs]=await Promise.all([dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${targetUid}`)),dbSdk.get(dbSdk.ref(db,`friends/${targetUid}/${user.uid}`))]);
- if(!mine.exists()||!theirs.exists())throw new Error("You can challenge only an accepted friend.");
+ const mine=await dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${targetUid}`));
+ if(!mine.exists())throw new Error("You can challenge only an accepted friend.");
  const roomId=dbSdk.push(dbSdk.ref(db,"matches")).key,now=Date.now(),profile=(await dbSdk.get(dbSdk.ref(db,"players/"+user.uid))).val()||{};
  let code=null;
  for(let attempt=0;attempt<25;attempt++){
@@ -156,12 +156,12 @@ export function watchFriendMessages(friendUid,callback){
 export async function sendFriendMessage(friendUid,message){
  const user=auth.currentUser;if(!user)throw new Error("Sign in to message friends.");
  const text=String(message||"").trim();if(!text||text.length>240)throw new Error("Messages must be 1–240 characters.");
- const [mine,theirs,profile]=await Promise.all([
+ await ensureFriendship(friendUid);
+ const [mine,profile]=await Promise.all([
   dbSdk.get(dbSdk.ref(db,`friends/${user.uid}/${friendUid}`)),
-  dbSdk.get(dbSdk.ref(db,`friends/${friendUid}/${user.uid}`)),
   dbSdk.get(dbSdk.ref(db,`players/${user.uid}`))
  ]);
- if(!mine.exists()||!theirs.exists())throw new Error("You can message accepted friends only.");
+ if(!mine.exists())throw new Error("You can message accepted friends only.");
  const name=String(profile.val()?.name||user.displayName||"Player").slice(0,18);
  const messageRef=dbSdk.push(dbSdk.ref(db,friendChatPath(friendUid)));
  await dbSdk.set(messageRef,{uid:user.uid,name,text,at:Date.now()});
