@@ -52,7 +52,7 @@ export function createUnoGame(names=["You","Player 2"],random=Math.random){
 }
 export function canPlayUno(card,top,chosenColor,hand=[]){
  if(!card||!top)return false;
- if(card.value==="wild4"&&hand.some(c=>c!==card&&c.color===chosenColor))return false;
+ // Wild Draw Four remains playable as a bluff; playUno records whether it was illegal so the next player can challenge it.
  return card.color==="wild"||card.color===chosenColor||card.value===top.value;
 }
 function advanceUno(g,steps=1){g.turn=(g.turn+g.direction*steps+g.hands.length*steps)%g.hands.length;g.drawnCard=false;g.drawnCardIndex=null;}
