@@ -73,6 +73,20 @@ test("Snake practice board renders 100 cells and dice interaction updates state"
   await expect(page.locator("#diceValue")).toHaveText("—");
 });
 
+test("Snake board draws connected snakes and ladders and theme toggle updates every screen", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-game="snake"]').first().click();
+  await expect(page.locator("#snakeTrack .board-art-overlay")).toHaveCount(1);
+  await expect(page.locator("#snakeTrack .board-art-overlay path").count()).resolves.toBeGreaterThan(100);
+  await page.locator("#settingsButton").click();
+  const dark = page.locator('[data-setting="dark"]');
+  await expect(dark).toBeChecked();
+  await dark.uncheck();
+  await expect(page.locator("body")).toHaveClass(/light-arena/);
+  await dark.check();
+  await expect(page.locator("body")).not.toHaveClass(/light-arena/);
+});
+
 test("Chess practice board renders 64 squares and legal move highlighting", async ({ page }) => {
   await openApp(page);
   await page.locator('[data-game="chess"]').first().click();
