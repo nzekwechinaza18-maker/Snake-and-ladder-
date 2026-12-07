@@ -51,6 +51,23 @@ document.querySelectorAll("[data-online-only]").forEach(button=>button.addEventL
 let selectedPlayers=2;
 const playerNames=["You","Rival","Challenger 3","Challenger 4"];
 let snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
+
+function drawSnakeBoardArt(track){
+ const old=track.querySelector(".board-art-overlay");if(old)old.remove();
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("class","board-art-overlay");svg.setAttribute("viewBox","0 0 1000 1000");svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("aria-hidden","true");
+ const center=n=>{const row=Math.floor((n-1)/10),offset=(n-1)%10,col=row%2?9-offset:offset;return{x:col*100+50,y:950-row*100};};
+ const path=(d,stroke,width)=>{const p=document.createElementNS(ns,"path");p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke",stroke);p.setAttribute("stroke-width",width);p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");svg.append(p);};
+ Object.entries(LADDERS).forEach(([start,end],i)=>{const a=center(+start),b=center(+end),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,px=-dy/len*13,py=dx/len*13;
+  path("M "+(a.x+px)+" "+(a.y+py)+" L "+(b.x+px)+" "+(b.y+py)+" M "+(a.x-px)+" "+(a.y-py)+" L "+(b.x-px)+" "+(b.y-py),i%2?"#8b5a28":"#9c6a32",9);
+  for(let k=1;k<=4;k++){const t=k/5,x=a.x+dx*t,y=a.y+dy*t;path("M "+(x-px)+" "+(y-py)+" L "+(x+px)+" "+(y+py),"#e5c27b",6);}
+ });
+ Object.entries(SNAKES).forEach(([start,end],i)=>{const a=center(+start),b=center(+end),mx=(a.x+b.x)/2+(i%2?55:-55),my=(a.y+b.y)/2;
+  path("M "+a.x+" "+a.y+" C "+mx+" "+(a.y-70)+", "+mx+" "+(b.y+70)+", "+b.x+" "+b.y,i%3===0?"#a52e50":"#28785d",17);
+  const head=document.createElementNS(ns,"circle");head.setAttribute("cx",a.x);head.setAttribute("cy",a.y);head.setAttribute("r","16");head.setAttribute("fill",i%3===0?"#c44c68":"#3c9b73");head.setAttribute("stroke","#f5dfbd");head.setAttribute("stroke-width","4");svg.append(head);
+ });
+ track.append(svg);
+}
 function renderSnake(){
  const track=document.getElementById("snakeTrack");track.innerHTML="";
  for(let row=9;row>=0;row--){for(let col=0;col<10;col++){
@@ -61,6 +78,7 @@ function renderSnake(){
   snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"P"+(i+1):"Y";cell.append(token);}});
   track.append(cell);
  }}
+ drawSnakeBoardArt(track);
  document.getElementById("snakeTurn").textContent=snake.finished?snake.names[snake.winner]+" wins":snake.names[snake.turn]+"'s turn";
  document.getElementById("snakeMessage").textContent=snake.history.length?("Last roll: "+snake.lastRoll+". "+(snake.history.at(-1).kind==="snake"?"A snake sent the token down.":snake.history.at(-1).kind==="ladder"?"A ladder moved the token up.":snake.history.at(-1).kind==="powerup"?"Power-up collected! Move forward three squares.":"Token moved.")):"Roll to move. First to 100 wins.";
 }
@@ -73,6 +91,7 @@ function renderOnlineSnake(state){
   (state.players||[]).forEach((player,index)=>{if(Number(player.position)===n){const token=document.createElement("i");token.className="token token-"+index;token.textContent=player.name?.slice(0,1)||"P";cell.append(token);}});
   track.append(cell);
  }}
+ drawSnakeBoardArt(track);
  const current=state.players?.[state.current],winner=state.players?.find(p=>p.uid===state.winnerUid);
  document.getElementById("snakeTurn").textContent=state.finished?(winner?.name||"Player")+" wins":(current?.name||"Player")+"'s turn";
  document.getElementById("snakeMessage").textContent=state.finished?"Match complete. Recording verified placement XP…":("Online match · Last roll: "+(state.lastRoll||"—")+". "+(state.lastAction?.effect?.type||"Waiting for next move."));
