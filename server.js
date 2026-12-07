@@ -11,6 +11,7 @@ const {
   finishForDeparture,
   resetForRematch
 } = require("./game-engine");
+const { placementsForMatch, xpForPlace, rankForXp } = require("./progression");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 10000;
@@ -305,6 +306,7 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
     const winner = state.players.find((player) => player.uid === state.winnerUid);
     if (!winner) return res.status(409).json({ error: "The completed match has no valid winner." });
     const gameId = matchId + ":" + String(state.startedAt || "0");
+    const placements = placementsForMatch("snake", state.players, state);
     const teamRatings = new Map();
     for (const player of state.players) {
       const snapshot = await admin.database().ref("players/" + player.uid + "/elo").once("value");
@@ -316,7 +318,10 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
       const result = await playerRef.transaction((current) => {
         if (!current || !current.name) return;
         const processed = Array.isArray(current.processedMatchIds) ? current.processedMatchIds : [];
-        if (processed.includes(gameId)) return;
+        const xpProcessed = Array.isArray(current.processedXpMatchIds) ? current.processedXpMatchIds : [];
+        const alreadyRecorded = processed.includes(gameId);
+        const alreadyAwarded = xpProcessed.includes(gameId);
+        if (alreadyRecorded && alreadyAwarded) return;
         const opposing = state.players.filter((other) => Number(other.team) !== Number(player.team));
         const opponentAverage = opposing.length
           ? opposing.reduce((sum, other) => sum + (teamRatings.get(other.uid) || 1000), 0) / opposing.length
@@ -324,30 +329,40 @@ app.post("/api/matches/:matchId/record", requireFirebase, authenticate, rateLimi
         const ownRating = teamRatings.get(player.uid) || 1000;
         const expected = 1 / (1 + Math.pow(10, (opponentAverage - ownRating) / 400));
         const won = Number(player.team) === Number(winner.team);
-        const nextElo = Math.max(100, Math.min(5000, Math.round(ownRating + 24 * ((won ? 1 : 0) - expected))));
+        const nextElo = alreadyRecorded ? (Number(current.elo) || ownRating) : Math.max(100, Math.min(5000, Math.round(ownRating + 24 * ((won ? 1 : 0) - expected))));
         const priorGameStats = current.gameStats || {};
         const priorSnake = priorGameStats.snake || {};
         const snakeProcessed = Array.isArray(priorSnake.processedMatchIds) ? priorSnake.processedMatchIds : [];
+        const place = Number(placements[player.uid]) || 0;
+        const xpAward = alreadyAwarded ? 0 : xpForPlace(place);
+        const nextXp = Math.max(0, Number(current.xp) || 0) + xpAward;
+        const now = Date.now();
         return {
           ...current,
-          elo: nextElo,
-          gamesPlayed: (Number(current.gamesPlayed) || 0) + 1,
-          wins: (Number(current.wins) || 0) + (won ? 1 : 0),
-          losses: (Number(current.losses) || 0) + (won ? 0 : 1),
-          gameStats: {
-            ...priorGameStats,
-            snake: {
-              ...priorSnake,
-              elo: nextElo,
-              gamesPlayed: (Number(priorSnake.gamesPlayed) || 0) + 1,
-              wins: (Number(priorSnake.wins) || 0) + (won ? 1 : 0),
-              losses: (Number(priorSnake.losses) || 0) + (won ? 0 : 1),
-              processedMatchIds: [...snakeProcessed, gameId].slice(-200)
-            }
-          },
-          lastGameId: gameId,
-          lastGameAt: Date.now(),
-          processedMatchIds: [...processed, gameId].slice(-200)
+          ...(alreadyRecorded ? {} : {
+            elo: nextElo,
+            gamesPlayed: (Number(current.gamesPlayed) || 0) + 1,
+            wins: (Number(current.wins) || 0) + (won ? 1 : 0),
+            losses: (Number(current.losses) || 0) + (won ? 0 : 1),
+            gameStats: {
+              ...priorGameStats,
+              snake: {
+                ...priorSnake,
+                elo: nextElo,
+                gamesPlayed: (Number(priorSnake.gamesPlayed) || 0) + 1,
+                wins: (Number(priorSnake.wins) || 0) + (won ? 1 : 0),
+                losses: (Number(priorSnake.losses) || 0) + (won ? 0 : 1),
+                processedMatchIds: [...snakeProcessed, gameId].slice(-200)
+              }
+            },
+            lastGameId: gameId,
+            lastGameAt: now,
+            processedMatchIds: [...processed, gameId].slice(-200)
+          }),
+          xp: nextXp,
+          rank: rankForXp(nextXp),
+          xpHistory: xpAward ? [...(Array.isArray(current.xpHistory) ? current.xpHistory : []), { gameId, game: "Snake & Ladders", place, points: xpAward, at: now }].slice(-50) : (Array.isArray(current.xpHistory) ? current.xpHistory : []),
+          processedXpMatchIds: alreadyAwarded ? xpProcessed : [...xpProcessed, gameId].slice(-200)
         };
       }, undefined, false);
       return { uid: player.uid, recorded: result.committed };
@@ -369,6 +384,7 @@ app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rate
   const winnerUid=state.winnerUid||null;
   if(winnerUid&&!session.players.some(player=>player.uid===winnerUid))return res.status(409).json({error:"The completed board game has an invalid winner."});
   const gameId=matchId+":"+String(state.startedAt||"0");
+  const placements=placementsForMatch(gameType,session.players,state,session);
   const priorRatings=new Map();
   await Promise.all(session.players.map(async player=>{
    const ratingSnapshot=await admin.database().ref("players/"+player.uid+"/gameStats/"+gameType+"/elo").once("value");
@@ -380,7 +396,9 @@ app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rate
     if(!current||!current.name)return;
     const allStats=current.gameStats||{},prior=allStats[gameType]||{};
     const processed=Array.isArray(prior.processedMatchIds)?prior.processedMatchIds:[];
-    if(processed.includes(gameId))return;
+    const xpProcessed=Array.isArray(current.processedXpMatchIds)?current.processedXpMatchIds:[];
+    const alreadyRecorded=processed.includes(gameId),alreadyAwarded=xpProcessed.includes(gameId);
+    if(alreadyRecorded&&alreadyAwarded)return;
     const draw=!winnerUid||state.draw===true;
     const won=!draw&&player.uid===winnerUid;
     const lost=!draw&&!won;
@@ -389,13 +407,22 @@ app.post("/api/board-games/:matchId/record", requireFirebase, authenticate, rate
     const opponentRatings=opponents.map(other=>priorRatings.get(other.uid)||1000);
     const opponentAverage=opponentRatings.length?opponentRatings.reduce((sum,value)=>sum+value,0)/opponentRatings.length:1000;
     const expected=1/(1+Math.pow(10,(opponentAverage-ownElo)/400));
-    const nextElo=draw?ownElo:Math.max(100,Math.min(5000,Math.round(ownElo+24*((won?1:0)-expected))));
-    return {...current,gameStats:{...allStats,[gameType]:{
-     ...prior,elo:nextElo,gamesPlayed:(Number(prior.gamesPlayed)||0)+1,
-     wins:(Number(prior.wins)||0)+(won?1:0),losses:(Number(prior.losses)||0)+(lost?1:0),
-     draws:(Number(prior.draws)||0)+(draw?1:0),lastGameId:gameId,lastGameAt:Date.now(),
-     processedMatchIds:[...processed,gameId].slice(-200)
-    }}};
+    const nextElo=draw||alreadyRecorded?ownElo:Math.max(100,Math.min(5000,Math.round(ownElo+24*((won?1:0)-expected))));
+    const place=Number(placements[player.uid])||0;
+    const xpAward=alreadyAwarded?0:xpForPlace(place);
+    const nextXp=Math.max(0,Number(current.xp)||0)+xpAward;
+    const now=Date.now();
+    return {...current,
+     ...(alreadyRecorded?{}:{gameStats:{...allStats,[gameType]:{
+      ...prior,elo:nextElo,gamesPlayed:(Number(prior.gamesPlayed)||0)+1,
+      wins:(Number(prior.wins)||0)+(won?1:0),losses:(Number(prior.losses)||0)+(lost?1:0),
+      draws:(Number(prior.draws)||0)+(draw?1:0),lastGameId:gameId,lastGameAt:now,
+      processedMatchIds:[...processed,gameId].slice(-200)
+     }}}),
+     xp:nextXp,rank:rankForXp(nextXp),
+     xpHistory:xpAward?[...(Array.isArray(current.xpHistory)?current.xpHistory:[]),{gameId,game:gameType==="chess"?"Chess":"UNO",place,points:xpAward,at:now}].slice(-50):(Array.isArray(current.xpHistory)?current.xpHistory:[]),
+     processedXpMatchIds:alreadyAwarded?xpProcessed:[...xpProcessed,gameId].slice(-200)
+    };
    },undefined,false);
    return {uid:player.uid,recorded:result.committed};
   }));
