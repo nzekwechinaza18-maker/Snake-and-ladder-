@@ -182,6 +182,60 @@
     "boardGameSessions": {
       ".read": "false",
       ".write": "false"
+    },
+    "voiceCalls": {
+      "$toUid": {
+        ".read": "auth != null && auth.uid === $toUid",
+        "$callId": {
+          ".write": "auth != null && (( !data.exists() && auth.uid === newData.child('from').val() && newData.child('to').val() === $toUid && ((root.child('friends').child(auth.uid).child($toUid).exists() && root.child('friends').child($toUid).child(auth.uid).exists()) || (root.child('adminCallSessions').child('call_' + $callId).child('from').val() === auth.uid && root.child('adminCallSessions').child('call_' + $callId).child('to').val() === $toUid))) || (data.exists() && (auth.uid === $toUid || auth.uid === data.child('from').val())))",
+          ".validate": "newData.hasChildren(['from','fromName','to','toName','status','createdAt']) && newData.child('from').isString() && newData.child('to').val() === $toUid && newData.child('status').val().matches(/^(ringing|accepted|declined|ended|missed)$/) && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "voiceCallStatus": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === data.child($callId).child('to').val())",
+        "$callId": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === data.child('from').val() || auth.uid === data.child('to').val())",
+          ".validate": "newData.hasChildren(['from','fromName','to','toName','status','createdAt']) && newData.child('from').isString() && newData.child('to').isString() && newData.child('status').val().matches(/^(ringing|accepted|declined|ended|missed)$/) && newData.child('createdAt').isNumber()"
+        }
+      }
+    },
+    "voiceSignals": {
+      "$session": {
+        "$fromUid": {
+          "$toUid": {
+            ".read": "auth != null && (auth.uid === $fromUid || auth.uid === $toUid) && ((root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()) || (root.child('matches').child($session).child('players').child($fromUid).exists() && root.child('matches').child($session).child('players').child($toUid).exists()) || (root.child('adminCallSessions').child($session).child('from').val() === $fromUid && root.child('adminCallSessions').child($session).child('to').val() === $toUid))",
+            ".write": "auth != null && auth.uid === $fromUid && ((root.child('friends').child($fromUid).child($toUid).exists() && root.child('friends').child($toUid).child($fromUid).exists()) || (root.child('matches').child($session).child('players').child($fromUid).exists() && root.child('matches').child($session).child('players').child($toUid).exists()) || (root.child('adminCallSessions').child($session).child('from').val() === $fromUid && root.child('adminCallSessions').child($session).child('to').val() === $toUid))",
+            "description": {
+              ".validate": "!newData.exists() || (newData.hasChildren(['type','sdp']) && newData.child('type').isString() && newData.child('sdp').isString())"
+            },
+            "ice": {
+              "$candidateId": {
+                ".validate": "!newData.exists() || (newData.hasChildren(['candidate','sdpMid','sdpMLineIndex']) && newData.child('candidate').isString())"
+              }
+            }
+          }
+        }
+      }
+    },
+    "voiceRooms": {
+      "$roomId": {
+        ".read": "auth != null && root.child('matches').child($roomId).child('players').child(auth.uid).exists()",
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('matches').child($roomId).child('players').child($uid).exists()",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid','name','joinedAt','muted']) && newData.child('uid').val() === $uid && newData.child('name').isString() && newData.child('joinedAt').isNumber() && newData.child('muted').isBoolean())"
+          }
+        }
+      }
+    },
+    "adminCallSessions": {
+      "$session": {
+        ".read": "auth != null && (auth.uid === data.child('from').val() || auth.uid === data.child('to').val())",
+        ".write": "auth != null && ((auth.uid === newData.child('from').val() && (auth.token.admin === true || (auth.token.email === 'nzekwechinaza18@gmail.com' && auth.token.email_verified === true))) || (auth.uid === data.child('from').val() && !newData.exists()))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['from','to','createdAt']) && newData.child('from').isString() && newData.child('to').isString() && newData.child('createdAt').isNumber())"
+      }
     }
   }
 }
