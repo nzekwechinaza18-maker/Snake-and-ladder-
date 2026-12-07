@@ -235,7 +235,7 @@ function clickChess(r,c){
 }
 document.getElementById("resetChess").addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="chess"){announce("An online Chess match cannot be reset from the local practice control.");return;}chess=createChessGame();chessPick=null;chessFlipped=false;renderChess();});document.getElementById("flipChess").addEventListener("click",()=>{chessFlipped=!chessFlipped;chessPick=null;chess={...chess,legal:[]};renderChess();});renderChess();
 let uno=createUnoGame(["You","Rival"]);
-function renderUno(){if(activeOnlineBoard?.gameType==="uno"){renderOnlineUno();return;}const top=uno.discard.at(-1),topEl=document.getElementById("unoTopCard");topEl.className="uno-card "+top.color;topEl.textContent=top.value.toUpperCase();document.getElementById("unoOpponentCount").textContent=uno.hands[1].length;document.getElementById("unoStatus").textContent=uno.finished?(uno.winner===0?"You win!":"Opponent wins"):(uno.turn===0?"Your turn":"Opponent's turn");document.getElementById("unoMessage").textContent=uno.message;callUnoButton.hidden=!(uno.unoWindow?.player===0);catchUnoButton.hidden=!(uno.unoWindow&&uno.unoWindow.player!==0&&uno.turn===0);challengeUnoButton.hidden=!(uno.pendingWild4&&uno.turn===0);const hand=document.getElementById("unoHand");hand.innerHTML="";uno.hands[0].forEach((card,i)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=uno.turn!==0||!canPlayUno(card,top,uno.chosenColor,uno.hands[0])||uno.finished;b.addEventListener("click",()=>playCard(i));hand.append(b);});}
+function renderUno(){if(activeOnlineBoard?.gameType==="uno"){renderOnlineUno();return;}const top=uno.discard.at(-1),topEl=document.getElementById("unoTopCard");topEl.className="uno-card "+top.color;topEl.textContent=top.value.toUpperCase();document.getElementById("unoOpponentCount").textContent=uno.hands[1].length;const handCount=document.querySelector(".uno-hand-count");if(handCount)handCount.textContent=uno.hands[0].length+" CARDS";document.getElementById("unoStatus").textContent=uno.finished?(uno.winner===0?"You win!":"Opponent wins"):(uno.turn===0?"Your turn":"Opponent's turn");document.getElementById("unoMessage").textContent=uno.message;callUnoButton.hidden=!(uno.unoWindow?.player===0);catchUnoButton.hidden=!(uno.unoWindow&&uno.unoWindow.player!==0&&uno.turn===0);challengeUnoButton.hidden=!(uno.pendingWild4&&uno.turn===0);const hand=document.getElementById("unoHand");hand.innerHTML="";uno.hands[0].forEach((card,i)=>{const b=document.createElement("button");b.className="uno-card "+card.color;b.textContent=card.value.toUpperCase();b.disabled=uno.turn!==0||!canPlayUno(card,top,uno.chosenColor,uno.hands[0])||uno.finished;b.addEventListener("click",()=>playCard(i));hand.append(b);});}
 const unoActions=document.querySelector(".uno-actions");const callUnoButton=document.createElement("button");callUnoButton.textContent="CALL UNO";const catchUnoButton=document.createElement("button");catchUnoButton.textContent="CATCH UNO";const challengeUnoButton=document.createElement("button");challengeUnoButton.textContent="CHALLENGE +4";unoActions.append(callUnoButton,catchUnoButton,challengeUnoButton);callUnoButton.addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){sendOnlineBoardAction({kind:"callUno"}).catch(e=>announce(e.message));return;}try{uno=callUno(uno,0);renderUno();}catch(e){announce(e.message);}});catchUnoButton.addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){sendOnlineBoardAction({kind:"catchUno"}).catch(e=>announce(e.message));return;}try{uno=catchUno(uno,0);renderUno();}catch(e){announce(e.message);}});challengeUnoButton.addEventListener("click",()=>{if(activeOnlineBoard?.gameType==="uno"){sendOnlineBoardAction({kind:"challengeWild4"}).catch(e=>announce(e.message));return;}try{uno=challengeWildFour(uno,0);renderUno();if(uno.turn===1)setTimeout(opponentTurn,450);}catch(e){announce(e.message);}});
 function chooseUnoColour(onChoose){
  const layer=document.createElement("div");layer.className="overlay";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Choose a colour");
@@ -300,6 +300,22 @@ document.querySelectorAll("[data-select-group]").forEach(group=>{
    }
   });
  });
+});
+document.getElementById("shuffleSnakeNames")?.addEventListener("click",()=>{
+ const pool=["ZippyZara","Milo","NovaFox","PixelRex","LunaByte","RexRunner","CocoDash","NiaKnight"];
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ playerNames.splice(1,3,...pool.slice(0,3));
+ const playerArea=document.getElementById("setupPlayers");playerArea.innerHTML="";
+ playerNames.slice(0,selectedPlayers).forEach((name,index)=>{
+  const row=document.createElement("div");row.className="setup-player-row";
+  const dot=document.createElement("span");dot.className="setup-dot"+(index%2?" blue-dot":"");
+  const details=document.createElement("div"),title=document.createElement("b"),sub=document.createElement("small");
+  title.textContent=name.toUpperCase();sub.textContent=index===0?"Player one":"Computer opponent";
+  details.append(title,sub);const role=document.createElement("span");role.className="setup-role";role.textContent=index===0?"HUMAN":"CPU";
+  row.append(dot,details,role);playerArea.append(row);
+ });
+ snake=createSnakeGame(playerNames.slice(0,selectedPlayers));renderSnake();
+ announce("Opponent names shuffled.");
 });
 
 /* Persist device preferences. Music and SFX controls are preference-only until their audio engine is built. */
