@@ -46,7 +46,7 @@ assert.equal(chessLegalMoves(kingsBoard,0,7).some(([r,c])=>r===0&&c===0),false);
 
 
 // UNO turn lifecycle: a normal draw keeps the turn and only the drawn card may be played.
-let drawState={...u0,turn:0,direction:1,discard:[{color:"red",value:"5"}],chosenColor:"red",drawPending:0,drawnCard:false,drawnCardIndex:null,finished:false,hands:[[{color:"blue",value:"2"}],[{color:"green",value:"7"}]],drawPile:[{color:"red",value:"8"},{color:"yellow",value:"1"}]};
+let drawState={...u0,turn:0,direction:1,discard:[{color:"red",value:"5"}],chosenColor:"red",drawPending:0,drawnCard:false,drawnCardIndex:null,finished:false,hands:[[{color:"blue",value:"2"}],[{color:"green",value:"7"}]],drawPile:[{color:"yellow",value:"1"},{color:"red",value:"8"}]};
 let afterDraw=drawUno(drawState);
 assert.equal(afterDraw.turn,0,"drawing one card must not end the turn");
 assert.equal(afterDraw.drawnCard,true);
