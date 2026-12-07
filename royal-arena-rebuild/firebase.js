@@ -126,4 +126,17 @@ export function watchFriendRequests(callback){
 export function watchPlayerPresence(uid,callback){
  return dbSdk.onValue(dbSdk.ref(db,`presence/${uid}`),snap=>callback(snap.val()||{}));
 }
+export function watchPlayerProfile(callback){
+ const user=auth.currentUser;if(!user)return()=>{};
+ return dbSdk.onValue(dbSdk.ref(db,`players/${user.uid}`),snap=>callback(snap.val()||{}));
+}
+export async function recordSnakeMatch(matchId){
+ if(!matchId)throw new Error("A completed Snake match is required.");
+ return apiPost("/api/matches/"+encodeURIComponent(matchId)+"/record",{});
+}
+export async function recordBoardGameMatch(matchId){
+ if(!matchId)throw new Error("A completed Chess or UNO match is required.");
+ return apiPost("/api/board-games/"+encodeURIComponent(matchId)+"/record",{});
+}
+
 export function firebaseStatus(){return {connected:!!auth,project:firebaseConfig.projectId,user:auth.currentUser||null};}
