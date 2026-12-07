@@ -30,8 +30,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes("/api/")) return;
+  if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
@@ -49,23 +48,19 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  const isStaticAsset = /\.(?:css|js|mjs|png|jpe?g|webp|svg|woff2?|ttf|ico|json)$/i.test(url.pathname);
-  if (!isStaticAsset) return;
+  if (!/\\.(?:css|js|mjs|png|jpe?g|webp|svg|woff2?|ttf|ico|json)$/i.test(url.pathname)) return;
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    const cached = await cache.match(request);
-    const networkUpdate = fetch(request).then(response => {
-      if (response.ok && response.type === "basic") cache.put(request, response.clone());
-      return response;
-    }).catch(() => null);
-    if (cached) {
-      event.waitUntil(networkUpdate.then(() => undefined));
-      return cached;
+  const cachePromise = caches.open(CACHE_VERSION);
+  const networkUpdate = fetch(request).then(response => {
+    if (response.ok && response.type === "basic") {
+      return cachePromise.then(cache => cache.put(request, response.clone())).then(() => response);
     }
-    return (await networkUpdate) || new Response("Asset unavailable offline", {
-      status: 503,
-      headers: { "Content-Type": "text/plain; charset=utf-8" }
-    });
-  })());
+    return response;
+  });
+
+  event.waitUntil(networkUpdate.then(() => undefined).catch(() => undefined));
+  event.respondWith(cachePromise.then(cache => cache.match(request)).then(cached => {
+    if (cached) return cached;
+    return networkUpdate;
+  }));
 });
