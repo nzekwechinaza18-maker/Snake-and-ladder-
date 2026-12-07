@@ -271,7 +271,8 @@ function profileMarkup(){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!cloud)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card">Account service is loading…</div>';
  if(!signedInUser)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><h2>Enter Royal Arena</h2><p>Create an account or sign in to keep your player identity and friends list.</p><form id="royalAuthForm" class="royal-form"><input name="playerName" placeholder="Player name (new accounts)" maxlength="18"><input name="email" type="email" placeholder="Email address" required><input name="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><div class="royal-form-actions"><button class="primary" name="intent" value="signin">SIGN IN</button><button class="secondary" name="intent" value="register">CREATE ACCOUNT</button></div></form><p id="authFeedback" class="muted">New accounts receive an email verification link.</p></div>';
- return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(signedInUser.displayName||signedInUser.email)+'</h2><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">Your shared friends list and account are connected to Royal Arena.</p>'+(adminEnabled?'<button class="primary" data-open-admin>ADMINISTRATION</button>':'')+'<button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
+ const currentName=cloudProfile?.name||signedInUser.displayName||"Player";
+ return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(currentName)+'</h2><p>'+safeText(signedInUser.email||"")+'</p><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">This is your permanent Royal Arena identity. Your progress and friends are linked to this account.</p><form id="royalUsernameForm" class="royal-form"><label for="royalNewUsername">Change username</label><input id="royalNewUsername" name="username" minlength="3" maxlength="18" value="'+safeText(currentName)+'" placeholder="Choose a unique username" required><button class="secondary">SAVE USERNAME</button><p class="muted">Usernames must be unique. A name already claimed by another player cannot be used.</p></form>'+(adminEnabled?'<button class="primary" data-open-admin>ADMINISTRATION</button>':'')+'<button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
 }
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderProfile(){setSection('profile',profileMarkup());}
@@ -362,6 +363,13 @@ document.addEventListener('submit',async event=>{
    else activateOnlineBoardGame(joined.roomId,joined.gameType);
    announce('Joined the private '+joined.gameType.toUpperCase()+' match.');
   }catch(error){announce(error.message||'Could not join that private room.');}
+  finally{button.disabled=false;}
+ }
+ if(event.target.id==='royalUsernameForm'){
+  event.preventDefault();if(!cloud||!signedInUser)return;
+  const form=event.target,button=form.querySelector('button'),name=new FormData(form).get('username');
+  try{button.disabled=true;await cloud.updateUsername(name);if(cloudProfile)cloudProfile.name=String(name).trim().replace(/\\s+/g," ");renderProfile();announce('Your unique username has been saved.');}
+  catch(error){announce(error.message||'That username could not be saved.');}
   finally{button.disabled=false;}
  }
  if(event.target.id==='royalAuthForm'){
