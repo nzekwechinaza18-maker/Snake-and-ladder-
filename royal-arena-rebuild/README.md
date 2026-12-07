@@ -55,16 +55,16 @@ The first eight reference files are present in the rewrite branch. A reference-l
 - Capacitor Android configuration and a separate debug-APK workflow (`royal-arena-android.yml`). The generated APK is a test artifact, not a publish-ready signed release.
 
 ## Not yet implemented or verified
-- Firebase authentication and server-authoritative online multiplayer are not connected in this isolated rebuild.
+- Firebase authentication, friend requests, shared friend lists, friend chat, friend challenges, private six-character room codes, online Snake/Chess/UNO APIs, and presence heartbeats are wired into this rebuild. End-to-end multiplayer still requires two-account/two-device verification.
 - The reference-inspired UI is an implementation pass, not yet signed off against a full phone-device review.
-- The ninth-reference home/progress/ranks navigation and feed have been added; the social tabs currently route to placeholder screens where backend services are not connected.
+- The ninth-reference home/progress/ranks navigation and feed have been added. Friends, chats, calls and room screens are wired to account-backed flows; some shop/reward and administration workflows remain incomplete.
 - The secure XP award engine and server-side result verification still need implementation. The current Progress display reads a local device value for UI scaffolding only; it must not be treated as an authoritative player record.
-- Chess promotion currently defaults to queen in the practice interface; a piece-choice dialog remains to be added.
-- AI opponent strategy, full real-time room/chat/call workflows, account/admin permissions, signed release packaging and real-device verification remain future phases.
+- Chess promotion now offers queen, rook, bishop or knight in local and online matches. The practice CPU uses a legal two-ply material-search opponent; it is a lightweight casual opponent, not a tournament-strength engine.
+- Full team-mode Snake rules, advanced Chess board presentation (raised/rotatable 3D), reliable voice calls across restrictive mobile networks (TURN relay), verified end-to-end online match/chat/call testing, account/admin permissions audit, signed release packaging and real-device verification remain outstanding.
 - The Android debug workflow has produced a successful debug-test artifact on commit `84c3139513990f6fa9f8c00187e45096d6d19fd9`. This confirms compilation and artifact upload, not installation or release readiness.
 
 ### Additional local functionality
 - Snake & Ladders board now defines 15 snake routes, 15 ladder routes and five one-use power-ups. The serpentine board marks route starts; collected power-ups disappear and move the player forward three squares.
 - Snake player-count selection now creates a 2-, 3-, or 4-player local practice match with CPU opponents taking consecutive turns.
-- Sound, music, graphics-profile and light/dark preferences are saved locally on the device. Music playback and sound effects remain unimplemented and are clearly labelled as such.
+- Sound effects and original lightweight background music are implemented; graphics-profile and light/dark preferences are saved locally on the device.
 - The light theme and lightweight graphics preference are available in Settings.
