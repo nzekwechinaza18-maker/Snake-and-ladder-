@@ -1,5 +1,15 @@
 import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
 import {setMusicEnabled,playSfx} from "./audio.js";
+
+// Cache the app shell and static assets for faster repeat launches and offline loading.
+// Live multiplayer, account and Firebase data remain network-only.
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.warn("Royal Arena offline cache could not be registered:", error);
+    });
+  }, { once: true });
+}
 const screens=[...document.querySelectorAll(".screen")],nav=[...document.querySelectorAll("[data-screen-target]")];
 function showScreen(name){screens.forEach(s=>s.classList.toggle("active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("selected",n.dataset.screenTarget===name));window.scrollTo({top:0,behavior:"instant"});}
 nav.forEach(el=>el.addEventListener("click",()=>showScreen(el.dataset.screenTarget)));
