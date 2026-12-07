@@ -73,7 +73,8 @@ function renderOnlineSnake(state){
 }
 function activateOnlineSnake(roomId){
  if(stopOnlineSnake){try{stopOnlineSnake();}catch{}stopOnlineSnake=null;}
- activeOnlineRoomId=roomId;lastRecordedSnakeRoom=null;showScreen("snake");
+ if(stopOnlineBoard){try{stopOnlineBoard();}catch{}stopOnlineBoard=null;}
+ activeOnlineBoard=null;activeOnlineBoardRoomId=null;activeOnlineRoomId=roomId;lastRecordedSnakeRoom=null;showScreen("snake");
  stopOnlineSnake=cloud.watchSnakeMatch(roomId,state=>renderOnlineSnake(state));
  announce("Online Snake room connected. Waiting for the other player or the next turn.");
 }
@@ -133,7 +134,8 @@ function renderOnlineUno(){
 }
 function activateOnlineBoardGame(roomId,gameType){
  if(stopOnlineBoard){try{stopOnlineBoard();}catch{}stopOnlineBoard=null;}
- activeOnlineBoardRoomId=roomId;activeOnlineBoard={gameType,state:null,hand:[]};lastRecordedBoardRoom=null;onlineChessPick=null;showScreen(gameType);
+ if(stopOnlineSnake){try{stopOnlineSnake();}catch{}stopOnlineSnake=null;}
+ activeOnlineRoomId=null;activeOnlineBoardRoomId=roomId;activeOnlineBoard={gameType,state:null,hand:[]};lastRecordedBoardRoom=null;onlineChessPick=null;showScreen(gameType);
  stopOnlineBoard=cloud.watchBoardGameState(roomId,result=>{if(result.error){announce(result.error);return;}activeOnlineBoard={...result,gameType};if(gameType==="chess")renderChess();else renderUno();});
  announce("Online "+gameType.toUpperCase()+" session connected.");
 }
