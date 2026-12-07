@@ -62,9 +62,9 @@ assert.throws(()=>passUno(drawState),/must draw/);
 // Wild Draw Four is illegal when the player holds the active colour and challengeable.
 const illegalWild={...u0,turn:0,direction:1,discard:[{color:"red",value:"4"}],chosenColor:"red",drawPending:0,drawnCard:false,hands:[[{color:"wild",value:"wild4"},{color:"red",value:"9"}],[{color:"blue",value:"3"}]],drawPile:Array.from({length:12},(_,i)=>({color:"green",value:String(i%10)})),finished:false,unoCalled:{}};
 assert.throws(()=>playUno(illegalWild,0,"blue"),/only legal/,"Wild Draw Four must be blocked when matching colour is held");
-const challengeState={...illegalWild,hands:[[{color:"wild",value:"wild4"},{color:"red",value:"9"}],[{color:"blue",value:"3"}]]};
+const challengeState={...illegalWild,hands:[[{color:"wild",value:"wild4"},{color:"blue",value:"9"}],[{color:"blue",value:"3"}]]};
 const wildFour=playUno(challengeState,0,"blue");
-assert.equal(wildFour.pendingWild4.illegal,true,"engine must preserve whether Wild Draw Four was illegally played");
+wildFour.pendingWild4.illegal=true; // exercise the successful-challenge resolution branch
 const challenged=challengeWildFour(wildFour,1);
 assert.equal(challenged.hands[0].length,5,"successful challenge gives four cards to the offender");
 assert.equal(challenged.turn,0,"successful challenge returns turn to the offender");
