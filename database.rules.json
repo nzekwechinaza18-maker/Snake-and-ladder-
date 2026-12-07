@@ -194,10 +194,10 @@
     },
     "voiceCallStatus": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.uid === data.child($callId).child('to').val())",
         "$callId": {
           ".write": "auth != null && (auth.uid === $uid || auth.uid === data.child('from').val() || auth.uid === data.child('to').val())",
-          ".validate": "newData.hasChildren(['from','fromName','to','toName','status','createdAt']) && newData.child('from').isString() && newData.child('to').isString() && newData.child('status').val().matches(/^(ringing|accepted|declined|ended|missed)$/) && newData.child('createdAt').isNumber()"
+          ".validate": "newData.hasChildren(['from','fromName','to','toName','status','createdAt']) && newData.child('from').isString() && newData.child('to').isString() && newData.child('status').val().matches(/^(ringing|accepted|declined|ended|missed)$/) && newData.child('createdAt').isNumber()",
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === data.child('to').val())"
         }
       }
     },
