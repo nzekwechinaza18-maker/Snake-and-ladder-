@@ -329,6 +329,7 @@ document.addEventListener('click',async event=>{
    if(joined.gameType==='snake')activateOnlineSnake(joined.roomId);
    else if(joined.gameType==='chess'||joined.gameType==='uno')activateOnlineBoardGame(joined.roomId,joined.gameType);
    else announce('The selected online game is not supported.');
+   if(joined.code)announce('Private room code: '+joined.code);
   }
   if(callFriend){if(typeof window.royalVoiceCallFriend!=='function')throw new Error('Voice calling is still starting. Please try again.');await window.royalVoiceCallFriend(callFriend.dataset.callFriend,callFriend.dataset.friendName||'Friend');showScreen('call');}
   if(event.target.closest('[data-open-admin]'))await openAdminPanel();
@@ -336,7 +337,7 @@ document.addEventListener('click',async event=>{
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
-  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else if(game==='chess'||game==='uno')activateOnlineBoardGame(sent.roomId,game);}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else if(game==='chess'||game==='uno')activateOnlineBoardGame(sent.roomId,game);announce('Private room code: '+sent.code);}
   if(event.target.closest('#royalSignOut'))await cloud.signOut();
  }catch(error){announce(error.message||'That action could not be completed.');}
 });
