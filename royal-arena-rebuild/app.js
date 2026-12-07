@@ -209,11 +209,12 @@ function initCloud(){
   signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
-   let friends=[],requests=[];
-   const refresh=()=>{lastFriends=friends;renderFriends(friends,requests);renderChats(friends);};
+   let friends=[],requests=[],challenges=[];
+   const refresh=()=>{lastFriends=friends;renderFriends(friends,requests,challenges);renderChats(friends);};
    socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
+   socialStops.push(cloud.watchChallenges(v=>{challenges=v;refresh();}));
   }else renderFriends();
  });
 }
