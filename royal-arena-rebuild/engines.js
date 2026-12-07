@@ -77,7 +77,7 @@ export function playUno(state,cardIndex,chosenColor,player=state.turn){
  if(card.value==="skip")skip=1;
  if(card.value==="reverse"){g.direction*=-1;if(g.hands.length===2)skip=1;}
  if(card.value==="draw2"){draw=2;skip=1;}
- if(card.value==="wild4"){draw=4;skip=1;g.pendingWild4={offender:player,challenger:null,illegal:false};}
+ if(card.value==="wild4"){draw=4;skip=1;g.pendingWild4={offender:player,challenger:null,illegal:hand.some(c=>c.color===g.chosenColor)};}
  let next=(player+g.direction+g.hands.length)%g.hands.length;
  if(draw){g.drawPending=draw;g.turn=next;}
  else {if(skip)next=(next+g.direction+g.hands.length)%g.hands.length;g.turn=next;}
@@ -147,7 +147,7 @@ function pseudoMoves(g,r,c){
 }
 export function chessLegalMoves(g,r,c){if(!inside(r,c)||!g.board[r][c]||colorOf(g.board[r][c])!==g.turn)return [];return pseudoMoves(g,r,c).filter(([rr,cc])=>{const copy=g.board.map(row=>row.slice());copy[rr][cc]=copy[r][c];copy[r][c]=null;if(typeOf(copy[rr][cc])==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1])copy[rr-(g.turn==="w"?-1:1)][cc]=null;return !inCheck(copy,g.turn);});}
 export function moveChess(g,from,to,promotion="Q"){
- const [r,c]=from,[rr,cc]=to;if(!chessLegalMoves(g,r,c).some(([x,y])=>x===rr&&y===cc))throw new Error("Illegal chess move");
+ const [r,c]=from,[rr,cc]=to;if(!chessLegalMoves(g,r,c).some(([x,y])=>x===rr&&y===cc))throw new Error("Illegal chess move");if(typeOf(g.board[r][c])==="P"&&(rr===0||rr===7)&&!["Q","R","B","N"].includes(promotion))throw new Error("Choose a valid promotion piece: Q, R, B or N");
  const b=g.board.map(row=>row.slice()),piece=b[r][c],color=colorOf(piece),type=typeOf(piece),captured=b[rr][cc];
  b[rr][cc]=type==="P"&&(rr===0||rr===7)?color+promotion:piece;b[r][c]=null;
  if(type==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1]&&!captured)b[rr-(color==="w"?-1:1)][cc]=null;
