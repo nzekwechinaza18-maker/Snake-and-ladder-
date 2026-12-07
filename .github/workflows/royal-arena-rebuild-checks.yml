@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 jobs:
-  engine-and-syntax:
+  engine-and-mobile-browser:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,4 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm run check
+      - name: Install project and browser-test dependencies
+        run: npm install
+      - name: Install Chromium for mobile browser testing
+        run: npx playwright install --with-deps chromium
+      - name: Run engine, integration, syntax and mobile browser tests
+        run: npm run test:all
