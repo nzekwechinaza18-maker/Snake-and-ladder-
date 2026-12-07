@@ -101,6 +101,23 @@ export async function sendBoardGameChallenge(targetUid,gameType){
  }catch(error){await dbSdk.remove(dbSdk.ref(db,"roomCodes/"+code)).catch(()=>{});throw error;}
  return {roomId,code,name:mine.val()?.name||"your friend"};
 }
+export async function joinRoomByCode(rawCode){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to join a private match.");
+ const code=String(rawCode||"").trim().toUpperCase();
+ if(!/^[A-Z]{3}[0-9]{3}$/.test(code))throw new Error("Enter a room code with three letters followed by three numbers.");
+ const reservation=await dbSdk.get(dbSdk.ref(db,"roomCodes/"+code));
+ if(!reservation.exists())throw new Error("That private room code was not found.");
+ const roomId=reservation.val()?.roomId;if(!roomId)throw new Error("This room code is no longer valid.");
+ const roomSnap=await dbSdk.get(dbSdk.ref(db,"matches/"+roomId));
+ if(!roomSnap.exists())throw new Error("That private room is no longer available.");
+ const gameType=roomSnap.val()?.gameType||"snake";
+ if(!["snake","chess","uno"].includes(gameType))throw new Error("This room uses an unsupported game.");
+ await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/join",{code});
+ let started;
+ if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});
+ else started=await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/start",{});
+ return {roomId,code,gameType,state:started?.state||null,hand:started?.hand||null};
+}
 export async function acceptBoardGameChallenge(roomId,gameType){
  const user=auth.currentUser;if(!user)throw new Error("Sign in to accept this challenge.");
  const challengeSnap=await dbSdk.get(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
