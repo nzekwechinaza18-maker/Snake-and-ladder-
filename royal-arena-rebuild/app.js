@@ -283,8 +283,8 @@ function opponentTurn(){
  if(uno.unoWindow?.player===0)uno=catchUno(uno,player);
  if(uno.drawPending){if(uno.pendingWild4?.illegal)uno=challengeWildFour(uno,player);else uno=drawUno(uno,player);renderUno();if(!uno.finished&&uno.turn!==0)setTimeout(opponentTurn,450);return;}
  const hand=uno.hands[player],top=uno.discard.at(-1),i=chooseUnoBotCard(hand,top,uno.chosenColor,uno.hands[0].length);
- const play=(index,card)=>{const counts=["red","blue","green","yellow"].map(color=>hand.filter(c=>c.color===color).length);const wildColor=["red","blue","green","yellow"][counts.indexOf(Math.max(...counts))];uno=playUno(uno,index,card.color==="wild"?wildColor:card.color,player);};
- if(i<0){uno=drawUno(uno,player);if(uno.drawnCard){const drawn=uno.drawnCardIndex,card=hand[drawn];if(card&&canPlayUno(card,top,uno.chosenColor,hand))play(drawn,card);else uno=passUno(uno,player);}}
+ const play=(index,card)=>{const currentHand=uno.hands[player];const counts=["red","blue","green","yellow"].map(color=>currentHand.filter(c=>c.color===color).length);const wildColor=["red","blue","green","yellow"][counts.indexOf(Math.max(...counts))];uno=playUno(uno,index,card.color==="wild"?wildColor:card.color,player);};
+ if(i<0){uno=drawUno(uno,player);if(uno.drawnCard){const drawn=uno.drawnCardIndex,card=uno.hands[player][drawn];if(card&&canPlayUno(card,top,uno.chosenColor,uno.hands[player]))play(drawn,card);else uno=passUno(uno,player);}}
  else play(i,hand[i]);
  if(uno.unoWindow?.player===player)uno=callUno(uno,player);
  renderUno();if(!uno.finished&&uno.turn!==0)setTimeout(opponentTurn,450);
