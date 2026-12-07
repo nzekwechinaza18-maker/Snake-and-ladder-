@@ -65,6 +65,9 @@ function drawSnakeBoardArt(track){
  Object.entries(SNAKES).forEach(([start,end],i)=>{const a=center(+start),b=center(+end),mx=(a.x+b.x)/2+(i%2?55:-55),my=(a.y+b.y)/2;
   path("M "+a.x+" "+a.y+" C "+mx+" "+(a.y-70)+", "+mx+" "+(b.y+70)+", "+b.x+" "+b.y,i%3===0?"#a52e50":"#28785d",17);
   const head=document.createElementNS(ns,"circle");head.setAttribute("cx",a.x);head.setAttribute("cy",a.y);head.setAttribute("r","16");head.setAttribute("fill",i%3===0?"#c44c68":"#3c9b73");head.setAttribute("stroke","#f5dfbd");head.setAttribute("stroke-width","4");svg.append(head);
+  const eye=document.createElementNS(ns,"circle");eye.setAttribute("cx",a.x-5);eye.setAttribute("cy",a.y-6);eye.setAttribute("r","4.5");eye.setAttribute("fill","#fff7dc");svg.append(eye);
+  const pupil=document.createElementNS(ns,"circle");pupil.setAttribute("cx",a.x-4);pupil.setAttribute("cy",a.y-6);pupil.setAttribute("r","2");pupil.setAttribute("fill","#172a2a");svg.append(pupil);
+  const tongue=document.createElementNS(ns,"path");tongue.setAttribute("d","M "+(a.x+8)+" "+(a.y+8)+" l 12 5 m -5 -5 l 4 7");tongue.setAttribute("fill","none");tongue.setAttribute("stroke","#d94862");tongue.setAttribute("stroke-width","3");tongue.setAttribute("stroke-linecap","round");svg.append(tongue);
  });
  track.append(svg);
 }
@@ -72,7 +75,7 @@ function renderSnake(){
  const track=document.getElementById("snakeTrack");track.innerHTML="";
  for(let row=9;row>=0;row--){for(let col=0;col<10;col++){
   const n=row*10+(row%2?10-col:col+1);
-  const cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
+  const cell=document.createElement("div");cell.className="track-cell";const number=document.createElement("span");number.className="cell-number";number.textContent=n;cell.append(number);
   if(SNAKES[n]){cell.classList.add("snake-start");cell.title="Snake to "+SNAKES[n];}
   if(LADDERS[n]){cell.classList.add("ladder-start");cell.title="Ladder to "+LADDERS[n];}if((snake.remainingPowerups||POWERUPS).includes(n)){cell.classList.add("powerup-start");cell.title="Power-up: move forward three squares";}
   snake.positions.forEach((pos,i)=>{if(pos===n){const token=document.createElement("i");token.className="token token-"+i;token.textContent=i?"P"+(i+1):"Y";cell.append(token);}});
@@ -86,7 +89,7 @@ let activeOnlineRoomId=null, stopOnlineSnake=null, lastRecordedSnakeRoom=null;
 function renderOnlineSnake(state){
  const track=document.getElementById("snakeTrack");if(!track)return;track.innerHTML="";
  for(let row=9;row>=0;row--){for(let col=0;col<10;col++){
-  const n=row*10+(row%2?10-col:col+1),cell=document.createElement("div");cell.className="track-cell";cell.textContent=n;
+  const n=row*10+(row%2?10-col:col+1),cell=document.createElement("div");cell.className="track-cell";const number=document.createElement("span");number.className="cell-number";number.textContent=n;cell.append(number);
   if(SNAKES[n])cell.classList.add("snake-start");if(LADDERS[n])cell.classList.add("ladder-start");
   (state.players||[]).forEach((player,index)=>{if(Number(player.position)===n){const token=document.createElement("i");token.className="token token-"+index;token.textContent=player.name?.slice(0,1)||"P";cell.append(token);}});
   track.append(cell);
