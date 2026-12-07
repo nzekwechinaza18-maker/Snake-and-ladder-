@@ -18,6 +18,10 @@ assert.match(app, /\[\["Q","QUEEN"\],\["R","ROOK"\],\["B","BISHOP"\],\["N","KNIG
 assert.match(app, /promotion:promotion\.toLowerCase\(\)/, "Online Chess must send the selected promotion to the server");
 assert.match(firebase, /\/api\/matches\/.*\/join/, "Challenge acceptance must join the server room");
 assert.match(firebase, /\/api\/board-games\/.*\/start/, "Chess and UNO acceptance must start the server board game");
+assert.match(firebase, /export async function joinRoomByCode\(/, "Players must be able to join a private room by code");
+assert.match(firebase, /\^\[A-Z\]\{3\}\[0-9\]\{3\}\$/, "Private room codes must be three letters and three digits");
+assert.match(app, /id===\x27royalJoinRoomForm\x27/, "The private room join form must submit to the online service");
+assert.match(app, /cloud\.joinRoomByCode\(/, "Room-code submission must call the join service");
 assert.match(firebase, /\/api\/matches\/.*\/start/, "Snake acceptance must start the server match");
 assert.match(firebase, /onDisconnect\(currentRef\)\.set\(\{online:false/, "Firebase presence must mark disconnected users offline");
 assert.match(firebase, /set\(currentRef,\{online:true,lastSeen:Date\.now\(\)\}\)/, "Signed-in players must publish an online heartbeat");
