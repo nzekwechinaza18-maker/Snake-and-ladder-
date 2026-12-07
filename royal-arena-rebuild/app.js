@@ -247,15 +247,22 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]');
  try{
+  if(acceptChallenge){
+   const joined=await cloud.acceptBoardGameChallenge(acceptChallenge.dataset.acceptChallenge,acceptChallenge.dataset.gameType);
+   window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:joined.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));
+   const roomScreen=document.querySelector('[data-screen="rooms"]');
+   if(roomScreen)roomScreen.innerHTML='<button class="back-button" data-screen-target="friends">← FRIENDS</button><p class="kicker">ONLINE SESSION</p><h1>'+safeText(joined.gameType.toUpperCase())+'</h1><div class="utility-card"><h2>Challenge accepted</h2><p>Server room: '+safeText(joined.roomId)+'</p><p class="muted">Room voice is available from the Call tab. The live board interface still needs end-to-end match integration.</p><button class="primary" data-screen-target="call">OPEN ROOM VOICE</button></div>';
+   showScreen('rooms');announce('Challenge accepted. The server has opened the online session.');
+  }
   if(callFriend){if(typeof window.royalVoiceCallFriend!=='function')throw new Error('Voice calling is still starting. Please try again.');await window.royalVoiceCallFriend(callFriend.dataset.callFriend,callFriend.dataset.friendName||'Friend');showScreen('call');}
   if(event.target.closest('[data-open-admin]'))await openAdminPanel();
   if(revokeAdmin&&adminRole==='super'){await cloud.setAdminRole(revokeAdmin.dataset.revokeAdmin,'revoke');await openAdminPanel();}
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
-  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,select?.value||'snake');announce('Friend challenge sent.');}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,select?.value||'snake');window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));announce('Friend challenge sent. Room voice is available from Call.');}
   if(event.target.closest('#royalSignOut'))await cloud.signOut();
  }catch(error){announce(error.message||'That action could not be completed.');}
 });
