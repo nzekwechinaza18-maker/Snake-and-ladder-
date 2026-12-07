@@ -95,7 +95,7 @@ let activeOnlineBoard=null,activeOnlineBoardRoomId=null,stopOnlineBoard=null,las
 async function sendOnlineBoardAction(action){
  if(!activeOnlineBoardRoomId)throw new Error("No online board game is open.");
  const result=await cloud.boardGameAction(activeOnlineBoardRoomId,{...action,actionId:signedInUser.uid+"-"+crypto.randomUUID()});
- activeOnlineBoard=result;
+ activeOnlineBoard={...result,gameType:activeOnlineBoard.gameType};
  if(activeOnlineBoard.gameType==="chess")renderChess();else renderUno();
  return result;
 }
@@ -324,7 +324,8 @@ document.addEventListener('click',async event=>{
    const joined=await cloud.acceptBoardGameChallenge(acceptChallenge.dataset.acceptChallenge,acceptChallenge.dataset.gameType);
    window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:joined.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));
    if(joined.gameType==='snake')activateOnlineSnake(joined.roomId);
-   else {const roomScreen=document.querySelector('[data-screen="rooms"]');if(roomScreen)roomScreen.innerHTML='<button class="back-button" data-screen-target="friends">← FRIENDS</button><p class="kicker">ONLINE SESSION</p><h1>'+safeText(joined.gameType.toUpperCase())+'</h1><div class="utility-card"><h2>Challenge accepted</h2><p>Server room: '+safeText(joined.roomId)+'</p><p class="muted">The live board interface for this game is still being connected.</p></div>';showScreen('rooms');announce('Challenge accepted. The server has opened the online session.');}
+   else if(joined.gameType==='chess'||joined.gameType==='uno')activateOnlineBoardGame(joined.roomId,joined.gameType);
+   else announce('The selected online game is not supported.');
   }
   if(callFriend){if(typeof window.royalVoiceCallFriend!=='function')throw new Error('Voice calling is still starting. Please try again.');await window.royalVoiceCallFriend(callFriend.dataset.callFriend,callFriend.dataset.friendName||'Friend');showScreen('call');}
   if(event.target.closest('[data-open-admin]'))await openAdminPanel();
@@ -332,7 +333,7 @@ document.addEventListener('click',async event=>{
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
-  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else announce('Friend challenge sent. Waiting for acceptance.');}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else if(game==='chess'||game==='uno')activateOnlineBoardGame(sent.roomId,game);}
   if(event.target.closest('#royalSignOut'))await cloud.signOut();
  }catch(error){announce(error.message||'That action could not be completed.');}
 });
