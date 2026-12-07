@@ -107,14 +107,14 @@ function playCard(i){
   const card=uno.hands[0][i];
   if(!card)return;
   const commit=(colour)=>{
-   try{uno=playUno(uno,i,colour);renderUno();if(!uno.finished&&uno.turn===1)setTimeout(opponentTurn,500);}
+   try{uno=playUno(uno,i,colour);if(preferences.sfx)playSfx("card");renderUno();if(!uno.finished&&uno.turn===1)setTimeout(opponentTurn,500);}
    catch(e){document.getElementById("unoMessage").textContent=e.message;renderUno();}
   };
   if(card.color==="wild")chooseUnoColour(commit);else commit(card.color);
  }catch(e){document.getElementById("unoMessage").textContent=e.message;}
 }
 function opponentTurn(){if(uno.finished||uno.turn!==1)return;const top=uno.discard.at(-1),i=uno.hands[1].findIndex(c=>canPlayUno(c,top,uno.chosenColor));if(i<0){uno=drawUno(uno,1);}else{const card=uno.hands[1][i];const counts=["red","blue","green","yellow"].map(color=>uno.hands[1].filter(c=>c.color===color).length);const wildColor=["red","blue","green","yellow"][counts.indexOf(Math.max(...counts))];uno=playUno(uno,i,card.color==="wild"?wildColor:card.color,1);}renderUno();}
-document.getElementById("drawUno").addEventListener("click",()=>{try{uno=drawUno(uno);if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
+document.getElementById("drawUno").addEventListener("click",()=>{try{uno=drawUno(uno);if(preferences.sfx)playSfx("card");if(uno.turn===1)setTimeout(opponentTurn,500);renderUno();}catch(e){document.getElementById("unoMessage").textContent=e.message;}});
 document.getElementById("newUno").addEventListener("click",()=>{uno=createUnoGame(["You","Rival"]);renderUno();});renderUno();
 
 /* Player-count and board selections for the reference-led setup. */
