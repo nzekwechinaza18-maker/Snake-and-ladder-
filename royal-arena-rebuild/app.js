@@ -216,8 +216,7 @@ function initCloud(){
   }else renderFriends();
  });
 }
-import('./firebase.js').then(module=>{cloud=module;initCloud();}).catch(error=>{console.warn('Firebase account module unavailable',error);renderProfile();renderFriends();});
-import('./voice-calls.js').then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena voice module unavailable:',error);const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
+import('./firebase.js').then(module=>{cloud=module;initCloud();return import('./voice-calls.js');}).then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena Firebase or voice module unavailable:',error);renderProfile();renderFriends();const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
 document.addEventListener('submit',async event=>{
  if(event.target.id==='royalAuthForm'){
   event.preventDefault();if(!cloud)return;
