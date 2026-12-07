@@ -120,9 +120,9 @@ export function challengeWildFour(state,challenger=state.turn){
  else{drawCards(g,challenger,6);advanceUno(g);g.message="Challenge failed. You draw six cards and lose your turn";}
  g.pendingWild4=null;return g;
 }
-export function createChessGame(){return {board:[
- ["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]
-],turn:"w",selected:null,legal:[],history:[],status:"White to move",castling:{wK:true,wQ:true,bK:true,bQ:true},enPassant:null};}
+export function createChessGame(){const state={board:[["bR","bN","bB","bQ","bK","bB","bN","bR"],Array(8).fill("bP"),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill("wP"),["wR","wN","wB","wQ","wK","wB","wN","wR"]],turn:"w",selected:null,legal:[],history:[],status:"White to move",castling:{wK:true,wQ:true,bK:true,bQ:true},enPassant:null,halfmoveClock:0,positionCounts:{},finished:false};state.positionCounts[chessPositionKey(state)]=1;return state;}
+function chessPositionKey(g){return g.board.map(row=>row.map(p=>p||"--").join(",")).join("/")+"|"+g.turn+"|"+Object.keys(g.castling||{}).filter(k=>g.castling[k]).sort().join(",")+"|"+(g.enPassant?g.enPassant.join(","):"-");}
+function insufficientChessMaterial(board){const pieces=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(p&&p[1]!=="K")pieces.push({piece:p,square:(r+c)%2});}if(!pieces.length)return true;if(pieces.length===1&&["B","N"].includes(pieces[0].piece[1]))return true;if(pieces.every(x=>x.piece[1]==="B")&&new Set(pieces.map(x=>x.square)).size===1)return true;return false;}
 const inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 const colorOf=p=>p?.[0],typeOf=p=>p?.[1];
 function attacked(b,r,c,by){
@@ -145,17 +145,18 @@ function pseudoMoves(g,r,c){
  if(r===home&&c===4&&!inCheck(b,color)){if(g.castling[color+"K"]&&!b[home][5]&&!b[home][6]&&b[home][7]===color+"R"&&!attacked(b,home,5,enemy)&&!attacked(b,home,6,enemy))out.push([home,6]);if(g.castling[color+"Q"]&&!b[home][1]&&!b[home][2]&&!b[home][3]&&b[home][0]===color+"R"&&!attacked(b,home,3,enemy)&&!attacked(b,home,2,enemy))out.push([home,2]);}}
  return out;
 }
-export function chessLegalMoves(g,r,c){if(!inside(r,c)||!g.board[r][c]||colorOf(g.board[r][c])!==g.turn)return [];return pseudoMoves(g,r,c).filter(([rr,cc])=>{const copy=g.board.map(row=>row.slice());copy[rr][cc]=copy[r][c];copy[r][c]=null;if(typeOf(copy[rr][cc])==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1])copy[rr-(g.turn==="w"?-1:1)][cc]=null;return !inCheck(copy,g.turn);});}
+export function chessLegalMoves(g,r,c){if(g.finished||!inside(r,c)||!g.board[r][c]||colorOf(g.board[r][c])!==g.turn)return [];return pseudoMoves(g,r,c).filter(([rr,cc])=>{const copy=g.board.map(row=>row.slice());copy[rr][cc]=copy[r][c];copy[r][c]=null;if(typeOf(copy[rr][cc])==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1])copy[rr-(g.turn==="w"?-1:1)][cc]=null;return !inCheck(copy,g.turn);});}
 export function moveChess(g,from,to,promotion="Q"){
+ if(g.finished)throw new Error("This Chess game has finished");
  const [r,c]=from,[rr,cc]=to;if(!chessLegalMoves(g,r,c).some(([x,y])=>x===rr&&y===cc))throw new Error("Illegal chess move");if(typeOf(g.board[r][c])==="P"&&(rr===0||rr===7)&&!["Q","R","B","N"].includes(promotion))throw new Error("Choose a valid promotion piece: Q, R, B or N");
  const b=g.board.map(row=>row.slice()),piece=b[r][c],color=colorOf(piece),type=typeOf(piece),captured=b[rr][cc];
  b[rr][cc]=type==="P"&&(rr===0||rr===7)?color+promotion:piece;b[r][c]=null;
  if(type==="P"&&g.enPassant&&rr===g.enPassant[0]&&cc===g.enPassant[1]&&!captured)b[rr-(color==="w"?-1:1)][cc]=null;
  if(type==="K"&&Math.abs(cc-c)===2){const rookFrom=cc===6?7:0,rookTo=cc===6?5:3;b[rr][rookTo]=b[rr][rookFrom];b[rr][rookFrom]=null;}
  const castling={...g.castling};if(type==="K"){castling[color+"K"]=false;castling[color+"Q"]=false;}if(type==="R"){if(r===7&&c===0)castling.wQ=false;if(r===7&&c===7)castling.wK=false;if(r===0&&c===0)castling.bQ=false;if(r===0&&c===7)castling.bK=false;}if(captured?.[1]==="R"){if(rr===7&&cc===0)castling.wQ=false;if(rr===7&&cc===7)castling.wK=false;if(rr===0&&cc===0)castling.bQ=false;if(rr===0&&cc===7)castling.bK=false;}
- const ep=type==="P"&&Math.abs(rr-r)===2?[(rr+r)/2,c]:null,turn=color==="w"?"b":"w",next={...g,board:b,turn,castling,enPassant:ep,selected:null,legal:[],history:[...g.history,{from,to,piece,captured}]};
+ const ep=type==="P"&&Math.abs(rr-r)===2?[(rr+r)/2,c]:null,turn=color==="w"?"b":"w",halfmoveClock=type==="P"||captured?0:(g.halfmoveClock||0)+1,next={...g,board:b,turn,castling,enPassant:ep,halfmoveClock,selected:null,legal:[],history:[...g.history,{from,to,piece,captured}]};next.positionCounts={...(g.positionCounts||{})};const positionKey=chessPositionKey(next);next.positionCounts[positionKey]=(next.positionCounts[positionKey]||0)+1;
  const king=kingPos(b,turn),check=king&&attacked(b,king[0],king[1],color),hasMove=b.some((row,ri)=>row.some((p,ci)=>p&&colorOf(p)===turn&&chessLegalMoves({...next,turn},ri,ci).length));
- next.status=!hasMove?(check?(turn==="w"?"Black wins by checkmate":"White wins by checkmate"):"Draw by stalemate"):(check?(turn==="w"?"White to move — check":"Black to move — check"):(turn==="w"?"White to move":"Black to move"));
+ if(!hasMove){next.finished=true;next.draw=!check;next.status=check?(turn==="w"?"Black wins by checkmate":"White wins by checkmate"):"Draw by stalemate";}else if(insufficientChessMaterial(b)||halfmoveClock>=100||next.positionCounts[positionKey]>=3){next.finished=true;next.draw=true;next.status=insufficientChessMaterial(b)?"Draw by insufficient material":halfmoveClock>=100?"Draw by 50-move rule":"Draw by threefold repetition";}else next.status=check?(turn==="w"?"White to move — check":"Black to move — check"):(turn==="w"?"White to move":"Black to move");
  return next;
 }
 export const chessPieceSymbol=p=>({wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"}[p]||"");
