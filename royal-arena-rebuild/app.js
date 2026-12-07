@@ -309,24 +309,36 @@ function openFriendChat(uid){
  if(cloud&&uid)stopFriendChat=cloud.watchFriendMessages(uid,messages=>{activeChatMessages=messages;renderChats(lastFriends);});
  renderChats(lastFriends);
 }
-let lastFriends=[],lastRequests=[],lastChallenges=[],pendingChallengeGame="snake";
+let lastFriends=[],lastRequests=[],lastChallenges=[],pendingChallengeGame="snake",friendPresence={},friendPresenceStops=new Map();
+function stopFriendPresenceWatchers(){
+ for(const stop of friendPresenceStops.values()){try{stop();}catch{}}
+ friendPresenceStops.clear();friendPresence={};
+}
+function syncFriendPresence(friends){
+ const ids=new Set(friends.map(friend=>friend.uid).filter(Boolean));
+ for(const [uid,stop] of friendPresenceStops){if(!ids.has(uid)){try{stop();}catch{}friendPresenceStops.delete(uid);delete friendPresence[uid];}}
+ for(const uid of ids){if(friendPresenceStops.has(uid))continue;
+  const stop=cloud.watchPlayerPresence(uid,value=>{friendPresence[uid]=value||{};renderFriends(lastFriends,lastRequests,lastChallenges);});
+  friendPresenceStops.set(uid,stop);
+ }
+}
 function renderFriends(friends=[],requests=[],challenges=[]){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!signedInUser){setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><div class="utility-card"><h2>Sign in to connect</h2><p>Your friends list is shared across Snake &amp; Ladders, Chess and UNO.</p><button class="primary" data-screen-target="profile">SIGN IN / CREATE ACCOUNT</button></div>');return;}
  const requestHtml=requests.length?requests.map(r=>'<div class="royal-friend"><div><b>'+safeText(r.fromName||'Royal Arena player')+'</b><small>Friend request</small></div><button class="secondary" data-accept-request="'+safeText(r.id)+'" data-from="'+safeText(r.from)+'">ACCEPT</button></div>').join(''):'<p class="muted">No pending friend requests.</p>';
  const challengeHtml=challenges.length?challenges.map(x=>'<div class="royal-friend"><div><b>'+safeText(x.fromName||'Friend')+'</b><small>'+safeText(String(x.gameType||'snake').toUpperCase())+' challenge</small></div><button class="primary" data-accept-challenge="'+safeText(x.roomId||x.id)+'" data-game-type="'+safeText(x.gameType||'snake')+'">ACCEPT</button></div>').join(''):'<p class="muted">No incoming challenges.</p>';
- const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake"'+(pendingChallengeGame==="snake"?" selected":"")+' >Snake &amp; Ladders</option><option value="chess"'+(pendingChallengeGame==="chess"?" selected":"")+' >Chess</option><option value="uno"'+(pendingChallengeGame==="uno"?" selected":"")+' >UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button><button class="secondary" data-call-friend="'+safeText(f.uid)+'" data-friend-name="'+safeText(f.name||'Friend')+'">CALL</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
+ const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>${friendPresence[f.uid]?.online===true&&Date.now()-Number(friendPresence[f.uid]?.lastSeen||0)<120000?"● ONLINE":"OFFLINE"}</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake"'+(pendingChallengeGame==="snake"?" selected":"")+' >Snake &amp; Ladders</option><option value="chess"'+(pendingChallengeGame==="chess"?" selected":"")+' >Chess</option><option value="uno"'+(pendingChallengeGame==="uno"?" selected":"")+' >UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button><button class="secondary" data-call-friend="'+safeText(f.uid)+'" data-friend-name="'+safeText(f.name||'Friend')+'">CALL</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
  setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list across all three games. Choose a friend first, then choose the game.</p><div class="utility-card"><h2>Find a player</h2><form id="royalFriendSearch" class="royal-form"><input name="term" placeholder="Player name or friend code" minlength="3" required><button class="primary">SEARCH PLAYERS</button></form><div id="friendSearchResults"></div></div><div class="utility-card"><h2>Friend requests</h2>'+requestHtml+'</div><div class="utility-card"><h2>Incoming challenges</h2>'+challengeHtml+'</div><div class="utility-card"><h2>Your friends · '+friends.length+'</h2>'+friendHtml+'</div>');
 }
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
+  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
    let friends=[],requests=[],challenges=[];
    const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
    socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
-   socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
+   socialStops.push(cloud.watchFriends(v=>{friends=v;syncFriendPresence(friends);refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
    socialStops.push(cloud.watchChallenges(v=>{challenges=v;refresh();}));
   }else renderFriends();
