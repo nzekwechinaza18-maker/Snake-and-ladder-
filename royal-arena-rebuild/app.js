@@ -1,4 +1,4 @@
-import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,passUno,callUno,catchUno,challengeWildFour,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol} from "./engines.js";
+import {SNAKES,LADDERS,POWERUPS,createSnakeGame,rollSnake,createUnoGame,playUno,drawUno,passUno,callUno,catchUno,challengeWildFour,canPlayUno,createChessGame,chessLegalMoves,moveChess,chessPieceSymbol,chooseChessMove} from "./engines.js";
 import {setMusicEnabled,playSfx} from "./audio.js";
 
 // Cache the app shell and static assets for faster repeat launches and offline loading.
@@ -160,13 +160,11 @@ let chess=createChessGame(),chessPick=null,chessFlipped=false;
 function renderChess(){if(activeOnlineBoard?.gameType==="chess"){renderOnlineChess();return;}const board=document.getElementById("chessBoard");board.innerHTML="";const ranks=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],files=chessFlipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];for(const r of ranks)for(const c of files){const sq=document.createElement("button"),piece=chess.board[r][c];sq.className="chess-square "+((r+c)%2?"dark":"light");sq.type="button";sq.textContent=chessPieceSymbol(piece);sq.setAttribute("aria-label",FILES[c]+(8-r)+(piece?" "+piece:""));if(chessPick&&chessPick[0]===r&&chessPick[1]===c)sq.classList.add("picked");if(chessPick&&chess.legal.some(([x,y])=>x===r&&y===c))sq.classList.add("legal");sq.addEventListener("click",()=>clickChess(r,c));board.append(sq);}document.getElementById("chessStatus").textContent=chess.status;}
 const FILES="abcdefgh";
 function runChessCpu(){
- if(chess.turn!=="b"||chess.status.includes("wins")||chess.status.includes("Draw"))return;
- const moves=[];
- chess.board.forEach((row,r)=>row.forEach((piece,c)=>{if(piece?.[0]==="b")chessLegalMoves(chess,r,c).forEach(to=>moves.push({from:[r,c],to}));}));
- if(!moves.length)return;
- const captureMoves=moves.filter(m=>chess.board[m.to[0]][m.to[1]]);
- const chosen=(captureMoves.length?captureMoves:moves)[Math.floor(Math.random()*(captureMoves.length?captureMoves.length:moves.length))];
- chess=moveChess(chess,chosen.from,chosen.to);chessPick=null;renderChess();
+ if(chess.turn!=="b"||chess.finished)return;
+ const chosen=chooseChessMove(chess,"b");
+ if(!chosen){renderChess();return;}
+ try{chess=moveChess(chess,chosen.from,chosen.to);chessPick=null;renderChess();}
+ catch(error){announce(error.message||"The Chess opponent could not make a move.");}
 }
 function chooseChessPromotion(onChoose){
  const layer=document.createElement("div");layer.className="overlay";layer.setAttribute("role","dialog");layer.setAttribute("aria-modal","true");layer.setAttribute("aria-label","Choose promotion piece");
