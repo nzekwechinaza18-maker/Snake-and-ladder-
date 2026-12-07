@@ -163,28 +163,47 @@ export function chooseChessMove(g,color=g.turn){
  if(g.finished||color!==g.turn)return null;
  const values={P:100,N:320,B:335,R:500,Q:900,K:20000};
  const evaluate=state=>{
-  if(state.finished){if(state.draw)return 0;return /White wins/.test(state.status)?100000:-100000;}
+  if(state.finished){if(state.draw)return 0;const whiteWins=/White wins/.test(state.status);return (whiteWins?1:-1)*100000;}
   let score=0;
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=state.board[r][c];if(p)score+=(p[0]==="w"?1:-1)*(values[p[1]]||0);}
-  return score;
- };
- const movesFor=state=>{const list=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(state.board[r][c]?.[0]===state.turn)for(const to of chessLegalMoves(state,r,c))list.push({from:[r,c],to});return list;};
- const root=movesFor(g);if(!root.length)return null;
- const maximize=color==="w";
- let best=null,bestScore=maximize?-Infinity:Infinity;
- for(const move of root){
-  const next=moveChess(g,move.from,move.to);
-  const replies=next.finished?[]:movesFor(next);
-  let score=evaluate(next);
-  if(replies.length){
-   score=maximize?Infinity:-Infinity;
-   for(const reply of replies){
-    const leaf=moveChess(next,reply.from,reply.to),value=evaluate(leaf);
-    score=maximize?Math.min(score,value):Math.max(score,value);
-   }
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const p=state.board[r][c];if(!p)continue;
+   const side=p[0]==="w"?1:-1,type=p[1],advance=side===1?6-r:r-1;
+   const center=(3.5-Math.abs(3.5-c))+(3.5-Math.abs(3.5-r));
+   let positional=0;
+   if(type==="P")positional=advance*5+center*2;
+   else if(type==="N")positional=center*12;
+   else if(type==="B")positional=center*6;
+   else if(type==="Q")positional=center*2;
+   score+=side*((values[type]||0)+positional);
   }
-  if((maximize&&score>bestScore)||(!maximize&&score<bestScore)){bestScore=score;best=move;}
+  return score*(color==="w"?1:-1);
+ };
+ const movesFor=state=>{
+  const list=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(state.board[r][c]?.[0]===state.turn)
+   for(const to of chessLegalMoves(state,r,c))list.push({from:[r,c],to,capture:!!state.board[to[0]][to[1]]});
+  return list.sort((a,b)=>Number(b.capture)-Number(a.capture));
+ };
+ const search=(state,depth,alpha,beta)=>{
+  if(depth===0||state.finished)return evaluate(state);
+  const moves=movesFor(state);if(!moves.length)return evaluate(state);
+  const maximizing=state.turn===color;
+  if(maximizing){
+   let best=-Infinity;
+   for(const move of moves){best=Math.max(best,search(moveChess(state,move.from,move.to),depth-1,alpha,beta));alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+   return best;
+  }
+  let best=Infinity;
+  for(const move of moves){best=Math.min(best,search(moveChess(state,move.from,move.to),depth-1,alpha,beta));beta=Math.min(beta,best);if(beta<=alpha)break;}
+  return best;
+ };
+ const root=movesFor(g);if(!root.length)return null;
+ let best=root[0],bestScore=-Infinity,alpha=-Infinity,beta=Infinity;
+ for(const move of root){
+  const score=search(moveChess(g,move.from,move.to),2,alpha,beta);
+  if(score>bestScore){bestScore=score;best=move;}
+  alpha=Math.max(alpha,bestScore);
  }
- return best;
+ return {from:best.from,to:best.to};
 }
 export const chessPieceSymbol=p=>({wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"}[p]||"");
