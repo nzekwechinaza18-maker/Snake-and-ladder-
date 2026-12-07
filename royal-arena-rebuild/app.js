@@ -110,18 +110,26 @@ function activateOnlineSnake(roomId){
  stopOnlineSnake=cloud.watchSnakeMatch(roomId,state=>renderOnlineSnake(state));
  announce("Online Snake room connected. Waiting for the other player or the next turn.");
 }
+function setDiceFace(value){
+ const el=document.getElementById("diceValue");if(!el)return;
+ const n=Number(value);el.replaceChildren();el.classList.add("dice-cube");
+ if(!Number.isInteger(n)||n<1||n>6){const empty=document.createElement("span");empty.className="dice-empty";empty.textContent="—";el.append(empty);el.setAttribute("aria-label","Dice ready");return;}
+ const positions={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]}[n];
+ for(let i=1;i<=9;i++){const pip=document.createElement("i");if(positions.includes(i))pip.className="pip";el.append(pip);}
+ el.setAttribute("aria-label","Dice showing "+n);
+}
 function runCpuTurns(){
  if(snake.finished||snake.turn===0){renderSnake();return;}
- setTimeout(()=>{if(!snake.finished&&snake.turn!==0){snake=rollSnake(snake);document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();}},420);
+ setTimeout(()=>{if(!snake.finished&&snake.turn!==0){snake=rollSnake(snake);setDiceFace(snake.lastRoll);renderSnake();runCpuTurns();}},420);
 }
 document.getElementById("rollDice").addEventListener("click",()=>{
- if(activeOnlineRoomId){cloud.rollSnakeOnline(activeOnlineRoomId).then(result=>{document.getElementById("diceValue").textContent=result.roll||"—";}).catch(error=>announce(error.message||"Online dice roll failed."));return;}
+ if(activeOnlineRoomId){cloud.rollSnakeOnline(activeOnlineRoomId).then(result=>{setDiceFace(result.roll||0);}).catch(error=>announce(error.message||"Online dice roll failed."));return;}
  if(snake.finished||snake.turn!==0)return;
- snake=rollSnake(snake);if(preferences.sfx)playSfx("dice");document.getElementById("diceValue").textContent=snake.lastRoll;renderSnake();runCpuTurns();
+ snake=rollSnake(snake);if(preferences.sfx)playSfx("dice");setDiceFace(snake.lastRoll);renderSnake();runCpuTurns();
 });
 document.getElementById("resetSnake").addEventListener("click",()=>{
  if(activeOnlineRoomId){announce("An online match cannot be restarted from the local practice control.");return;}
- snake=createSnakeGame(playerNames.slice(0,selectedPlayers));document.getElementById("diceValue").textContent="—";renderSnake();
+ snake=createSnakeGame(playerNames.slice(0,selectedPlayers));setDiceFace(0);renderSnake();
 });
 renderSnake();
 let activeOnlineBoard=null,activeOnlineBoardRoomId=null,stopOnlineBoard=null,lastRecordedBoardRoom=null,onlineChessPick=null;
@@ -284,7 +292,7 @@ document.querySelectorAll("[data-select-group]").forEach(group=>{
    if(group.dataset.selectGroup==="players"){
     selectedPlayers=Number(choice.dataset.choice);
     snake=createSnakeGame(playerNames.slice(0,selectedPlayers));
-    document.getElementById("diceValue").textContent="—";
+    setDiceFace(0);
     const playerArea=document.getElementById("setupPlayers");playerArea.innerHTML="";
     playerNames.slice(0,selectedPlayers).forEach((name,index)=>{const row=document.createElement("div");row.className="setup-player-row";const dot=document.createElement("span");dot.className="setup-dot"+(index%2?" blue-dot":"");const details=document.createElement("div");const title=document.createElement("b");title.textContent=name.toUpperCase();const sub=document.createElement("small");sub.textContent=index===0?"Player one":"Local CPU opponent";details.append(title,sub);const role=document.createElement("span");role.className="setup-role";role.textContent=index===0?"HUMAN":"CPU";row.append(dot,details,role);playerArea.append(row);});
     renderSnake();
