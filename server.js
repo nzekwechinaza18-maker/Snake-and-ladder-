@@ -12,6 +12,7 @@ const {
   resetForRematch
 } = require("./game-engine");
 const { placementsForMatch, xpForPlace, rankForXp } = require("./progression");
+const { canStartMatch } = require("./room-policy");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 10000;
@@ -745,7 +746,7 @@ app.post("/api/matches/:matchId/start", requireFirebase, authenticate, rateLimit
   try {
     const { matchId } = req.params;
     const room = await loadRoom(matchId, req.user.uid);
-    if (room.host !== req.user.uid) return res.status(403).json({ error: "Only the room host can start this match." });
+    if (!canStartMatch(room, req.user.uid)) return res.status(403).json({ error: "Only a player in this room can start this match." });
     if (room.status === "playing" && room.gameState?.authorityVersion === 1) {
       return res.json({ state: room.gameState, alreadyStarted: true });
     }
