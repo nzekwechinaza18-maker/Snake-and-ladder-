@@ -84,7 +84,7 @@ export async function acceptBoardGameChallenge(roomId,gameType){
  let started=null;
  if(gameType==="chess"||gameType==="uno")started=await apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/start",{});else started=await apiPost("/api/matches/"+encodeURIComponent(roomId)+"/start",{});
  await dbSdk.remove(dbSdk.ref(db,`challenges/${user.uid}/${roomId}`));
- return {roomId,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
+ return {roomId,code,gameType,state:started?.state||null,hand:started?.hand||null,opponent:invitation.fromName||"Friend"};
 }
 export async function boardGameAction(roomId,action){return apiPost("/api/board-games/"+encodeURIComponent(roomId)+"/action",action);}
 export async function rollSnakeOnline(roomId){return apiPost("/api/matches/"+encodeURIComponent(roomId)+"/roll",{actionId:auth.currentUser.uid+"-"+crypto.randomUUID()});}
