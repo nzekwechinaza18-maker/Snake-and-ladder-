@@ -286,13 +286,13 @@ function openFriendChat(uid){
  if(cloud&&uid)stopFriendChat=cloud.watchFriendMessages(uid,messages=>{activeChatMessages=messages;renderChats(lastFriends);});
  renderChats(lastFriends);
 }
-let lastFriends=[];
+let lastFriends=[],lastRequests=[],lastChallenges=[],pendingChallengeGame="snake";
 function renderFriends(friends=[],requests=[],challenges=[]){
  const back='<button class="back-button" data-screen-target="home">← ARENA</button>';
  if(!signedInUser){setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><div class="utility-card"><h2>Sign in to connect</h2><p>Your friends list is shared across Snake &amp; Ladders, Chess and UNO.</p><button class="primary" data-screen-target="profile">SIGN IN / CREATE ACCOUNT</button></div>');return;}
  const requestHtml=requests.length?requests.map(r=>'<div class="royal-friend"><div><b>'+safeText(r.fromName||'Royal Arena player')+'</b><small>Friend request</small></div><button class="secondary" data-accept-request="'+safeText(r.id)+'" data-from="'+safeText(r.from)+'">ACCEPT</button></div>').join(''):'<p class="muted">No pending friend requests.</p>';
  const challengeHtml=challenges.length?challenges.map(x=>'<div class="royal-friend"><div><b>'+safeText(x.fromName||'Friend')+'</b><small>'+safeText(String(x.gameType||'snake').toUpperCase())+' challenge</small></div><button class="primary" data-accept-challenge="'+safeText(x.roomId||x.id)+'" data-game-type="'+safeText(x.gameType||'snake')+'">ACCEPT</button></div>').join(''):'<p class="muted">No incoming challenges.</p>';
- const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake">Snake &amp; Ladders</option><option value="chess">Chess</option><option value="uno">UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button><button class="secondary" data-call-friend="'+safeText(f.uid)+'" data-friend-name="'+safeText(f.name||'Friend')+'">CALL</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
+ const friendHtml=friends.length?friends.map(f=>'<div class="royal-friend"><div><b>'+safeText(f.name||'Arena player')+'</b><small>Shared friend</small></div><div class="royal-challenge"><select aria-label="Choose game" data-game-for="'+safeText(f.uid)+'"><option value="snake"'+(pendingChallengeGame==="snake"?" selected":"")+' >Snake &amp; Ladders</option><option value="chess"'+(pendingChallengeGame==="chess"?" selected":"")+' >Chess</option><option value="uno"'+(pendingChallengeGame==="uno"?" selected":"")+' >UNO</option></select><button class="primary" data-challenge-friend="'+safeText(f.uid)+'">CHALLENGE</button><button class="secondary" data-call-friend="'+safeText(f.uid)+'" data-friend-name="'+safeText(f.name||'Friend')+'">CALL</button></div></div>').join(''):'<p class="muted">Your friends will appear here after they accept your request.</p>';
  setSection('friends',back+'<p class="kicker">YOUR CREW</p><h1>Friends &amp; challenges</h1><p class="muted">One shared friends list across all three games. Choose a friend first, then choose the game.</p><div class="utility-card"><h2>Find a player</h2><form id="royalFriendSearch" class="royal-form"><input name="term" placeholder="Player name or friend code" minlength="3" required><button class="primary">SEARCH PLAYERS</button></form><div id="friendSearchResults"></div></div><div class="utility-card"><h2>Friend requests</h2>'+requestHtml+'</div><div class="utility-card"><h2>Incoming challenges</h2>'+challengeHtml+'</div><div class="utility-card"><h2>Your friends · '+friends.length+'</h2>'+friendHtml+'</div>');
 }
 function initCloud(){
@@ -301,7 +301,7 @@ function initCloud(){
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
    let friends=[],requests=[],challenges=[];
-   const refresh=()=>{lastFriends=friends;renderFriends(friends,requests,challenges);renderChats(friends);};
+   const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
    socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
@@ -344,8 +344,15 @@ document.addEventListener('submit',async event=>{
  }
 });
 document.addEventListener('click',async event=>{
- const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]'),adminCall=event.target.closest('[data-admin-call]'),adminMessage=event.target.closest('[data-admin-message]');
+ const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),challengeGame=event.target.closest('[data-challenge-game]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]'),adminCall=event.target.closest('[data-admin-call]'),adminMessage=event.target.closest('[data-admin-message]');
  try{
+  if(challengeGame){
+   const game=challengeGame.dataset.challengeGame;
+   if(!["snake","chess","uno"].includes(game))throw new Error("Choose a supported Royal Arena game.");
+   pendingChallengeGame=game;
+   if(!signedInUser){showScreen("profile");announce("Sign in first, then choose a friend to challenge.");}
+   else{renderFriends(lastFriends,lastRequests,lastChallenges);showScreen("friends");}
+  }
   if(adminCall){if(typeof window.royalVoiceCallFriend!=='function'||typeof window.__royalAdminCallPlayer!=='function')throw new Error('Admin calling is still starting.');await window.__royalAdminCallPlayer(adminCall.dataset.adminCall,adminCall.dataset.adminName||'Player');showScreen('call');}
   if(adminMessage){window.__royalAdminChatPlayer=adminMessage.dataset.adminMessage;window.__royalAdminChatName=adminMessage.dataset.adminName||'Player';await openAdminChat(window.__royalAdminChatPlayer,window.__royalAdminChatName);}
   if(acceptChallenge){
@@ -362,7 +369,7 @@ document.addEventListener('click',async event=>{
   if(openChat)openFriendChat(openChat.dataset.openChat);
   if(add){await cloud.sendFriendRequest({uid:add.dataset.addFriend,name:add.dataset.playerName});add.disabled=true;add.textContent='SENT';}
   if(accept){await cloud.acceptFriendRequest({id:accept.dataset.acceptRequest,from:accept.dataset.from});accept.disabled=true;accept.textContent='ACCEPTED';}
-  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||'snake';const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else if(game==='chess'||game==='uno')activateOnlineBoardGame(sent.roomId,game);announce('Private room code: '+sent.code);}
+  if(challenge){const select=document.querySelector('[data-game-for="'+challenge.dataset.challengeFriend+'"]');const game=select?.value||pendingChallengeGame||'snake';pendingChallengeGame=game;const sent=await cloud.sendBoardGameChallenge(challenge.dataset.challengeFriend,game);window.dispatchEvent(new CustomEvent('royal:room',{detail:{roomId:sent.roomId,uid:signedInUser.uid,name:signedInUser.displayName||'Player'}}));if(game==='snake')activateOnlineSnake(sent.roomId);else if(game==='chess'||game==='uno')activateOnlineBoardGame(sent.roomId,game);announce('Private room code: '+sent.code);}
   if(event.target.closest('#royalSignOut'))await cloud.signOut();
  }catch(error){announce(error.message||'That action could not be completed.');}
 });
