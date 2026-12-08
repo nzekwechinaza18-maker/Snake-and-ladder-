@@ -50,6 +50,9 @@ jobs:
           path: royal-arena-rebuild/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Name the public APK download
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cp royal-arena-rebuild/android/app/build/outputs/apk/debug/app-debug.apk Royal-Arena.apk
       - name: Publish latest APK download
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -59,7 +62,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           overwrite_files: true
-          files: royal-arena-rebuild/android/app/build/outputs/apk/debug/app-debug.apk
+          files: Royal-Arena.apk
           body: |
             Latest automatically built Royal Arena Android app.
             The game interface is loaded from the live Royal Arena website, so web assets can update without reinstalling this APK.
