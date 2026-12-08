@@ -3,7 +3,9 @@
   "appName": "Royal Arena",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "url": "https://nzekwechinaza18-maker.github.io/Snake-and-ladder-/royal-arena-rebuild/",
+    "cleartext": false
   },
   "android": {
     "allowMixedContent": false
