@@ -1,4 +1,4 @@
-const CACHE_VERSION = "royal-arena-shell-v3";
+const CACHE_VERSION = "royal-arena-shell-v4";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -51,17 +51,18 @@ self.addEventListener("fetch", event => {
 
   if (!/\.(?:css|js|mjs|png|jpe?g|webp|svg|woff2?|ttf|ico|json)$/i.test(url.pathname)) return;
 
-  const cachePromise = caches.open(CACHE_VERSION);
-  const networkUpdate = fetch(request).then(response => {
-    if (response.ok && response.type === "basic") {
-      return cachePromise.then(cache => cache.put(request, response.clone())).then(() => response);
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    try {
+      const fresh = await fetch(request, { cache: "no-cache" });
+      if (fresh.ok && fresh.type === "basic") {
+        await cache.put(request, fresh.clone());
+      }
+      return fresh;
+    } catch {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      throw new Error("This asset is not available offline.");
     }
-    return response;
-  });
-
-  event.waitUntil(networkUpdate.then(() => undefined).catch(() => undefined));
-  event.respondWith(cachePromise.then(cache => cache.match(request)).then(cached => {
-    if (cached) return cached;
-    return networkUpdate;
-  }));
+  })());
 });
