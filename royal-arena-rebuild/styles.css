@@ -610,3 +610,83 @@ body.light-arena .install-prompt-download{background:linear-gradient(110deg,var(
 body:not(.light-arena) .utility-card{border-color:color-mix(in srgb,var(--custom-primary) 36%,#326174)}
 body:not(.light-arena) .bottom-nav button.selected{color:var(--custom-secondary)}
 @media(max-width:360px){.theme-presets{gap:6px}.theme-preset{padding:7px}.theme-preset b{font-size:9px}}
+
+
+/* BOLD COLOUR PASS — vivid emerald, electric blue and crisp white. */
+:root{
+ --custom-primary:#00d98b;
+ --custom-secondary:#168bff;
+ --gold:#00e5a8;
+ --teal:#087f83;
+ --line:#286b78;
+ --panel:#082b35;
+ --panel2:#104353;
+}
+body:not(.light-arena){background:radial-gradient(ellipse at 12% -8%,#075f50 0,transparent 42%),radial-gradient(ellipse at 95% 12%,#073f77 0,transparent 38%),#04151f;color:#f7fffd}
+body:not(.light-arena) .arena-header{border-color:#2be9c466}
+body:not(.light-arena) .wordmark span,
+body:not(.light-arena) .kicker,
+body:not(.light-arena) .back-button,
+body:not(.light-arena) .section-mark{color:#55f2c0}
+.lobby-hero{background:linear-gradient(118deg,#063c38 0%,#087b69 48%,#0752a0 100%);border-bottom:2px solid #39f0bd}
+.hero-copy h1 em,.game-heading h1 em,.chess-banner h1 em,.uno-banner h1 em{color:#76ffd0}
+.hero-tags span,.game-stats span{border-color:#64f4c4;color:#eafff8;background:#052c34a8}
+.hero-art{background:radial-gradient(ellipse at 58% 52%,#45f0bd 0,#087c72 34%,#063a53 70%,transparent 71%)}
+.hero-crown{color:#eaffff;text-shadow:0 5px 0 #087f83,0 10px 22px #00131c}
+.hero-stone{background:linear-gradient(140deg,#e9fffa,#11bd9a 65%,#0875a6);border-color:#9bffe0}
+.hero-leaf{background:linear-gradient(90deg,#00a96e,#8bffd5)}
+.hero-word{color:#eaffff}
+.portal{border-color:#6af5d477;box-shadow:inset 0 -60px 55px #031720b8,0 8px 20px #00121c66}
+.portal-snake{background:radial-gradient(circle at 70% 30%,#ff8fc5 0 12%,transparent 13%),linear-gradient(140deg,#0b9e76,#075c91 70%,#082b42)}
+.portal-chess{background:radial-gradient(circle at 72% 25%,#a8fff0,#087f91 42%,#073a62)}
+.portal-uno{background:radial-gradient(circle at 82% 20%,#ffe45e 0 10%,transparent 11%),linear-gradient(120deg,#087e9d,#075c8c 55%,#5934a5)}
+.portal-index,.portal-arrow{color:#a8ffe2}
+.portal-symbol{color:#fff;text-shadow:0 5px 16px #00131c}
+.lobby-shortcuts button,.daily-strip,.practice-panel,.utility-card,.club-feature,.player-bar,.board-wrap,.chess-match-panel{
+ border-color:#2ad9bf;background:linear-gradient(145deg,#0c3c48,#082633);color:#f5fffd;
+}
+.lobby-shortcuts button>span,.lobby-shortcuts strong,.daily-icon,.feature-mark,.utility-icon{color:#62f3c5}
+.lobby-shortcuts small,.daily-strip small,.club-feature small{color:#b5e5e4}
+.primary,.practice-panel .primary,.button-stack .primary,.utility-card .primary,.install-prompt-download{
+ background:linear-gradient(105deg,#00d98b 0%,#078eea 100%)!important;
+ border:1px solid #a5ffe6!important;color:#031d29!important;
+ box-shadow:0 5px 16px #00b98545;font-weight:950;
+}
+.practice-panel button,.button-stack button,.utility-card button,.uno-actions button{
+ background:linear-gradient(110deg,#075d65,#07518a);border-color:#36cdbb;color:#f7fffd;
+}
+.bottom-nav{background:#03141ff5;border-top:1px solid #24d9b5}
+.bottom-nav button{color:#a8cbd1}
+.bottom-nav button.selected{color:#50ffc1;text-shadow:0 0 12px #00d98b66}
+.theme-preset.selected{border-color:var(--custom-primary);background:color-mix(in srgb,var(--custom-primary) 22%,var(--panel2))}
+.custom-colours label{border-color:#2acdb8}
+.theme-reset{background:linear-gradient(100deg,color-mix(in srgb,var(--custom-primary) 32%,#082b35),color-mix(in srgb,var(--custom-secondary) 32%,#082b35));color:#fff;border-color:var(--custom-secondary)}
+.chess-screen .chess-banner{background:radial-gradient(circle at 70% 38%,#25c6ae,#087e9d 48%,#082d54);border-color:#66ffe0}
+.chess-screen .board-wrap{border-color:#22cdbb;background:linear-gradient(145deg,#087c80,#07385b)}
+.chess-screen .chess-square.dark{background:linear-gradient(145deg,#087e83,#07506c)}
+.chess-screen .chess-square.light{background:linear-gradient(145deg,#ffffff,#c9fff0);color:#183b43}
+.snake-screen .practice-panel{border-color:#38dfbd}
+.snake-screen .snake-board-frame{border-color:#0d9b8d;background:linear-gradient(145deg,#eafffb,#8debd8)}
+.snake-screen .snake-track{background:#087d81}
+body.light-arena{
+ --bg:#f3fffb;--ink:#082d3b;--muted:#426c78;--line:#a4ded7;--panel:#fff;--panel2:#e4f8f3;
+ background:radial-gradient(ellipse at 8% -8%,#b8ffe2 0,transparent 43%),radial-gradient(ellipse at 94% 0%,#b8e3ff 0,transparent 42%),#f3fffb;color:#082d3b
+}
+body.light-arena .arena-header{border-color:#0c7d7655}
+body.light-arena .wordmark,body.light-arena .section-heading h2,body.light-arena .panel-title h2{color:#082d3b}
+body.light-arena .wordmark span,body.light-arena .kicker,body.light-arena .back-button{color:#008c72}
+body.light-arena .lobby-hero{background:linear-gradient(118deg,#b5ffe4 0%,#53dfbd 48%,#83c9ff 100%);color:#063344;border-color:#00a98a}
+body.light-arena .hero-copy>p:not(.kicker){color:#164f5b}
+body.light-arena .hero-tags span{background:#ffffffb8;color:#064b4d;border-color:#078c81}
+body.light-arena .hero-profile{color:#073c48;border-color:#008d78}
+body.light-arena .lobby-shortcuts button,body.light-arena .daily-strip,body.light-arena .utility-card,body.light-arena .club-feature{
+ background:linear-gradient(145deg,#fff,#e2fbf3);color:#082d3b;border-color:#8edfd1;
+}
+body.light-arena .lobby-shortcuts small,body.light-arena .daily-strip small,body.light-arena .utility-card p{color:#426c78}
+body.light-arena .bottom-nav{background:#f7fffcf5;border-color:#82d9cc}
+body.light-arena .bottom-nav button{color:#426c78}
+body.light-arena .bottom-nav button.selected{color:#007eac}
+body.light-arena .theme-preset,body.light-arena .custom-colours label{background:#fff;color:#082d3b;border-color:#a4ded7}
+body.light-arena .theme-preset.selected{background:#d9fff1;border-color:var(--custom-primary)}
+body.light-arena .settings-row{color:#082d3b;border-color:#c8e9e2}
+body.light-arena .primary,body.light-arena .install-prompt-download{color:#032a35!important}
