@@ -74,12 +74,12 @@ The first eight reference files are present in the rewrite branch. A reference-l
 
 The public website and Android WebView shell use the same files in this folder. The Android wrapper is configured to open the published site at:
 
-`https://nzekwechinaza18-maker.github.io/Snake-and-ladder-/royal-arena-rebuild/`
+`https://snake-and-ladder-pshr.onrender.com/royal-arena-rebuild/`
 
 The repository root `index.html` redirects visitors to this rebuild.
 
 ### Deployment flow
-- A push to `main` that changes `index.html` or `royal-arena-rebuild/**` starts the GitHub Pages deployment workflow.
+- The existing Render static site is connected to this repository's `main` branch with automatic deployment enabled. A push to `main` updates the live website from the repository root automatically.
 - The workflow publishes the same `index.html`, `styles.css`, `app.js`, Firebase/game/audio modules, service worker and reference assets used by the Android project.
 - The Android APK workflow also runs on matching pushes to `main`, builds a debug APK, and updates the GitHub `latest` release asset. The website's 15-second install dialog links to that stable APK download.
 - The app's service worker checks the live network version of each same-origin script, stylesheet and image before using its cached copy. Website asset edits therefore reach the installed app on its next request/reload without reinstalling the APK.
