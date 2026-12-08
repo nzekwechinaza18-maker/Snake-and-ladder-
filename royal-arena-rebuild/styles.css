@@ -481,3 +481,98 @@ body.light-arena .shop-screen{background:linear-gradient(180deg,#e3a84e,#f5dca7 
 .install-prompt-pwa{margin-top:9px;background:#193b38;color:#f4e6c8;border-color:#536c61}
 .install-prompt-pwa[hidden]{display:none}
 .install-prompt-card>small{display:block;margin-top:13px;color:#9fb5a8;font-size:9px;line-height:1.4}
+
+
+/* Royal Arena refreshed palette: emerald green, ocean blue and clean white. */
+:root{--bg:#071b25;--panel:#102d3b;--panel2:#164457;--ink:#f5fbff;--muted:#b2cbd5;--gold:#8fe4c1;--teal:#168b83;--line:#326174;--coral:#6fc7ee;--pink:#a9e8d4}
+html{background:#071b25}
+body{background:radial-gradient(ellipse at 12% -8%,#176b61 0,transparent 42%),radial-gradient(ellipse at 90% 0%,#155b83 0,transparent 38%),#071b25;color:#f5fbff}
+.arena-header{border-color:#b5e7ef2a}
+.round-control{background:#123b4b;color:#a7f0d8;border-color:#65b9c75c}
+.wordmark{color:#f5fbff}.wordmark span{color:#8fe4c1}
+.kicker{color:#8fe4c1}
+.lobby-hero{background:linear-gradient(115deg,#0c5149 0%,#126b78 48%,#102f49 100%);border-color:#8fe4c177}
+.hero-copy h1 em,.game-heading h1 em,.chess-banner h1 em,.uno-banner h1 em{color:#a9f2d8}
+.hero-copy>p:not(.kicker){color:#d8edf2}
+.hero-tags span,.game-stats span{border-color:#9debd57a;color:#e3fff5}
+.hero-art{background:radial-gradient(ellipse at 58% 52%,#58bca0 0,#167b78 34%,#103f55 70%,transparent 71%)}
+.hero-crown{color:#e8fff7;text-shadow:0 8px 15px #001d2a99}
+.hero-stone{background:linear-gradient(140deg,#d9f7ed,#328d91 65%,#17465d);border-color:#b7f4e4}
+.hero-leaf{background:linear-gradient(90deg,#087e65,#8be0b8)}
+.hero-word{color:#eafff7}
+.hero-profile{border-color:#8fe4c1}
+.hero-profile b,.section-mark{color:#8fe4c1}
+.portal{border-color:#a6e9e533}
+.portal-snake{background:radial-gradient(circle at 70% 30%,#9cebd1 0 12%,transparent 13%),linear-gradient(140deg,#167d69,#146b85 70%,#123b52)}
+.portal-chess{background:radial-gradient(circle at 72% 25%,#a8e8d6,#176e80 42%,#102f48)}
+.portal-uno{background:radial-gradient(circle at 82% 20%,#a8e8d6 0 10%,transparent 11%),linear-gradient(120deg,#126b83,#164a70 55%,#245a70)}
+.portal-index{color:#d8fff2}.portal b i,.portal-arrow{color:#9ef0d5}
+.lobby-shortcuts button,.daily-strip{background:#103345;border-color:#3e8290}
+.lobby-shortcuts button>span,.lobby-shortcuts strong,.daily-icon{color:#8fe4c1}
+.daily-strip{border-color:#64bca477}
+.live-dot{background:#66e2ae}
+.feed-result,.feed-post{border-color:#397184}
+.game-heading{background:linear-gradient(115deg,#123f59,#147b81 52%,#146b61);border-color:#8fe4c166}
+.candy-cloud{background:#b7f3e1}
+.candy-cloud.cloud-b{background:#83d9f0}
+.candy-snake{color:#b9f3e4}
+.reference-setup-panel{background:linear-gradient(155deg,#f8fffd,#e4f5f1);color:#173c3c;border-color:#a8dcd2}
+.setup-section+.setup-section{border-color:#c0e0da}
+.reference-setup-panel .kicker{color:#147b72}
+.choice-chip{border-color:#b8d9d6;background:#fff;color:#173c3c}
+.choice-chip.selected{background:#087e70;color:#fff;border-color:#087e70;box-shadow:0 4px 0 #075b55}
+.setup-player-row{background:#fff}
+.setup-player-row small{color:#607d7b}
+.setup-role{color:#087568;background:#dff6ed}
+.selection-tile{background:#145d70;color:#f3fffd;border-color:#5db6b1}
+.selection-tile.selected{outline-color:#8fe4c1}
+.tile-art{background:linear-gradient(145deg,#d8f8ee,#70c8bc);color:#145b60}
+.frog-art{background:linear-gradient(145deg,#b8f1cf,#299a75)}
+.dice-art{background:linear-gradient(145deg,#f4ffff,#b8dce8);color:#22536a}
+.snake-screen .practice-panel{background:linear-gradient(160deg,#e8fbf5,#ccefe9);color:#17464a;border-color:#9bded1}
+.snake-screen .practice-heading b,.snake-screen .practice-heading .kicker{color:#155c5c}
+.snake-screen .practice-heading>span{background:#147b78;color:#fff;border:0}
+.snake-screen .snake-board-frame{background:linear-gradient(145deg,#eafffa,#b8e8df);border-color:#176d72;box-shadow:inset 0 0 0 2px #f5fffc,0 7px 15px #073d4540}
+.snake-screen .snake-track{background:#176d72}
+.snake-screen .track-cell{background:linear-gradient(145deg,#fff,#d9f0e9);color:#20565a}
+.snake-screen .track-cell:nth-child(4n),.snake-screen .track-cell:nth-child(4n+1){background:linear-gradient(145deg,#c8f1d7,#75c7a7)}
+.snake-screen .board-legend{color:#1b6060}
+.snake-screen .dice-cube{border-color:#55a9ad;box-shadow:0 5px 0 #26777d;color:#174c58}
+.snake-screen .dice-line button{background:linear-gradient(100deg,#087f76,#147db2)!important;color:#fff!important}
+.snake-screen .muted{color:#31676b}
+.snake-screen .practice-panel .quiet-button{color:#147b78!important}
+.chess-screen .chess-banner{background:radial-gradient(circle at 70% 38%,#4cb6aa,#116c78 48%,#092f49);border-color:#91e4d3}
+.chess-screen .chess-hero-piece{color:#f4fffc;text-shadow:0 4px 0 #438b87,0 12px 17px #001c2a}
+.chess-screen .club-feature{background:linear-gradient(100deg,#124f59,#10354b);border-color:#55aeb0}
+.chess-match-panel{background:linear-gradient(160deg,#0d3545,#09283a);border-color:#65b9b0}
+.chess-screen .board-wrap{border-color:#4ba9a2;background:linear-gradient(145deg,#15566a,#092d40)}
+.chess-screen .chess-square.light{background:linear-gradient(145deg,#ffffff,#d5f0eb);color:#d8e5e2}
+.chess-screen .chess-square.dark{background:linear-gradient(145deg,#246f79,#12424f);color:#e8fffa}
+.chess-screen .player-bar{background:linear-gradient(90deg,#155768,#103849);border-color:#438d9a}
+.chess-screen .opponent-bar{background:linear-gradient(90deg,#153b4e,#102d40)}
+.chess-screen .turn-pill,.practice-heading>span{color:#a8f0d9;border-color:#64c5b0}
+.uno-screen .uno-banner{background:radial-gradient(circle at 72% 38%,#3687a8,#174d6b 58%,#102d4c);border-color:#70bac080}
+.uno-screen .uno-match-panel{border-color:#5c9e9b}
+.utility-card{background:linear-gradient(145deg,#124b50,#103348);border-color:#4e9296}
+.utility-icon,.feature-mark,.club-seal{color:#9cebd5}
+.utility-card button,.practice-panel button,.button-stack button{border-color:#4a8991;background:#164c5c;color:#f5fffd}
+.primary{background:linear-gradient(110deg,#9cebd5,#58b7c8)!important;color:#103b45!important;border-color:#bdf8e7!important}
+.back-button{color:#9cebd5}
+#flipChess{border-color:#5aaea7!important;background:#123c4b!important;color:#c7fff0!important}
+.bottom-nav{background:#071e2af5;border-color:#ffffff24}
+.bottom-nav button.selected{color:#9cebd5}
+.app-notice{border-color:#74d6c0;background:#103748f5}
+.shop-wallet{background:#e8faf5;color:#17464a}
+.shop-wallet strong,.shop-wallet b{color:#087b79}
+.shop-hero{background:linear-gradient(145deg,#b7eddd,#56b5b2);color:#103d47;border-color:#d4fff1}
+.shop-gift{background:#147e83;border-color:#b8f2df}
+.shop-hero .kicker{color:#176b67}.shop-hero p:not(.kicker){color:#285c60}
+.shop-tile{background:#effbf8;color:#17464a;border-color:#b7dfd5}
+.shop-tile span{color:#168c83}.shop-tile small{color:#587c7b}
+body.light-arena{--bg:#f0f8f6;--panel:#fff;--panel2:#e2f2ee;--ink:#153c42;--muted:#58777c;--gold:#087e78;--line:#c1dfda;background:radial-gradient(ellipse at 12% -8%,#c8eee2 0,transparent 42%),radial-gradient(ellipse at 90% 0%,#cbeaf5 0,transparent 38%),var(--bg)}
+body.light-arena .wordmark{color:#153c42}
+body.light-arena .bottom-nav{background:#f6fffcf5;border-color:#c5e1dc}
+body.light-arena .bottom-nav button{color:#58777c}
+body.light-arena .bottom-nav button.selected{color:#087e78}
+body.light-arena .utility-card{background:linear-gradient(145deg,#fff,#e4f4f0);border-color:#c1dfda}
+body.light-arena .settings-card{background:#fff}
