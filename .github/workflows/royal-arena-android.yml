@@ -52,7 +52,7 @@ jobs:
           retention-days: 7
       - name: Name the public APK download
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp royal-arena-rebuild/android/app/build/outputs/apk/debug/app-debug.apk Royal-Arena.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ../Royal-Arena.apk
       - name: Publish latest APK download
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
