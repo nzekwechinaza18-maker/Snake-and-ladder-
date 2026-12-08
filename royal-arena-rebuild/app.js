@@ -330,22 +330,45 @@ document.getElementById("shuffleSnakeNames")?.addEventListener("click",()=>{
 });
 
 /* Persist device preferences. Music and SFX controls are preference-only until their audio engine is built. */
-const preferenceDefaults={sfx:true,music:false,autoGraphics:true,dark:true};
+const preferenceDefaults={sfx:true,music:false,autoGraphics:true,dark:true,themePrimary:"#168b83",themeSecondary:"#65c4d5"};
 let preferences={...preferenceDefaults};
 try{preferences={...preferences,...JSON.parse(localStorage.getItem("royalArenaPreferences")||"{}")};}catch{}
+const themePresets={
+ emerald:["#168b83","#65c4d5"],royal:["#6555c8","#d28be8"],sunset:["#e66d4f","#f1bd58"],
+ ocean:["#1769b0","#52c7df"],rose:["#bd568a","#ed9cba"],forest:["#397a4c","#a5cb70"]
+};
 function applyPreferences(){
  document.body.classList.toggle("light-arena",!preferences.dark);
  document.body.dataset.graphics=preferences.autoGraphics?"lightweight":"standard";
- document.querySelectorAll("[data-setting]").forEach(input=>{input.checked=!!preferences[input.dataset.setting];});
+ document.documentElement.style.setProperty("--custom-primary",preferences.themePrimary);
+ document.documentElement.style.setProperty("--custom-secondary",preferences.themeSecondary);
+ document.querySelectorAll("[data-setting]").forEach(input=>{
+  const key=input.dataset.setting;
+  if(input.type==="checkbox")input.checked=!!preferences[key];
+  else if(input.type==="color")input.value=preferences[key]||preferenceDefaults[key];
+ });
+ document.querySelectorAll("[data-theme-preset]").forEach(button=>{
+  const pair=themePresets[button.dataset.themePreset];
+  button.classList.toggle("selected",!!pair&&pair[0]===preferences.themePrimary&&pair[1]===preferences.themeSecondary);
+ });
 }
 function savePreferences(){try{localStorage.setItem("royalArenaPreferences",JSON.stringify(preferences));}catch{}}
 document.querySelectorAll("[data-setting]").forEach(input=>input.addEventListener("change",()=>{
- preferences[input.dataset.setting]=input.checked;savePreferences();applyPreferences();
- if(input.dataset.setting==="music"){
+ const key=input.dataset.setting,value=input.type==="checkbox"?input.checked:input.value;
+ preferences[key]=value;savePreferences();applyPreferences();
+ if(key==="music"){
   setMusicEnabled(input.checked).then(()=>announce(input.checked?"Royal Arena original background music is on.":"Background music is off.")).catch(error=>{preferences.music=false;input.checked=false;savePreferences();announce(error.message||"Music could not start on this device.");});
- }else if(input.dataset.setting==="sfx")announce(input.checked?"Game sound effects are on.":"Game sound effects are off.");
+ }else if(key==="sfx")announce(input.checked?"Game sound effects are on.":"Game sound effects are off.");
+ else if(key==="themePrimary"||key==="themeSecondary")announce("Your custom colour mix has been saved.");
  else announce("Your setting has been saved on this device.");
 }));
+document.querySelectorAll("[data-theme-preset]").forEach(button=>button.addEventListener("click",()=>{
+ const pair=themePresets[button.dataset.themePreset];if(!pair)return;
+ [preferences.themePrimary,preferences.themeSecondary]=pair;savePreferences();applyPreferences();announce("Colour mix changed to "+button.querySelector("b").textContent+".");
+}));
+document.getElementById("resetThemeColours")?.addEventListener("click",()=>{
+ preferences.themePrimary=preferenceDefaults.themePrimary;preferences.themeSecondary=preferenceDefaults.themeSecondary;savePreferences();applyPreferences();announce("Green, blue and white colours restored.");
+});
 applyPreferences();
 
 
