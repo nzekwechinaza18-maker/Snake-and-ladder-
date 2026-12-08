@@ -60,6 +60,52 @@
 <section class="screen utility-screen" data-screen="profile"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="profile-crest">♛</div><div class="utility-card"><h2>Welcome, player</h2><p>Account sign-in, avatar, statistics and achievements are not yet connected to the live account service.</p><button class="primary" data-online-only>CREATE ACCOUNT / SIGN IN</button></div></section>
 <section class="screen utility-screen" data-screen="settings"><button class="back-button" data-screen-target="home">← ARENA</button><p class="kicker">MAKE IT YOURS</p><h1>Settings</h1><div class="utility-card settings-card"><label class="settings-row"><span><b>Sound effects</b><small>Dice, movement and card sound effects</small></span><input type="checkbox" checked data-setting="sfx"></label><label class="settings-row"><span><b>Background music</b><small>Original lightweight pop-style background groove</small></span><input type="checkbox" data-setting="music"></label><label class="settings-row"><span><b>Automatic graphics</b><small>Use the lightweight visual profile</small></span><input type="checkbox" checked data-setting="autoGraphics"></label><label class="settings-row"><span><b>Dark appearance</b><small>Turn off for the light arena theme</small></span><input type="checkbox" checked data-setting="dark"></label></div></section>
 </main>
+
+<div class="install-prompt-backdrop" id="installPrompt" hidden role="dialog" aria-modal="true" aria-labelledby="installPromptTitle">
+ <section class="install-prompt-card">
+  <button class="install-prompt-close" id="closeInstallPrompt" type="button" aria-label="Close install prompt">×</button>
+  <p class="kicker">TAKE THE ARENA WITH YOU</p>
+  <div class="install-prompt-mark">♛</div>
+  <h2 id="installPromptTitle">Install Royal Arena</h2>
+  <p>Get the Android app for a full-screen game experience. Your website account remains the same.</p>
+  <a class="install-prompt-download" id="downloadLatestApk" href="https://github.com/nzekwechinaza18-maker/Snake-and-ladder-/releases/latest/download/Royal-Arena.apk">DOWNLOAD ANDROID APP</a>
+  <button class="install-prompt-pwa" id="installPwaButton" type="button" hidden>INSTALL WEBSITE APP</button>
+  <small>Android installation may ask you to confirm the download.</small>
+ </section>
+</div>
+<script>
+(() => {
+ let deferredInstallPrompt = null;
+ const prompt = document.getElementById("installPrompt");
+ const close = document.getElementById("closeInstallPrompt");
+ const pwaButton = document.getElementById("installPwaButton");
+ const apkLink = document.getElementById("downloadLatestApk");
+ if (!prompt || !close || !apkLink) return;
+ const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+ const dismissedKey = "royal-arena-install-prompt-dismissed-v1";
+ window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  pwaButton.hidden = false;
+ });
+ pwaButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  prompt.hidden = true;
+ });
+ const hide = () => { prompt.hidden = true; try { sessionStorage.setItem(dismissedKey, "1"); } catch {} };
+ close.addEventListener("click", hide);
+ prompt.addEventListener("click", event => { if (event.target === prompt) hide(); });
+ window.setTimeout(() => {
+  if (isStandalone) return;
+  try { if (sessionStorage.getItem(dismissedKey)) return; } catch {}
+  prompt.hidden = false;
+ }, 15000);
+})();
+</script>
+
 <nav class="bottom-nav" aria-label="Main navigation"><button class="selected" data-screen-target="home">⌂<small>HOME</small></button><button data-screen-target="progress">▥<small>PROGRESS</small></button><button data-screen-target="arena">♛<small>ARENA</small></button><button data-screen-target="ranks">♜<small>RANKS</small></button><button data-screen-target="profile">♙<small>PROFILE</small></button></nav>
 </div><script type="module" src="./app.js"></script>
 </body></html>
