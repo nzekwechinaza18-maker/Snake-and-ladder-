@@ -576,3 +576,37 @@ body.light-arena .bottom-nav button{color:#58777c}
 body.light-arena .bottom-nav button.selected{color:#087e78}
 body.light-arena .utility-card{background:linear-gradient(145deg,#fff,#e4f4f0);border-color:#c1dfda}
 body.light-arena .settings-card{background:#fff}
+
+
+/* Theme controls: accessible light/dark modes plus user-selected colour mixes. */
+:root{--custom-primary:#168b83;--custom-secondary:#65c4d5}
+.theme-customizer{margin-top:12px}.theme-customizer h2{margin:5px 0 7px}.theme-customizer>.muted{font-size:11px;line-height:1.5}
+.theme-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.theme-preset{display:flex;align-items:center;gap:9px;min-height:49px;padding:8px 10px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:var(--ink);text-align:left}
+.theme-preset i{display:block;flex:0 0 34px;height:27px;border-radius:8px;background:linear-gradient(120deg,var(--swatch-a),var(--swatch-b));box-shadow:inset 0 0 0 1px #ffffff66}
+.theme-preset b{font-size:10px}.theme-preset.selected{border:2px solid var(--custom-primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--custom-primary) 18%,transparent)}
+.custom-colours{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.custom-colours label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);font-size:10px;font-weight:800}
+.custom-colours input[type=color]{width:42px;height:34px;padding:2px;border:1px solid var(--line);border-radius:9px;background:transparent;cursor:pointer}
+.theme-reset{width:100%;margin-top:11px;padding:12px;border:1px solid var(--custom-primary);border-radius:12px;background:color-mix(in srgb,var(--custom-primary) 14%,var(--panel));color:var(--ink);font-size:10px;font-weight:900;letter-spacing:.4px}
+.primary{background:linear-gradient(110deg,var(--custom-primary),var(--custom-secondary))!important;border-color:var(--custom-secondary)!important;color:#fff!important}
+.kicker,.lobby-shortcuts button>span,.lobby-shortcuts strong,.daily-icon{color:var(--custom-primary)}
+.lobby-hero{border-color:var(--custom-primary)}
+.round-control:focus-visible,.theme-preset:focus-visible,.custom-colours input:focus-visible,.theme-reset:focus-visible{outline:3px solid var(--custom-secondary);outline-offset:3px}
+body.light-arena{color:#153c42;background:radial-gradient(ellipse at 12% -8%,color-mix(in srgb,var(--custom-primary) 18%,white) 0,transparent 42%),radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--custom-secondary) 22%,white) 0,transparent 38%),#f0f8f6}
+body.light-arena .arena-header{border-color:#153c4222}body.light-arena .wordmark{color:#153c42}
+body.light-arena .social-tabs button{color:#58777c}body.light-arena .social-tabs button.selected{color:var(--custom-primary);border-color:var(--custom-primary)}
+body.light-arena .utility-card{background:linear-gradient(145deg,#fff,#edf8f5);color:#153c42;border-color:#c1dfda}
+body.light-arena .utility-card p,body.light-arena .muted{color:#58777c}
+body.light-arena .settings-row{color:#153c42;border-color:#d6e8e2}
+body.light-arena .bottom-nav{background:#f7fffcf5;border-color:#c5e1dc}
+body.light-arena .bottom-nav button{color:#58777c}body.light-arena .bottom-nav button.selected{color:var(--custom-primary)}
+body.light-arena .shop-screen{background:linear-gradient(180deg,#e8f7f2,#f8fffd 55%,#d9eff2);color:#153c42}
+body.light-arena .shop-hero{background:linear-gradient(145deg,color-mix(in srgb,var(--custom-primary) 25%,white),color-mix(in srgb,var(--custom-secondary) 45%,white));color:#153c42}
+body.light-arena .shop-tile{background:#fff;color:#153c42;border-color:#c1dfda}body.light-arena .shop-tile small{color:#58777c}
+body.light-arena .install-prompt-card{background:linear-gradient(145deg,#f5fffb,#dceff0);border-color:var(--custom-primary)}
+body.light-arena .install-prompt-card h2{color:#153c42}body.light-arena .install-prompt-card>p:not(.kicker){color:#45686d}
+body.light-arena .install-prompt-download{background:linear-gradient(110deg,var(--custom-primary),var(--custom-secondary));color:white;border-color:var(--custom-secondary)}
+body:not(.light-arena) .utility-card{border-color:color-mix(in srgb,var(--custom-primary) 36%,#326174)}
+body:not(.light-arena) .bottom-nav button.selected{color:var(--custom-secondary)}
+@media(max-width:360px){.theme-presets{gap:6px}.theme-preset{padding:7px}.theme-preset b{font-size:9px}}
