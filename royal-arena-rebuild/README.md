@@ -80,7 +80,7 @@ The repository root `index.html` redirects visitors to this rebuild.
 
 ### Deployment flow
 - The existing Render static site is connected to this repository's `main` branch with automatic deployment enabled. A push to `main` updates the live website from the repository root automatically.
-- The workflow publishes the same `index.html`, `styles.css`, `app.js`, Firebase/game/audio modules, service worker and reference assets used by the Android project.
+- Render serves the same `index.html`, `styles.css`, `app.js`, Firebase/game/audio modules, service worker and reference assets used by the Android project.
 - The Android APK workflow also runs on matching pushes to `main`, builds a debug APK, and updates the GitHub `latest` release asset. The website's 15-second install dialog links to that stable APK download.
 - The app's service worker checks the live network version of each same-origin script, stylesheet and image before using its cached copy. Website asset edits therefore reach the installed app on its next request/reload without reinstalling the APK.
 - Changes to native Android code, Capacitor configuration, permissions, plugins or the app's signing identity still require a new APK. This is web-asset delivery, not binary patching of an installed APK.
