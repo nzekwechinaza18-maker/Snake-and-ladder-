@@ -778,3 +778,26 @@ body.light-arena .hero-tags span{color:#082d3b}
 .utility-screen[data-screen="profile"] .utility-card p{color:#29384b!important}
 .feed-result-bottom{border-top:1px solid rgba(90,108,130,.15)!important}
 .feed-result-bottom button{background:linear-gradient(110deg,#fff,#edf5fa)!important;color:#31516b!important}
+
+
+/* Finish the milk-glass pass on the two brown surfaces visible in the screen recording. */
+.feed-result-bottom{
+  background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(242,247,250,.94))!important;
+  color:#344256!important;
+  border-top:1px solid rgba(91,111,137,.18)!important;
+}
+.feed-result-bottom span{color:#596a80!important}
+.social-tabs{
+  background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(239,246,250,.94))!important;
+  border:1px solid rgba(255,255,255,.96)!important;
+  border-radius:18px!important;
+  box-shadow:0 8px 24px rgba(255,255,255,.16),0 8px 24px rgba(35,22,81,.16),inset 0 1px 0 #fff!important;
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.social-tabs button{color:#596a80!important}
+.social-tabs button.selected{
+  color:#3b4d65!important;
+  border-bottom-color:#8b78ff!important;
+  text-shadow:0 0 12px rgba(139,120,255,.22);
+}
