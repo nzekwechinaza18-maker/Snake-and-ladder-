@@ -68,3 +68,25 @@ The first eight reference files are present in the rewrite branch. A reference-l
 - Snake player-count selection now creates a 2-, 3-, or 4-player local practice match with CPU opponents taking consecutive turns.
 - Sound effects and original lightweight background music are implemented; graphics-profile and light/dark preferences are saved locally on the device.
 - The light theme and lightweight graphics preference are available in Settings.
+
+
+## Website, Android app, and automatic web-asset updates
+
+The public website and Android WebView shell use the same files in this folder. The Android wrapper is configured to open the published site at:
+
+`https://nzekwechinaza18-maker.github.io/Snake-and-ladder-/royal-arena-rebuild/`
+
+The repository root `index.html` redirects visitors to this rebuild.
+
+### Deployment flow
+- A push to `main` that changes `index.html` or `royal-arena-rebuild/**` starts the GitHub Pages deployment workflow.
+- The workflow publishes the same `index.html`, `styles.css`, `app.js`, Firebase/game/audio modules, service worker and reference assets used by the Android project.
+- The Android APK workflow also runs on matching pushes to `main`, builds a debug APK, and updates the GitHub `latest` release asset. The website's 15-second install dialog links to that stable APK download.
+- The app's service worker checks the live network version of each same-origin script, stylesheet and image before using its cached copy. Website asset edits therefore reach the installed app on its next request/reload without reinstalling the APK.
+- Changes to native Android code, Capacitor configuration, permissions, plugins or the app's signing identity still require a new APK. This is web-asset delivery, not binary patching of an installed APK.
+
+### Important release setup
+- GitHub Pages must be available for this repository with GitHub Actions as its deployment source.
+- Firebase Authentication must allow the published GitHub Pages hostname in Firebase Console > Authentication > Settings > Authorized domains. The Firebase project's API configuration and database rules remain separately managed.
+- The automated Android workflow currently publishes a **debug-signed APK** for testing. A production release that can install over prior production builds needs a persistent private signing keystore and GitHub Actions secrets; do not distribute the debug APK as a final store release.
+- The install prompt appears after 15 seconds per browser session unless the visitor closes it. The APK download is served from the latest GitHub Release asset.
