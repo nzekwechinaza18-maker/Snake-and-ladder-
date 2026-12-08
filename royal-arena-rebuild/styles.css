@@ -468,3 +468,16 @@ body.light-arena .uno-screen .uno-opponent small{color:#65718a}
 .shop-screen .shop-tile:nth-child(2) span{color:#3867a9}.shop-screen .shop-tile:nth-child(3) span{color:#ad493d}.shop-screen .shop-tile:nth-child(4) span{color:#9b7a28}
 .shop-screen .shop-tile b{font-size:8px}.shop-screen .shop-tile small{font-size:7px;text-align:center;color:#86715b}
 body.light-arena .shop-screen{background:linear-gradient(180deg,#e3a84e,#f5dca7 55%,#a76b36);color:#49301c}
+
+
+.install-prompt-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#030b0be0;backdrop-filter:blur(8px)}
+.install-prompt-backdrop[hidden]{display:none}
+.install-prompt-card{position:relative;width:min(100%,390px);padding:26px 22px 22px;text-align:center;border:1px solid #d6b56d;border-radius:25px;background:radial-gradient(circle at 50% 0,#254b3e,#102b29 58%,#091d20);box-shadow:0 22px 70px #000b}
+.install-prompt-close{position:absolute;top:10px;right:11px;width:34px;height:34px;padding:0;border-radius:50%;background:#ffffff12;border:1px solid #ffffff30;color:#fff;font-size:23px}
+.install-prompt-mark{width:66px;height:66px;margin:10px auto 13px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,#f8df9c,#b77a34);border:2px solid #fff0c6;color:#47301b;font-size:43px;box-shadow:0 6px 0 #744b26}
+.install-prompt-card h2{font-size:25px;letter-spacing:-.7px;margin:8px 0;color:#f5e8ce}
+.install-prompt-card>p:not(.kicker){font-size:12px;line-height:1.55;color:#c4d3c8;margin:0 auto 19px;max-width:290px}
+.install-prompt-download,.install-prompt-pwa{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(110deg,#f0d28c,#c69a4d);border:1px solid #f4d99d;color:#192b27;text-decoration:none;font-size:10px;font-weight:950;letter-spacing:1px}
+.install-prompt-pwa{margin-top:9px;background:#193b38;color:#f4e6c8;border-color:#536c61}
+.install-prompt-pwa[hidden]{display:none}
+.install-prompt-card>small{display:block;margin-top:13px;color:#9fb5a8;font-size:9px;line-height:1.4}
