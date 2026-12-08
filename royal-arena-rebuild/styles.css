@@ -730,3 +730,19 @@ body.light-arena .bottom-nav{background:linear-gradient(100deg,color-mix(in srgb
 body.light-arena .lobby-hero,body.light-arena .chess-screen .chess-banner,body.light-arena .uno-screen .uno-banner{background:linear-gradient(120deg,color-mix(in srgb,var(--custom-primary) 38%,#fff),color-mix(in srgb,var(--custom-secondary) 40%,#fff))!important;color:#082d3b}
 body.light-arena .hero-copy>p:not(.kicker){color:#123f4b}
 body.light-arena .hero-tags span{color:#082d3b}
+
+
+/* MILK GLASS FINISH — replace the remaining brown lobby/feed surfaces. */
+.feed-result,.feed-post{
+ background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(250,250,246,.91))!important;
+ color:#263447!important;border:1px solid rgba(255,255,255,.96)!important;border-radius:24px!important;
+ box-shadow:0 0 0 1px rgba(255,255,255,.22),0 12px 30px rgba(255,255,255,.20),0 8px 26px rgba(38,25,86,.18),inset 0 1px 0 rgba(255,255,255,.98)!important;
+ backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.feed-result-top,.feed-result-bottom,.feed-post-actions{color:#657184!important;border-color:rgba(75,89,112,.14)!important}
+.feed-result-top span,.feed-result-bottom span,.feed-post-author b,.feed-post p,.feed-result-body b{color:#263447!important}
+.feed-result-body small,.feed-post-author small,.feed-post small{color:#657184!important}
+.feed-result .feed-trophy{filter:drop-shadow(0 4px 7px rgba(211,166,54,.28))}
+.feed-result-bottom button{background:linear-gradient(110deg,#fff,#f0f4f7)!important;color:#39465a!important;border:1px solid rgba(120,139,166,.42)!important;box-shadow:0 4px 14px rgba(70,91,125,.13),inset 0 1px 0 #fff}
+.post-avatar{background:linear-gradient(145deg,#fff,#edf3f4)!important;color:#667b91!important;border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 12px rgba(56,79,108,.12)}
+.post-badge{color:#657184!important;border-color:rgba(120,139,166,.42)!important;background:rgba(255,255,255,.65)}
