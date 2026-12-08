@@ -1,0 +1,13 @@
+{
+  "appId": "com.royalarena.rebuild",
+  "appName": "Royal Arena",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "url": "https://snake-and-ladder-pshr.onrender.com/royal-arena-rebuild/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

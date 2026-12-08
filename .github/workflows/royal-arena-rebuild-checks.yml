@@ -1,0 +1,38 @@
+name: Royal Arena rebuild checks
+concurrency:
+  group: royal-arena-rebuild-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-rebuild-checks.yml"
+  push:
+    branches:
+      - royal-arena-ground-up-rewrite
+      - royal-arena-polish-board-ai-theme
+    paths:
+      - "royal-arena-rebuild/**"
+      - ".github/workflows/royal-arena-rebuild-checks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine-and-mobile-browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: royal-arena-rebuild
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project and browser-test dependencies
+        run: npm install
+      - name: Install Chromium for mobile browser testing
+        run: npx playwright install --with-deps chromium
+      - name: Run engine, integration, syntax and mobile browser tests
+        run: npm run test:all

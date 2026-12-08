@@ -1,0 +1,22 @@
+{
+  "name": "royal-arena-ground-up-rebuild",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node ./check-engines.mjs",
+    "check": "node --check ./app.js && node --check ./firebase.js && node --check ./audio.js && node --check ./voice-calls.js && node --check ./prepare-android-audio.mjs && node --check ./engines.js && node --check ./check-engines.mjs && node --check ./check-integration.mjs && node --check ./playwright.config.js && node --check ./test-server.mjs && node --check ./tests/mobile.spec.js && node ./check-integration.mjs && npm test",
+    "build:web": "rm -rf www && mkdir -p www/assets/references && cp index.html app.js firebase.js engines.js audio.js voice-calls.js styles.css service-worker.js www/ && cp -R assets/references/. www/assets/references/ && node ./check-android-web-assets.mjs",
+    "android:debug": "npm run build:web && npx cap add android && node ./prepare-android-audio.mjs && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "test:mobile": "playwright test",
+    "test:all": "npm run check && npm run test:mobile"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@playwright/test": "^1.56.1"
+  }
+}
