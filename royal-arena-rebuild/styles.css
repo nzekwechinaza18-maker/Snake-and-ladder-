@@ -746,3 +746,35 @@ body.light-arena .hero-tags span{color:#082d3b}
 .feed-result-bottom button{background:linear-gradient(110deg,#fff,#f0f4f7)!important;color:#39465a!important;border:1px solid rgba(120,139,166,.42)!important;box-shadow:0 4px 14px rgba(70,91,125,.13),inset 0 1px 0 #fff}
 .post-avatar{background:linear-gradient(145deg,#fff,#edf3f4)!important;color:#667b91!important;border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 12px rgba(56,79,108,.12)}
 .post-badge{color:#657184!important;border-color:rgba(120,139,166,.42)!important;background:rgba(255,255,255,.65)}
+
+
+/* EXTENDED MILK-GLASS PASS — remove brown panels from every utility screen. */
+.rank-ladder>div,
+.rank-ladder .rank-grand,
+.rank-ladder .rank-legend,
+.arena-quick-games button,
+.utility-screen[data-screen="profile"] .utility-card,
+.utility-screen[data-screen="progress"] .utility-card,
+.utility-screen[data-screen="ranks"] .utility-card,
+.feed-result-bottom{
+ background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(246,250,250,.92))!important;
+ color:#29384b!important;
+ border:1px solid rgba(255,255,255,.96)!important;
+ box-shadow:0 8px 24px rgba(255,255,255,.17),0 7px 22px rgba(30,23,75,.15),inset 0 1px 0 #fff!important;
+}
+.rank-ladder b,.arena-quick-games b{color:#29384b!important}
+.rank-ladder small{color:#65758a!important}
+.arena-quick-games button{border-color:rgba(255,255,255,.96)!important}
+.arena-quick-games button:not(:hover){color:#536b80!important}
+.arena-quick-games button b{color:#29384b!important}
+.social-tabs{
+ background:linear-gradient(105deg,rgba(255,255,255,.97),rgba(247,250,252,.93))!important;
+ border:1px solid rgba(255,255,255,.95)!important;
+ box-shadow:0 6px 20px rgba(255,255,255,.15),0 5px 18px rgba(30,23,75,.12)!important;
+}
+.social-tabs button{color:#69788b!important}
+.social-tabs button.selected{color:#176eae!important;border-color:#8bbce4!important}
+.utility-screen[data-screen="profile"] .utility-card h2,
+.utility-screen[data-screen="profile"] .utility-card p{color:#29384b!important}
+.feed-result-bottom{border-top:1px solid rgba(90,108,130,.15)!important}
+.feed-result-bottom button{background:linear-gradient(110deg,#fff,#edf5fa)!important;color:#31516b!important}
