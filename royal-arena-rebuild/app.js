@@ -332,10 +332,11 @@ document.getElementById("shuffleSnakeNames")?.addEventListener("click",()=>{
 /* Persist device preferences. Music and SFX controls are preference-only until their audio engine is built. */
 const preferenceDefaults={sfx:true,music:false,autoGraphics:true,dark:true,themePrimary:"#00d98b",themeSecondary:"#168bff"};
 let preferences={...preferenceDefaults};
-try{preferences={...preferences,...JSON.parse(localStorage.getItem("royalArenaPreferences")||"{}")};}catch{}\nif(preferences.themePrimary==="#168b83"&&preferences.themeSecondary==="#65c4d5"){preferences.themePrimary="#00d98b";preferences.themeSecondary="#168bff";}
+try{preferences={...preferences,...JSON.parse(localStorage.getItem("royalArenaPreferences")||"{}")};}catch{}
+if(preferences.themePrimary==="#168b83"&&preferences.themeSecondary==="#65c4d5"){preferences.themePrimary="#00d98b";preferences.themeSecondary="#168bff";}
 const themePresets={
- emerald:["#168b83","#65c4d5"],royal:["#6555c8","#d28be8"],sunset:["#e66d4f","#f1bd58"],
- ocean:["#1769b0","#52c7df"],rose:["#bd568a","#ed9cba"],forest:["#397a4c","#a5cb70"]
+ emerald:["#00d98b","#168bff"],royal:["#633cff","#e15bff"],sunset:["#ff4f35","#ffc400"],
+ ocean:["#006dff","#00d9ff"],rose:["#ff3f91","#ff9ecb"],forest:["#00b86b","#b5f000"]
 };
 function applyPreferences(){
  document.body.classList.toggle("light-arena",!preferences.dark);
