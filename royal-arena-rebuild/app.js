@@ -453,7 +453,6 @@ function initCloud(){
   if(user){
    const feedPanel=document.getElementById("feedCommentsPanel");
    if(feedPanel){
-    feedPanel.hidden=false;
     socialStops.push(cloud.watchFeedComments("official-update",items=>{
      const list=document.getElementById("feedCommentsList");if(!list)return;
      list.innerHTML=items.length?items.map(item=>'<div class="royal-message"><b>'+safeText(item.name||"Player")+'</b><p>'+safeText(item.text)+'</p><small>'+new Date(Number(item.at)||Date.now()).toLocaleString()+'</small></div>').join(''):'<p class="muted">No comments yet. Start the conversation.</p>';
@@ -461,7 +460,7 @@ function initCloud(){
    }
    let friends=[],requests=[],challenges=[];
    const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
-   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
+   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();if(document.querySelector('.screen[data-screen="profile"].active'))renderProfile();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;syncFriendPresence(friends);refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
    socialStops.push(cloud.watchChallenges(v=>{challenges=v;refresh();}));
