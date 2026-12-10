@@ -801,3 +801,12 @@ body.light-arena .hero-tags span{color:#082d3b}
   border-bottom-color:#8b78ff!important;
   text-shadow:0 0 12px rgba(139,120,255,.22);
 }
+
+/* Personal friend-code and interactive feed comments */
+.friend-code-card{margin:16px 0;padding:16px;border:1px solid rgba(92,224,203,.28);border-radius:18px}
+.royal-friend-code{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:14px;background:rgba(4,40,54,.08)}
+.royal-friend-code strong{font-size:1.25rem;letter-spacing:.14em}
+#feedCommentsPanel[hidden]{display:none!important}
+#feedCommentsPanel{margin:14px 0;padding:16px}
+#feedCommentsList{display:grid;gap:10px;max-height:360px;overflow:auto;margin:12px 0}
+.feed-post-actions button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
