@@ -460,7 +460,7 @@ function initCloud(){
    }
    let friends=[],requests=[],challenges=[];
    const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
-   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();if(document.querySelector('.screen[data-screen="profile"].active'))renderProfile();}));
+   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();if(!cloudProfile.friendCode&&signedInUser)cloud.ensureMyFriendCode().catch(error=>announce(error.message||'Could not assign your Friend Code.'));if(document.querySelector('.screen[data-screen="profile"].active'))renderProfile();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;syncFriendPresence(friends);refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
    socialStops.push(cloud.watchChallenges(v=>{challenges=v;refresh();}));
