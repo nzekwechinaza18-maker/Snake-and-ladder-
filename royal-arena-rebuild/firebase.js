@@ -233,3 +233,22 @@ if(typeof window!=="undefined"){
  window.__royalEnsureFriendship=ensureFriendship;
  window.__royalApiGet=apiGet;
 }
+
+export function watchFeedComments(postId,callback){
+ const safeId=String(postId||"").replace(/[^a-zA-Z0-9_-]/g,"");
+ if(!safeId)throw new Error("Choose a valid post.");
+ const q=dbSdk.query(dbSdk.ref(db,`feedComments/${safeId}`),dbSdk.orderByChild("at"),dbSdk.limitToLast(100));
+ return dbSdk.onValue(q,snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value}))));
+}
+export async function sendFeedComment(postId,message){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to comment.");
+ const safeId=String(postId||"").replace(/[^a-zA-Z0-9_-]/g,"");
+ const text=String(message||"").trim();
+ if(!safeId)throw new Error("Choose a valid post.");
+ if(!text||text.length>500)throw new Error("Comments must be 1–500 characters.");
+ const profileSnap=await dbSdk.get(dbSdk.ref(db,`players/${user.uid}`));
+ const profile=profileSnap.val()||{};
+ const ref=dbSdk.push(dbSdk.ref(db,`feedComments/${safeId}`));
+ await dbSdk.set(ref,{uid:user.uid,name:String(profile.name||user.displayName||"Player").slice(0,18),text,at:Date.now()});
+ return ref.key;
+}
