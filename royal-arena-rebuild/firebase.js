@@ -177,6 +177,17 @@ export function watchFriendRequests(callback){
 export function watchPlayerPresence(uid,callback){
  return dbSdk.onValue(dbSdk.ref(db,`presence/${uid}`),snap=>callback(snap.val()||{}));
 }
+
+export async function ensureMyFriendCode(){
+ const user=auth.currentUser;if(!user)throw new Error('Sign in to view your Friend Code.');
+ const mine=dbSdk.ref(db,'players/'+user.uid+'/friendCode');
+ const current=await dbSdk.get(mine);if(current.exists()&&String(current.val()).trim())return String(current.val());
+ const all=await dbSdk.get(dbSdk.ref(db,'players'));
+ const used=new Set(Object.values(all.val()||{}).map(p=>String(p?.friendCode||'').toUpperCase()));
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ for(let attempt=0;attempt<20;attempt++){let candidate='RA';for(let i=0;i<6;i++)candidate+=alphabet[Math.floor(Math.random()*alphabet.length)];if(used.has(candidate))continue;const result=await dbSdk.runTransaction(mine,value=>value===null?candidate:undefined,{applyLocally:false});if(result.committed)return candidate;const latest=await dbSdk.get(mine);if(latest.exists())return String(latest.val());}
+ throw new Error('Could not assign a Friend Code. Please try again.');
+}
 export function watchPlayerProfile(callback){
  const user=auth.currentUser;if(!user)return()=>{};
  return dbSdk.onValue(dbSdk.ref(db,`players/${user.uid}`),snap=>callback(snap.val()||{}));
