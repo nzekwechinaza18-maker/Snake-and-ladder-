@@ -255,6 +255,20 @@ if(typeof window!=="undefined"){
  window.__royalApiGet=apiGet;
 }
 
+export function watchNewsPosts(callback){
+ const q=dbSdk.query(dbSdk.ref(db,"newsPosts"),dbSdk.orderByChild("at"),dbSdk.limitToLast(100));
+ return dbSdk.onValue(q,snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value})).sort((a,b)=>Number(b.at||0)-Number(a.at||0))));
+}
+export async function createNewsPost(headline,body){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to publish news.");
+ const title=String(headline||"").trim(),text=String(body||"").trim();
+ if(title.length<3||title.length>100)throw new Error("Headlines must be 3–100 characters.");
+ if(text.length<1||text.length>2000)throw new Error("News stories must be 1–2,000 characters.");
+ const profileSnap=await dbSdk.get(dbSdk.ref(db,"players/"+user.uid)),profile=profileSnap.val()||{};
+ const ref=dbSdk.push(dbSdk.ref(db,"newsPosts"));
+ await dbSdk.set(ref,{uid:user.uid,name:String(profile.name||user.displayName||"Player").slice(0,18),headline:title,body:text,at:Date.now()});
+ return ref.key;
+}
 export function watchFeedComments(postId,callback){
  const safeId=String(postId||"").replace(/[^a-zA-Z0-9_-]/g,"");
  if(!safeId)throw new Error("Choose a valid post.");
