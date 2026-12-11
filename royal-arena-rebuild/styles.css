@@ -810,3 +810,6 @@ body.light-arena .hero-tags span{color:#082d3b}
 #feedCommentsPanel{margin:14px 0;padding:16px}
 #feedCommentsList{display:grid;gap:10px;max-height:360px;overflow:auto;margin:12px 0}
 .feed-post-actions button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+
+/* Community news feed: each post owns its own expandable discussion. */
+.news-composer{margin:18px 0;padding:18px}.news-composer h2{margin:4px 0 12px}.news-composer textarea{width:100%;resize:vertical;min-height:100px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--ink);font:inherit}.royal-news-feed{display:grid;gap:14px;margin:16px 0 28px}.news-post-headline{margin:13px 0 6px;color:#263447;font-size:1.05rem}.news-comments{margin-top:14px;padding-top:12px;border-top:1px solid rgba(75,89,112,.18)}.news-comments[hidden]{display:none!important}.news-comments h4{margin:0 0 10px;color:#344256}.news-comment-list{display:grid;gap:9px;max-height:340px;overflow:auto;margin-bottom:12px}.news-comments .royal-form{display:flex;gap:8px;align-items:center}.news-comments .royal-form input{min-width:0;flex:1}.news-comments .royal-form button{white-space:nowrap}.news-composer .muted{font-size:11px;margin-bottom:0}
