@@ -446,18 +446,38 @@ function renderRooms(){
  if(!signedInUser){setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><p>Sign in to create or join a private match.</p><button class="primary" data-screen-target="profile">SIGN IN</button></div>');return;}
  setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><h2>Join with a room code</h2><p>Enter the six-character code shared by your friend: three letters followed by three numbers.</p><form id="royalJoinRoomForm" class="royal-form"><input name="code" aria-label="Private room code" placeholder="ABC123" minlength="6" maxlength="6" pattern="[A-Za-z]{3}[0-9]{3}" autocapitalize="characters" required><button class="primary">JOIN PRIVATE MATCH</button></form></div><div class="utility-card"><h2>Create a private match</h2><p>Open Friends, choose an accepted friend, then select Snake, Chess or UNO. Royal Arena will create a private room code automatically.</p><button class="secondary" data-screen-target="friends">CHOOSE A FRIEND</button></div>');
 }
+function renderNewsFeed(posts){
+ const root=document.getElementById("royalNewsFeed");if(!root)return;
+ const official={id:"official-update",name:"Royal Arena",headline:"Welcome to the Kingdom Feed",body:"Every match is a chance to rise. Start as a Fresher, earn experience through match placements, and climb the ranks.",at:0,official:true};
+ const items=[official,...(Array.isArray(posts)?posts:[])].sort((a,b)=>Number(b.at||0)-Number(a.at||0));
+ root.innerHTML=items.map(post=>{
+  const id=safeText(post.id||"");const name=safeText(post.name||"Arena player");
+  return '<article class="feed-post" data-news-post="'+id+'"><div class="feed-post-author"><span class="post-avatar">♙</span><div><b>'+name+'</b><small>'+(post.official?'Official arena update':new Date(Number(post.at)||Date.now()).toLocaleString())+'</small></div><span class="post-badge">NEWS</span></div><h3 class="news-post-headline">'+safeText(post.headline||"News")+'</h3><p>'+safeText(post.body||"")+'</p><div class="feed-post-actions"><span>ROYAL ARENA</span><button type="button" data-toggle-news-comments="'+id+'">◯ Comments</button></div><section class="news-comments" data-news-comments="'+id+'" hidden><h4>Comments</h4><div class="news-comment-list" data-news-comment-list="'+id+'"><p class="muted">Loading comments…</p></div><form class="royal-form" data-news-comment-form data-post-id="'+id+'"><input name="comment" maxlength="500" placeholder="Write a comment…" required><button class="primary">POST COMMENT</button></form></section></article>';
+ }).join("");
+ items.forEach(post=>{
+  const id=post.id||"official-update",list=root.querySelector('[data-news-comment-list="'+CSS.escape(id)+'"]');
+  if(!list)return;
+  if(signedInUser&&cloud){
+   const stop=cloud.watchFeedComments(id,comments=>{
+    const target=root.querySelector('[data-news-comment-list="'+CSS.escape(id)+'"]');if(!target)return;
+    target.innerHTML=comments.length?comments.map(item=>'<div class="royal-message"><b>'+safeText(item.name||"Player")+'</b><p>'+safeText(item.text)+'</p><small>'+new Date(Number(item.at)||Date.now()).toLocaleString()+'</small></div>').join(""):'<p class="muted">No comments yet. Start the conversation.</p>';
+   });
+   socialStops.push(stop);
+  }else list.innerHTML='<p class="muted">Sign in to view and join the discussion.</p>';
+ });
+}
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-toggle-news-comments]");if(!button)return;
+ const id=button.dataset.toggleNewsComments,section=document.querySelector('[data-news-comments="'+CSS.escape(id)+'"]');
+ if(section)section.hidden=!section.hidden;
+});
 function initCloud(){
  cloud.authChanges(user=>{
   signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);renderRooms();
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
-   const feedPanel=document.getElementById("feedCommentsPanel");
-   if(feedPanel){
-    socialStops.push(cloud.watchFeedComments("official-update",items=>{
-     const list=document.getElementById("feedCommentsList");if(!list)return;
-     list.innerHTML=items.length?items.map(item=>'<div class="royal-message"><b>'+safeText(item.name||"Player")+'</b><p>'+safeText(item.text)+'</p><small>'+new Date(Number(item.at)||Date.now()).toLocaleString()+'</small></div>').join(''):'<p class="muted">No comments yet. Start the conversation.</p>';
-    }));
-   }
+   socialStops.push(cloud.watchNewsPosts(posts=>renderNewsFeed(posts)));
+   renderNewsFeed([]);
    let friends=[],requests=[],challenges=[];
    const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
    socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();if(!cloudProfile.friendCode&&signedInUser)cloud.ensureMyFriendCode().catch(error=>announce(error.message||'Could not assign your Friend Code.'));if(document.querySelector('.screen[data-screen="profile"].active'))renderProfile();}));
@@ -469,10 +489,17 @@ function initCloud(){
 }
 import('./firebase.js').then(module=>{cloud=module;initCloud();return import('./voice-calls.js');}).then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena Firebase or voice module unavailable:',error);renderProfile();renderFriends();const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
 document.addEventListener('submit',async event=>{
- if(event.target.id==='royalFeedCommentForm'){
+ if(event.target.id==='royalNewsPostForm'){
+  event.preventDefault();if(!cloud||!signedInUser){announce("Sign in to publish news.");return;}
+  const form=event.target,button=form.querySelector("button");
+  try{button.disabled=true;await cloud.createNewsPost(form.elements.headline.value,form.elements.body.value);form.reset();announce("Your news post has been published.");}
+  catch(error){announce(error.message||"News post could not be published.");}
+  finally{button.disabled=false;}
+ }
+ if(event.target.matches('[data-news-comment-form]')){
   event.preventDefault();if(!cloud||!signedInUser){announce("Sign in to comment.");return;}
-  const form=event.target,field=form.elements.comment,button=form.querySelector("button");
-  try{button.disabled=true;await cloud.sendFeedComment("official-update",field.value);field.value="";}
+  const form=event.target,button=form.querySelector("button"),postId=form.dataset.postId;
+  try{button.disabled=true;await cloud.sendFeedComment(postId,form.elements.comment.value);form.reset();}
   catch(error){announce(error.message||"Comment could not be posted.");}
   finally{button.disabled=false;}
  }
