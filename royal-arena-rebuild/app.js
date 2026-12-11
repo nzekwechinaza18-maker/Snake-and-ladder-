@@ -446,7 +446,9 @@ function renderRooms(){
  if(!signedInUser){setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><p>Sign in to create or join a private match.</p><button class="primary" data-screen-target="profile">SIGN IN</button></div>');return;}
  setSection('rooms',back+'<p class="kicker">PLAY TOGETHER</p><h1>Private rooms</h1><div class="utility-card"><h2>Join with a room code</h2><p>Enter the six-character code shared by your friend: three letters followed by three numbers.</p><form id="royalJoinRoomForm" class="royal-form"><input name="code" aria-label="Private room code" placeholder="ABC123" minlength="6" maxlength="6" pattern="[A-Za-z]{3}[0-9]{3}" autocapitalize="characters" required><button class="primary">JOIN PRIVATE MATCH</button></form></div><div class="utility-card"><h2>Create a private match</h2><p>Open Friends, choose an accepted friend, then select Snake, Chess or UNO. Royal Arena will create a private room code automatically.</p><button class="secondary" data-screen-target="friends">CHOOSE A FRIEND</button></div>');
 }
+let newsCommentStops=[];
 function renderNewsFeed(posts){
+ newsCommentStops.forEach(stop=>{try{stop();}catch{}});newsCommentStops=[];
  const root=document.getElementById("royalNewsFeed");if(!root)return;
  const official={id:"official-update",name:"Royal Arena",headline:"Welcome to the Kingdom Feed",body:"Every match is a chance to rise. Start as a Fresher, earn experience through match placements, and climb the ranks.",at:0,official:true};
  const items=[official,...(Array.isArray(posts)?posts:[])].sort((a,b)=>Number(b.at||0)-Number(a.at||0));
@@ -462,7 +464,7 @@ function renderNewsFeed(posts){
     const target=root.querySelector('[data-news-comment-list="'+CSS.escape(id)+'"]');if(!target)return;
     target.innerHTML=comments.length?comments.map(item=>'<div class="royal-message"><b>'+safeText(item.name||"Player")+'</b><p>'+safeText(item.text)+'</p><small>'+new Date(Number(item.at)||Date.now()).toLocaleString()+'</small></div>').join(""):'<p class="muted">No comments yet. Start the conversation.</p>';
    });
-   socialStops.push(stop);
+   newsCommentStops.push(stop);
   }else list.innerHTML='<p class="muted">Sign in to view and join the discussion.</p>';
  });
 }
@@ -473,7 +475,7 @@ document.addEventListener("click",event=>{
 });
 function initCloud(){
  cloud.authChanges(user=>{
-  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);renderRooms();
+  signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();newsCommentStops.forEach(stop=>{try{stop();}catch{}});newsCommentStops=[];renderProfile();renderProgress();renderChats([]);renderRooms();
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
    socialStops.push(cloud.watchNewsPosts(posts=>renderNewsFeed(posts)));
