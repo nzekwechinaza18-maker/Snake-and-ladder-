@@ -7,41 +7,25 @@ on:
 jobs:
   smoke-check:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: royal-arena-rebuild
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check modular frontend, multiplayer wiring and Firebase rules
-        run: node scripts/validate-architecture.cjs
-      - name: Run shared smoke checks
+      - name: Install rebuilt app dependencies
+        run: npm install
+      - name: Check rebuilt app, engines, Firebase integration and mobile assets
         run: npm run check
-      - name: Verify live multiplayer API health
+      - name: Build browser release
+        run: npm run build:web
+      - name: Verify generated app shell
         run: |
-          for attempt in $(seq 1 18); do
-            if response=$(curl --fail --silent --show-error --max-time 20 https://royal-arena-multiplayer-api.onrender.com/healthz 2>/dev/null); then
-              echo "$response"
-              echo "$response" | node -e 'let data="";process.stdin.on("data",chunk=>data+=chunk).on("end",()=>{const health=JSON.parse(data);if(health.status!=="ok"||health.authority!=="firebase-admin")process.exit(1);});'
-              exit $?
-            fi
-            echo "Multiplayer API is waking up (attempt $attempt/18)..."
-            sleep 10
-          done
-          echo "Multiplayer API did not become healthy in time."
-          exit 1
-      - name: Verify native-app API CORS
-        run: |
-          curl --silent --show-error --max-time 20 -X OPTIONS https://royal-arena-multiplayer-api.onrender.com/api/notifications/register \
-            -H "Origin: https://localhost" \
-            -H "Access-Control-Request-Method: POST" \
-            -H "Access-Control-Request-Headers: authorization,content-type" \
-            -D /tmp/royal-arena-cors-headers.txt -o /dev/null
-          grep -qi "Access-Control-Allow-Origin: https://localhost" /tmp/royal-arena-cors-headers.txt
-          grep -qi "Access-Control-Allow-Methods: GET, POST, OPTIONS" /tmp/royal-arena-cors-headers.txt
-          echo "Capacitor WebView origin is allowed by the multiplayer API."
-      - name: Verify live frontend hosting
-        run: |
-          curl --fail --silent --show-error --max-time 30 https://snake-and-ladder-pshr.onrender.com/ -o /tmp/royal-arena-live.html
-          grep -q './js/firebase-core.js' /tmp/royal-arena-live.html
-          grep -q './js/voice-calls.js' /tmp/royal-arena-live.html
-          echo "Live frontend returned the expected modular Royal Arena app shell."
+          test -s www/index.html
+          test -s www/app.js
+          test -s www/firebase.js
+          test -s www/voice-calls.js
+          test -s www/service-worker.js
+          echo "Ground-up Royal Arena browser build is ready."

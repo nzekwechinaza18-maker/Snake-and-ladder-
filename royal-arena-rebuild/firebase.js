@@ -177,6 +177,27 @@ export function watchFriendRequests(callback){
 export function watchPlayerPresence(uid,callback){
  return dbSdk.onValue(dbSdk.ref(db,`presence/${uid}`),snap=>callback(snap.val()||{}));
 }
+
+export async function ensureMyFriendCode(){
+ const user=auth.currentUser;if(!user)throw new Error('Sign in to view your Friend Code.');
+ const profileRef=dbSdk.ref(db,'players/'+user.uid),mine=dbSdk.ref(db,'players/'+user.uid+'/friendCode');
+ const codeIndex=dbSdk.ref(db,'friendCodeByUid/'+user.uid);
+ const [profileSnap,indexSnap]=await Promise.all([dbSdk.get(profileRef),dbSdk.get(codeIndex)]);
+ const profile=profileSnap.val()||{},indexedCode=String(indexSnap.val()||'').toUpperCase();
+ if(indexedCode){if(String(profile.friendCode||'').toUpperCase()!==indexedCode)await dbSdk.set(mine,indexedCode);return indexedCode;}
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',displayName=String(profile.name||user.displayName||'Player').slice(0,18);
+ for(let attempt=0;attempt<40;attempt++){
+  let candidate=attempt===0?String(profile.friendCode||'').toUpperCase():'';
+  if(!/^RA[A-Z0-9]{6}$/.test(candidate)){candidate='RA';for(let i=0;i<6;i++)candidate+=alphabet[Math.floor(Math.random()*alphabet.length)];}
+  const claimRef=dbSdk.ref(db,'friendCodes/'+candidate);
+  const claim=await dbSdk.runTransaction(claimRef,current=>current===null?{uid:user.uid,name:displayName,createdAt:Date.now()}:(current?.uid===user.uid?current:undefined),{applyLocally:false});
+  if(!claim.committed)continue;
+  await dbSdk.set(codeIndex,candidate);
+  await dbSdk.set(mine,candidate);
+  return candidate;
+ }
+ throw new Error('Could not reserve a unique Friend Code. Please try again.');
+}
 export function watchPlayerProfile(callback){
  const user=auth.currentUser;if(!user)return()=>{};
  return dbSdk.onValue(dbSdk.ref(db,`players/${user.uid}`),snap=>callback(snap.val()||{}));
@@ -232,4 +253,23 @@ if(typeof window!=="undefined"){
  window.__royalCheckAdmin=async()=>{try{const access=await getAdminOverview();return access.role==="super"||access.role==="admin";}catch{return false;}};
  window.__royalEnsureFriendship=ensureFriendship;
  window.__royalApiGet=apiGet;
+}
+
+export function watchFeedComments(postId,callback){
+ const safeId=String(postId||"").replace(/[^a-zA-Z0-9_-]/g,"");
+ if(!safeId)throw new Error("Choose a valid post.");
+ const q=dbSdk.query(dbSdk.ref(db,`feedComments/${safeId}`),dbSdk.orderByChild("at"),dbSdk.limitToLast(100));
+ return dbSdk.onValue(q,snap=>callback(Object.entries(snap.val()||{}).map(([id,value])=>({id,...value}))));
+}
+export async function sendFeedComment(postId,message){
+ const user=auth.currentUser;if(!user)throw new Error("Sign in to comment.");
+ const safeId=String(postId||"").replace(/[^a-zA-Z0-9_-]/g,"");
+ const text=String(message||"").trim();
+ if(!safeId)throw new Error("Choose a valid post.");
+ if(!text||text.length>500)throw new Error("Comments must be 1–500 characters.");
+ const profileSnap=await dbSdk.get(dbSdk.ref(db,`players/${user.uid}`));
+ const profile=profileSnap.val()||{};
+ const ref=dbSdk.push(dbSdk.ref(db,`feedComments/${safeId}`));
+ await dbSdk.set(ref,{uid:user.uid,name:String(profile.name||user.displayName||"Player").slice(0,18),text,at:Date.now()});
+ return ref.key;
 }

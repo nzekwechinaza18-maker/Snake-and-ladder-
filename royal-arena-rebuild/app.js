@@ -382,7 +382,7 @@ function profileMarkup(){
  if(!cloud)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card">Account service is loading…</div>';
  if(!signedInUser)return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><h2>Enter Royal Arena</h2><p>Create an account or sign in to keep your player identity and friends list.</p><form id="royalAuthForm" class="royal-form"><input name="playerName" placeholder="Player name (new accounts)" maxlength="18"><input name="email" type="email" placeholder="Email address" required><input name="password" type="password" placeholder="Password (6+ characters)" minlength="6" required><div class="royal-form-actions"><button class="primary" name="intent" value="signin">SIGN IN</button><button class="secondary" name="intent" value="register">CREATE ACCOUNT</button></div></form><p id="authFeedback" class="muted">New accounts receive an email verification link.</p></div>';
  const currentName=cloudProfile?.name||signedInUser.displayName||"Player";
- return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(currentName)+'</h2><p>'+safeText(signedInUser.email||"")+'</p><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">This is your permanent Royal Arena identity. Your progress and friends are linked to this account.</p><form id="royalUsernameForm" class="royal-form"><label for="royalNewUsername">Change username</label><input id="royalNewUsername" name="username" minlength="3" maxlength="18" value="'+safeText(currentName)+'" placeholder="Choose a unique username" required><button class="secondary">SAVE USERNAME</button><p class="muted">Usernames must be unique. A name already claimed by another player cannot be used.</p></form>'+(adminEnabled?'<button class="primary" data-open-admin>ADMINISTRATION</button>':'')+'<button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
+ return back+'<p class="kicker">PLAYER IDENTITY</p><h1>Your profile</h1><div class="utility-card"><div class="utility-icon">♛</div><h2>'+safeText(currentName)+'</h2><p>'+safeText(signedInUser.email||"")+'</p><p>'+(signedInUser.emailVerified?'Email verified':'Please verify your email address')+'</p><p class="muted">This is your permanent Royal Arena identity. Your progress and friends are linked to this account.</p><div class="utility-card friend-code-card"><h2>Your Friend Code</h2><p>Share this personal code so another player can search for you and send you a friend request.</p><div class="royal-friend-code"><strong>'+safeText(cloudProfile?.friendCode||"Not assigned")+'</strong><button class="secondary" type="button" data-copy-friend-code> COPY CODE </button></div><p class="muted">Friends can enter this code in Friends → Find a player, then tap ADD. You must accept their request.</p></div><form id="royalUsernameForm" class="royal-form"><label for="royalNewUsername">Change username</label><input id="royalNewUsername" name="username" minlength="3" maxlength="18" value="'+safeText(currentName)+'" placeholder="Choose a unique username" required><button class="secondary">SAVE USERNAME</button><p class="muted">Usernames must be unique. A name already claimed by another player cannot be used.</p></form>'+(adminEnabled?'<button class="primary" data-open-admin>ADMINISTRATION</button>':'')+'<button class="secondary" id="royalSignOut">SIGN OUT</button></div>';
 }
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderProfile(){setSection('profile',profileMarkup());}
@@ -451,9 +451,16 @@ function initCloud(){
   signedInUser=user||null;cloudProfile=null;adminEnabled=false;adminRole="none";lastFriends=[];stopFriendPresenceWatchers();activeChatUid=null;activeChatMessages=[];if(stopFriendChat){try{stopFriendChat();}catch{}stopFriendChat=null;}stopSocial();renderProfile();renderProgress();renderChats([]);renderRooms();
   if(user)cloud.getAdminOverview().then(access=>{adminEnabled=true;adminRole=access.role;renderProfile();}).catch(()=>{});
   if(user){
+   const feedPanel=document.getElementById("feedCommentsPanel");
+   if(feedPanel){
+    socialStops.push(cloud.watchFeedComments("official-update",items=>{
+     const list=document.getElementById("feedCommentsList");if(!list)return;
+     list.innerHTML=items.length?items.map(item=>'<div class="royal-message"><b>'+safeText(item.name||"Player")+'</b><p>'+safeText(item.text)+'</p><small>'+new Date(Number(item.at)||Date.now()).toLocaleString()+'</small></div>').join(''):'<p class="muted">No comments yet. Start the conversation.</p>';
+    }));
+   }
    let friends=[],requests=[],challenges=[];
    const refresh=()=>{lastFriends=friends;lastRequests=requests;lastChallenges=challenges;renderFriends(friends,requests,challenges);renderChats(friends);};
-   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();}));
+   socialStops.push(cloud.watchPlayerProfile(profile=>{cloudProfile=profile||{};renderProgress();if(!cloudProfile.friendCode&&signedInUser)cloud.ensureMyFriendCode().catch(error=>announce(error.message||'Could not assign your Friend Code.'));if(document.querySelector('.screen[data-screen="profile"].active'))renderProfile();}));
    socialStops.push(cloud.watchFriends(v=>{friends=v;syncFriendPresence(friends);refresh();}));
    socialStops.push(cloud.watchFriendRequests(v=>{requests=v;refresh();}));
    socialStops.push(cloud.watchChallenges(v=>{challenges=v;refresh();}));
@@ -462,6 +469,14 @@ function initCloud(){
 }
 import('./firebase.js').then(module=>{cloud=module;initCloud();return import('./voice-calls.js');}).then(()=>{console.info('Royal Arena voice module loaded.');}).catch(error=>{console.warn('Royal Arena Firebase or voice module unavailable:',error);renderProfile();renderFriends();const status=document.getElementById('royalVoiceStatus');if(status)status.textContent='Voice calling could not start: '+(error.message||error);});
 document.addEventListener('submit',async event=>{
+ if(event.target.id==='royalFeedCommentForm'){
+  event.preventDefault();if(!cloud||!signedInUser){announce("Sign in to comment.");return;}
+  const form=event.target,field=form.elements.comment,button=form.querySelector("button");
+  try{button.disabled=true;await cloud.sendFeedComment("official-update",field.value);field.value="";}
+  catch(error){announce(error.message||"Comment could not be posted.");}
+  finally{button.disabled=false;}
+ }
+ 
  if(event.target.id==='royalJoinRoomForm'){
   event.preventDefault();if(!cloud||!signedInUser)return;
   const form=event.target,button=form.querySelector('button');
@@ -517,6 +532,11 @@ document.addEventListener('submit',async event=>{
 document.addEventListener('click',async event=>{
  const add=event.target.closest('[data-add-friend]'),accept=event.target.closest('[data-accept-request]'),challenge=event.target.closest('[data-challenge-friend]'),challengeGame=event.target.closest('[data-challenge-game]'),openChat=event.target.closest('[data-open-chat]'),revokeAdmin=event.target.closest('[data-revoke-admin]'),callFriend=event.target.closest('[data-call-friend]'),acceptChallenge=event.target.closest('[data-accept-challenge]'),adminCall=event.target.closest('[data-admin-call]'),adminMessage=event.target.closest('[data-admin-message]');
  try{
+
+  const copyCode=event.target.closest('[data-copy-friend-code]');
+  if(copyCode){const code=cloudProfile?.friendCode||"";if(!code)throw new Error("Your friend code is not available yet.");await navigator.clipboard.writeText(code);announce("Friend code copied.");}
+  if(event.target.closest('[data-feed-comments]')){const panel=document.getElementById("feedCommentsPanel");if(panel){panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"nearest"});}}
+ 
   if(challengeGame){
    const game=challengeGame.dataset.challengeGame;
    if(!["snake","chess","uno"].includes(game))throw new Error("Choose a supported Royal Arena game.");

@@ -180,6 +180,16 @@
         }
       }
     },
+    "feedComments": {
+      ".read": "auth != null",
+      "$postId": {
+        "$commentId": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 18 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500 && newData.child('at').isNumber()"
+        },
+        ".indexOn": ["at"]
+      }
+    },
     "friendCodeByUid": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
