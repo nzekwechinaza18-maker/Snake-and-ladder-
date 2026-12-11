@@ -180,13 +180,23 @@ export function watchPlayerPresence(uid,callback){
 
 export async function ensureMyFriendCode(){
  const user=auth.currentUser;if(!user)throw new Error('Sign in to view your Friend Code.');
- const mine=dbSdk.ref(db,'players/'+user.uid+'/friendCode');
- const current=await dbSdk.get(mine);if(current.exists()&&String(current.val()).trim())return String(current.val());
- const all=await dbSdk.get(dbSdk.ref(db,'players'));
- const used=new Set(Object.values(all.val()||{}).map(p=>String(p?.friendCode||'').toUpperCase()));
- const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- for(let attempt=0;attempt<20;attempt++){let candidate='RA';for(let i=0;i<6;i++)candidate+=alphabet[Math.floor(Math.random()*alphabet.length)];if(used.has(candidate))continue;const result=await dbSdk.runTransaction(mine,value=>value===null?candidate:undefined,{applyLocally:false});if(result.committed)return candidate;const latest=await dbSdk.get(mine);if(latest.exists())return String(latest.val());}
- throw new Error('Could not assign a Friend Code. Please try again.');
+ const profileRef=dbSdk.ref(db,'players/'+user.uid),mine=dbSdk.ref(db,'players/'+user.uid+'/friendCode');
+ const codeIndex=dbSdk.ref(db,'friendCodeByUid/'+user.uid);
+ const [profileSnap,indexSnap]=await Promise.all([dbSdk.get(profileRef),dbSdk.get(codeIndex)]);
+ const profile=profileSnap.val()||{},indexedCode=String(indexSnap.val()||'').toUpperCase();
+ if(indexedCode){if(String(profile.friendCode||'').toUpperCase()!==indexedCode)await dbSdk.set(mine,indexedCode);return indexedCode;}
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',displayName=String(profile.name||user.displayName||'Player').slice(0,18);
+ for(let attempt=0;attempt<40;attempt++){
+  let candidate=attempt===0?String(profile.friendCode||'').toUpperCase():'';
+  if(!/^RA[A-Z0-9]{6}$/.test(candidate)){candidate='RA';for(let i=0;i<6;i++)candidate+=alphabet[Math.floor(Math.random()*alphabet.length)];}
+  const claimRef=dbSdk.ref(db,'friendCodes/'+candidate);
+  const claim=await dbSdk.runTransaction(claimRef,current=>current===null?{uid:user.uid,name:displayName,createdAt:Date.now()}:(current?.uid===user.uid?current:undefined),{applyLocally:false});
+  if(!claim.committed)continue;
+  await dbSdk.set(codeIndex,candidate);
+  await dbSdk.set(mine,candidate);
+  return candidate;
+ }
+ throw new Error('Could not reserve a unique Friend Code. Please try again.');
 }
 export function watchPlayerProfile(callback){
  const user=auth.currentUser;if(!user)return()=>{};
