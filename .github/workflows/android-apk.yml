@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "mobile/**"
       - "index.html"
       - "service-worker.js"
       - "games/**"

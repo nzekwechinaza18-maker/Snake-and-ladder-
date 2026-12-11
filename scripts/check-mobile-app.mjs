@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const html=readFileSync("mobile/index.html","utf8");
+const app=readFileSync("mobile/src/main.js","utf8");
+const css=readFileSync("mobile/src/styles.css","utf8");
+const engines=readFileSync("mobile/src/engines.js","utf8");
+const firebase=readFileSync("mobile/src/firebase.js","utf8");
+for(const source of [app,firebase,engines])assert.ok(source.length>1000,"Mobile source module is unexpectedly empty");
+for(const value of ['id="screen"','data-tab="home"','data-tab="games"','data-tab="friends"','data-tab="profile"'])assert.ok(html.includes(value),`Missing app-shell element: ${value}`);
+for(const value of ['function home()','function gamesPage()','function gamePage()','function matchPage()','function friendsPage()','function profilePage()','function settingsPage()','loadMusic()','data-theme-toggle','data-music-toggle','data-admin-refresh','id="player-count"','data-game','data-roll','data-square','data-card'])assert.ok(app.includes(value),`Missing screen or gameplay interaction: ${value}`);
+for(const value of ['createSnakeMatch','rollSnake','createUnoMatch','unoDraw','unoPlay','unoPass'])assert.ok(engines.includes(value),`Missing game engine: ${value}`);
+for(const value of ['signIn','register','searchPlayers','sendFriendRequest','watchFriendRequests','getAdminOverview','setAdminRole'])assert.ok(firebase.includes(value),`Missing Firebase integration: ${value}`);
+for(const value of ['env(safe-area-inset-bottom','100dvh','prefers-reduced-motion','.snake-board','.chess-board','.uno-hand'])assert.ok(css.includes(value),`Missing mobile/game layout requirement: ${value}`);
+assert.ok(app.includes('Online matchmaking is not enabled yet'),"Online matchmaking must not be represented as live before server integration");
+console.log("Mobile architecture checks passed: screens, game controls, Firebase auth/friends, responsive boards and honest online status.");
