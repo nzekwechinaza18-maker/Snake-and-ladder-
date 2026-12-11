@@ -15,10 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: royal-arena-rebuild/package-lock.json
       - name: Install rebuilt app dependencies
-        run: npm ci
+        run: npm install
       - name: Check rebuilt app, engines, Firebase integration and mobile assets
         run: npm run check
       - name: Build browser release
