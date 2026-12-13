@@ -187,7 +187,9 @@
           ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
           ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length <= 18 && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 500 && newData.child('at').isNumber()"
         },
-        ".indexOn": ["at"]
+        ".indexOn": [
+          "at"
+        ]
       }
     },
     "friendCodeByUid": {
@@ -254,6 +256,16 @@
     "usernameKeys": {
       ".read": "false",
       ".write": "false"
+    },
+    "newsPosts": {
+      ".read": "auth != null",
+      "$postId": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['uid','name','headline','body','at']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 18 && newData.child('headline').isString() && newData.child('headline').val().length >= 3 && newData.child('headline').val().length <= 100 && newData.child('body').isString() && newData.child('body').val().length >= 1 && newData.child('body').val().length <= 2000 && newData.child('at').isNumber()"
+      },
+      ".indexOn": [
+        "at"
+      ]
     }
   }
 }
